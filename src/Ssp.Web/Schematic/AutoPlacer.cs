@@ -45,7 +45,7 @@ public static class AutoPlacer
         var all = SchematicRenderer.Elements(circuit, partMap);
         var rails = all.Where(e => e.Kind == "rail").ToList();
         // NOTE: An edit can merge the pins of two rails onto one node. The first rail in element order wins the polarity.
-        var railNets = rails.GroupBy(e => e.Nodes[0], Names).ToDictionary(g => g.Key, g => !g.First().Value.StartsWith('-'), Names);
+        var railNets = RailNets(rails);
         var ordered = Order(all.Where(e => e.Kind != "rail").ToList(), directives, railNets);
         var parts = ordered.Select(o => o.Element).ToList();
         var references = circuit.Circuit.Select(c => c.Name.Split('.')[0]).ToHashSet(Names);
@@ -117,6 +117,29 @@ public static class AutoPlacer
         var wires = Wires(sheet, railNets);
         // NOTE: #421: with no part on the sheet (only rails) the sheet has no edges, so nothing moves.
         return Shift(placements, wires, moved && sheet.Placed ? sheet : null);
+    }
+
+    // The rail nets, true for a positive one.
+    static Dictionary<string, bool> RailNets(IEnumerable<SchematicElement> rails) =>
+        rails.GroupBy(e => e.Nodes[0], Names).ToDictionary(g => g.Key, g => !g.First().Value.StartsWith('-'), Names);
+
+    /// <summary>
+    /// A wire of the net from a to b on a layout that is drawn already, as <see cref="Place"/> routes one: it keeps clear of the
+    /// parts, their labels and symbols, the pins of other nets, and the wires of other nets. With no clear route it has one bend.
+    /// </summary>
+    internal static IReadOnlyList<Point> Route(LoadedCircuit circuit, PartMap? partMap, LayoutDoc layout, string net, Point a, Point b)
+    {
+        var all = SchematicRenderer.Elements(circuit, partMap);
+        var railNets = RailNets(all.Where(e => e.Kind == "rail"));
+        var references = circuit.Circuit.Select(c => c.Name.Split('.')[0]).ToHashSet(Names);
+        var sheet = new Sheet();
+        foreach (var e in all.Where(e => e.Kind != "rail"))
+        {
+            if (layout.Parts.FirstOrDefault(p => Names.Equals(p.Reference, Reference(e, references))) is { } placement) sheet.Add(e, placement, railNets);
+        }
+        var solid = sheet.Solid.Select(x => new Box(Math.Round(x.X0, 2), Math.Round(x.Y0, 2), Math.Round(x.X1, 2), Math.Round(x.Y1, 2))).ToList();
+        var others = layout.Wires.Where(w => !Names.Equals(w.Net, net)).SelectMany(w => w.Points.Zip(w.Points.Skip(1))).ToList();
+        return Router.Route(a, b, solid, sheet.Foreign(net), others) ?? Router.Corner(a, b);
     }
 
     /// <summary>

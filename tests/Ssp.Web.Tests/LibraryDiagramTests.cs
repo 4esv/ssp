@@ -21,16 +21,24 @@ public class LibraryDiagramTests
     // NOTE: The landing page shows the library circuits, and the editor opens with this one.
     const string Starter = "starter.cir";
 
-    public static TheoryData<string, bool> Circuits()
+    // NOTE: #462: a circuit built by taps in the editor, which draws with the parts table.
+    const string TapBuilt = "the op-amp stage built by taps";
+
+    static readonly Lazy<SchematicChange> Built = new(OpampTapBuild.Build);
+
+    public static TheoryData<string, bool> Circuits() => Circuits(true);
+
+    public static TheoryData<string, bool> Circuits(bool taps)
     {
         var data = new TheoryData<string, bool>();
         foreach (var file in CircuitLibrary.All.Select(c => c.FileName).Append(Starter)) data.Add(file, false);
-        foreach (var file in CircuitLibrary.All.Select(c => c.FileName).Append(Starter)) data.Add(file, true);
+        foreach (var file in CircuitLibrary.All.Select(c => c.FileName).Append(Starter).Concat(taps ? [TapBuilt] : [])) data.Add(file, true);
         return data;
     }
 
     static string Netlist(string file) => file == Starter
         ? File.ReadAllText(Path.Combine(RepoPaths.Root, "circuits", "fixtures", "rc-lowpass.cir"))
+        : file == TapBuilt ? Built.Value.Netlist
         : CircuitLibrary.All.Single(c => c.FileName == file).Netlist;
 
     static readonly PartsTable Table = Ssp.Core.Parts.Parts.Load(Path.Combine(RepoPaths.Root, "models", "parts.toml"));
@@ -46,13 +54,16 @@ public class LibraryDiagramTests
             var circuit = NetlistLoader.Load(Netlist(file));
             var parts = PartMap.Resolve(circuit, Table);
             // NOTE: A library circuit with a hand layout is drawn from it, in the gallery and in the editor.
-            var layout = Hand(file) is { } hand ? LayoutDoc.Parse(hand)
-                : partsTable ? AutoPlacer.Place(circuit, circuit.Directives, parts) : AutoPlacer.Place(circuit, circuit.Directives);
-            return Drawn[(file, partsTable)] = SchematicRenderer.Draw(circuit, layout, parts);
+            return Drawn[(file, partsTable)] = SchematicRenderer.Draw(circuit, Layout(file, circuit, parts, partsTable), parts);
         }
     }
 
-    static string? Hand(string file) => file == Starter ? null : CircuitLibrary.All.Single(c => c.FileName == file).Layout;
+    static LayoutDoc Layout(string file, LoadedCircuit circuit, PartMap parts, bool partsTable) =>
+        file == TapBuilt ? Built.Value.Layout
+        : Hand(file) is { } hand ? LayoutDoc.Parse(hand)
+        : partsTable ? AutoPlacer.Place(circuit, circuit.Directives, parts) : AutoPlacer.Place(circuit, circuit.Directives);
+
+    static string? Hand(string file) => file is Starter or TapBuilt ? null : CircuitLibrary.All.Single(c => c.FileName == file).Layout;
 
     public static TheoryData<string> HandLaidOut() => new(CircuitLibrary.All.Where(c => c.Layout is not null).Select(c => c.FileName));
 
@@ -117,8 +128,9 @@ public class LibraryDiagramTests
         }
     }
 
+    // NOTE: The taps choose where each part goes, so a circuit built by taps can have its input anywhere.
     [Theory]
-    [MemberData(nameof(Circuits))]
+    [MemberData(nameof(Circuits), false)]
     public void TheInputIsAtTheLeftAndTheOutputAtTheRight(string file, bool partsTable)
     {
         var drawing = Drawing(file, partsTable);
@@ -356,8 +368,7 @@ public class LibraryDiagramTests
     {
         var circuit = NetlistLoader.Load(Netlist(file));
         var parts = PartMap.Resolve(circuit, Table);
-        var layout = Hand(file) is { } hand ? LayoutDoc.Parse(hand)
-            : partsTable ? AutoPlacer.Place(circuit, circuit.Directives, parts) : AutoPlacer.Place(circuit, circuit.Directives);
+        var layout = Layout(file, circuit, parts, partsTable);
         var drawing = SchematicRenderer.Draw(circuit, layout, parts);
         var jacks = new[] { circuit.Directives.Input, circuit.Directives.Output }.OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 

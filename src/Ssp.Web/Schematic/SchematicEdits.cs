@@ -269,27 +269,31 @@ public static partial class SchematicEdits
         PartPlacement? At(SchematicElement e) => change.Layout.Parts.FirstOrDefault(p => !Names.Equals(p.Reference, want.Reference) && (Names.Equals(p.Reference, e.Reference) || Names.Equals(p.Reference, e.Members[0])));
         if (elements.FirstOrDefault(e => Is(e, want.Reference)) is not { } element) return null;
         var others = elements.Where(e => e != element).Select(e => (Element: e, Placement: At(e))).Where(x => x.Placement is not null).ToList();
-        var boxes = others.Select(x => Outline(x.Element, x.Placement!)).ToList();
+        // NOTE: #462: the labels count as a part of the body, so a part does not go where the label of another must be pushed off it.
+        var boxes = others.SelectMany(x => Labels(x.Element, x.Placement!).Prepend(Outline(x.Element, x.Placement!))).ToList();
         var pins = others.SelectMany(x => SchematicRenderer.Pins(x.Element, x.Placement!)).Select(p => p.At).ToList();
         var wires = change.Layout.Wires;
 
         var (min, max) = Outline(element, want);
         var own = SchematicRenderer.Pins(element, want).Select(p => p.At).ToList();
+        var labels = Labels(element, want);
         // NOTE: One grid step of space around the body, so that two parts never touch.
         const double gap = Symbols.Grid;
         bool Clear(double dx, double dy)
         {
             var (x0, y0, x1, y1) = (min.X + dx - gap, min.Y + dy - gap, max.X + dx + gap, max.Y + dy + gap);
             bool Inside(Point p) => p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1;
-            if (boxes.Any(b => b.Min.X <= x1 && b.Max.X >= x0 && b.Min.Y <= y1 && b.Max.Y >= y0)) return false;
             if (pins.Any(Inside)) return false;
+            // NOTE: #462: the labels of the part, like its body, keep off the other parts, their labels and the wires.
+            var area = labels.Select(l => (X0: l.Min.X + dx, Y0: l.Min.Y + dy, X1: l.Max.X + dx, Y1: l.Max.Y + dy)).Prepend((X0: x0, Y0: y0, X1: x1, Y1: y1)).ToList();
+            bool Hits(Point a, Point b) => area.Any(r => Math.Min(a.X, b.X) <= r.X1 && Math.Max(a.X, b.X) >= r.X0 && Math.Min(a.Y, b.Y) <= r.Y1 && Math.Max(a.Y, b.Y) >= r.Y0);
+            if (boxes.Any(b => Hits(b.Min, b.Max))) return false;
             // NOTE: A wire must not touch the body or a pin. A wire is a list of segments, each tested by its bounds.
             foreach (var w in wires)
             {
                 for (var i = 1; i < w.Points.Count; i++)
                 {
-                    var (a, b) = (w.Points[i - 1], w.Points[i]);
-                    if (Math.Min(a.X, b.X) <= x1 && Math.Max(a.X, b.X) >= x0 && Math.Min(a.Y, b.Y) <= y1 && Math.Max(a.Y, b.Y) >= y0) return false;
+                    if (Hits(w.Points[i - 1], w.Points[i])) return false;
                 }
                 if (own.Any(p => OnWire(w, new Point(p.X + dx, p.Y + dy)))) return false;
             }
@@ -314,6 +318,9 @@ public static partial class SchematicEdits
         }
         return want;
     }
+
+    static IEnumerable<(Point Min, Point Max)> Labels(SchematicElement element, PartPlacement placement) =>
+        SchematicRenderer.Labels(element, placement).Select(l => l.Extent).Select(x => (new Point(x.X0, x.Y0), new Point(x.X1, x.Y1))).ToList();
 
     static (Point Min, Point Max) Outline(SchematicElement element, PartPlacement placement) =>
         element.Kind == "pot" ? SchematicRenderer.PotOutline(placement) : SchematicRenderer.Outline(element, placement);
@@ -348,6 +355,8 @@ public static partial class SchematicEdits
 
         bool Inside(Point p) => outlines.Any(o => p.X >= o.Min.X - 0.01 && p.X <= o.Max.X + 0.01 && p.Y >= o.Min.Y - 0.01 && p.Y <= o.Max.Y + 0.01);
         var taken = layout.Wires.SelectMany(w => Leaves(w, spot.At)).ToHashSet();
+        // NOTE: #462: the renderer draws the ground symbol of a pin on node 0 below it.
+        if (spot.Pin is not null && TryNodeOf(circuit, layout, parts, spot, out var node) && node == Zero) taken.Add(Direction.Down);
         return Enum.GetValues<Direction>().Where(d =>
         {
             var end = Toward(spot.At, d);
@@ -420,15 +429,16 @@ public static partial class SchematicEdits
                 return (pins[far].At.X - pins[near].At.X) * ux + (pins[far].At.Y - pins[near].At.Y) * uy;
             })!;
         var origin = SchematicRenderer.Pins(element, best)[near].At;
-        var placement = best with { X = Snap(target.X - origin.X), Y = Snap(target.Y - origin.Y) };
+        // NOTE: #462: the spot one step away can hold a part or a wire already. The part goes to the nearest free spot, and the wire is routed to it.
+        var want = best with { X = Snap(target.X - origin.X), Y = Snap(target.Y - origin.Y) };
+        var placement = Free(placed, want) ?? want;
 
         var laid = new LayoutDoc(placed.Layout.Parts.SkipLast(1).Append(placement).ToList(), placed.Layout.Wires);
         var pinsAt = SchematicRenderer.Pins(element, placement);
-        var wire = new WireRoute(node, [from.At, pinsAt[near].At]);
         var joined = pinsAt[near].Net == node
-            ? new SchematicChange(placed.Netlist, new LayoutDoc(laid.Parts, [.. laid.Wires, wire]))
-            : Rename(placed.Netlist, circuit, laid, pinsAt[near].Net, node, [wire]);
-        var change = Settle(joined, placement.Reference);
+            ? new SchematicChange(placed.Netlist, laid)
+            : Rename(placed.Netlist, circuit, laid, pinsAt[near].Net, node, []);
+        var change = Settle(Routed(joined, node, from.At, pinsAt[near].At), placement.Reference);
 
         // NOTE: A pot is placed as P_1 and its pins are those of P.
         return (change, new Spot(pinsAt[far].At, new PinRef(element.Reference, far)));
@@ -448,7 +458,7 @@ public static partial class SchematicEdits
     {
         var circuit = NetlistLoader.Load(netlist);
         return TryNodeOf(circuit, layout, parts, spot, out var node)
-            ? Ground(netlist, circuit, layout, node, spot.At)
+            ? Ground(netlist, circuit, layout, node, spot.At, spot.Pin is not null)
             : new SchematicChange(netlist, layout);
     }
 
@@ -1038,10 +1048,15 @@ public static partial class SchematicEdits
         if (!TryPin(circuit, layout, parts, to, out var b, out var pb)) return new SchematicChange(netlist, layout);
         var pa = from.At;
         var (keep, drop) = b == Zero ? (b, a) : (a, b);
+        return Routed(Rename(netlist, circuit, layout, drop, keep, []), keep, pa, pb);
+    }
 
-        var corner = new Point(pb.X, pa.Y);
-        var wire = new WireRoute(keep, corner == pa || corner == pb ? [pa, pb] : [pa, corner, pb]);
-        return Rename(netlist, circuit, layout, drop, keep, [wire]);
+    // Adds a wire of the net from a to b, routed round what the layout draws as the placer routes (#462).
+    static SchematicChange Routed(SchematicChange change, string net, Point a, Point b)
+    {
+        var circuit = NetlistLoader.Load(change.Netlist);
+        var route = AutoPlacer.Route(circuit, PartMap.Resolve(circuit, Ssp.Web.Components.SchematicView.Table), change.Layout, net, a, b);
+        return change with { Layout = new LayoutDoc(change.Layout.Parts, [.. change.Layout.Wires, new WireRoute(net, [.. route])]) };
     }
 
     /// <summary>
@@ -1102,21 +1117,22 @@ public static partial class SchematicEdits
         return ends;
     }
 
-    /// <summary>Connects the node of a pin to node 0. The layout gets a ground symbol below the pin, drawn as wires.</summary>
+    /// <summary>Connects the node of a pin to node 0. The renderer draws the ground symbol at the pin, so the layout does not change.</summary>
     public static SchematicChange Ground(string netlist, LayoutDoc layout, PartMap parts, PinRef pin)
     {
         var circuit = NetlistLoader.Load(netlist);
         return TryPin(circuit, layout, parts, pin, out var node, out var p)
-            ? Ground(netlist, circuit, layout, node, p)
+            ? Ground(netlist, circuit, layout, node, p, true)
             : new SchematicChange(netlist, layout);
     }
 
-    static SchematicChange Ground(string netlist, LoadedCircuit circuit, LayoutDoc layout, string node, Point p)
+    // NOTE: #462: the renderer draws a ground symbol at each pin on node 0 (#417), so a pin gets no second one drawn as wires.
+    static SchematicChange Ground(string netlist, LoadedCircuit circuit, LayoutDoc layout, string node, Point p, bool onPin)
     {
         double Y(int dy) => p.Y + dy;
         WireRoute Bar(int dy, int half) => new(Zero, [new Point(p.X - half, Y(dy)), new Point(p.X + half, Y(dy))]);
         return Rename(netlist, circuit, layout, node, Zero,
-            [new WireRoute(Zero, [p, new Point(p.X, Y(20))]), Bar(20, 10), Bar(24, 6), Bar(28, 2)]);
+            onPin ? [] : [new WireRoute(Zero, [p, new Point(p.X, Y(20))]), Bar(20, 10), Bar(24, 6), Bar(28, 2)]);
     }
 
     /// <summary>Sets the value of a two-pin part: the fourth word of its line. Other lines and the layout do not change.</summary>
