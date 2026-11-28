@@ -36,9 +36,9 @@ public class SchematicMovesTests : BunitContext
     [Fact]
     public void A_part_blocks_the_direction_of_its_own_body()
     {
-        // NOTE: R1 pin 1 is at the right end of the resistor. Left is the body.
-        var free = SchematicEdits.Directions(One, Placed, Map(One), new Spot(new Point(160, 100), new PinRef("R1", 1)));
-        Assert.Equal([Direction.Up, Direction.Down, Direction.Right], free);
+        // NOTE: R1 pin 0 is at the left end of the resistor. Right is the body. Pin 1 is on node 0, with its ground symbol below.
+        var free = SchematicEdits.Directions(One, Placed, Map(One), new Spot(new Point(100, 100), new PinRef("R1", 0)));
+        Assert.Equal([Direction.Up, Direction.Down, Direction.Left], free);
     }
 
     [Fact]
@@ -112,7 +112,10 @@ public class SchematicMovesTests : BunitContext
         var change = SchematicEdits.Ground(One, Placed, Map(One), new Spot(at, pin));
 
         Assert.Equal("0", PinOf(change, pin).Node);
-        Assert.Contains(change.Layout.Wires, w => w.Net == "0" && w.Points[0] == at);
+        // NOTE: #462: the renderer draws the symbol at the pin, so the layout gets no second one drawn as wires.
+        Assert.Empty(change.Layout.Wires);
+        var drawing = SchematicRenderer.Draw(NetlistLoader.Load(change.Netlist), change.Layout, Map(change.Netlist));
+        Assert.Contains(drawing.Marks, m => Math.Abs(m.Y0 - at.Y) < 0.01 && m.X0 < at.X && at.X < m.X1);
     }
 
     IRenderedComponent<SchematicEditor> Editor(List<SchematicChange> changes)
@@ -129,15 +132,15 @@ public class SchematicMovesTests : BunitContext
     {
         var tapped = new List<SchematicChange>();
         var byTap = Editor(tapped);
-        byTap.Find("circle.pin[data-ref=\"R1\"][data-pin=\"1\"]").Click();
+        byTap.Find("circle.pin[data-ref=\"R1\"][data-pin=\"0\"]").Click();
         Assert.Equal(3, byTap.FindAll("g.pin-add").Count);
-        byTap.Find("g.pin-add[data-dir=right]").Click();
+        byTap.Find("g.pin-add[data-dir=left]").Click();
         byTap.Find(".pin-menu button[data-kind=resistor]").Click();
 
         var typed = new List<SchematicChange>();
         var byKey = Editor(typed);
-        byKey.Find("circle.pin[data-ref=\"R1\"][data-pin=\"1\"]").Click();
-        byKey.Find("figure.schematic").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        byKey.Find("circle.pin[data-ref=\"R1\"][data-pin=\"0\"]").Click();
+        byKey.Find("figure.schematic").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
         byKey.Find("figure.schematic").KeyDown(new KeyboardEventArgs { Key = "r" });
 
         Assert.Single(tapped);
@@ -200,17 +203,17 @@ public class SchematicMovesTests : BunitContext
     }
 
     [Fact]
-    public void Ground_from_the_picker_keeps_the_pin_active_and_the_ground_stem_takes_down_away()
+    public void Ground_from_the_picker_keeps_the_pin_active_and_the_ground_symbol_takes_down_away()
     {
         var changes = new List<SchematicChange>();
         var editor = Editor(changes);
-        editor.Find("circle.pin[data-ref=\"R1\"][data-pin=\"1\"]").Click();
+        editor.Find("circle.pin[data-ref=\"R1\"][data-pin=\"0\"]").Click();
         Assert.Equal(3, editor.FindAll("g.pin-add").Count);
-        editor.Find("g.pin-add[data-dir=right]").Click();
+        editor.Find("g.pin-add[data-dir=left]").Click();
         editor.Find(".pin-menu button[data-action=ground]").Click();
         editor.Render(p => p.Add(c => c.Netlist, changes[0].Netlist).Add(c => c.Layout, changes[0].Layout));
 
-        Assert.Equal("0", PinOf(changes[0], new PinRef("R1", 1)).Node);
+        Assert.Equal("0", PinOf(changes[0], new PinRef("R1", 0)).Node);
         Assert.Equal(2, editor.FindAll("g.pin-add").Count);
     }
 }

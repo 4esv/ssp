@@ -135,7 +135,7 @@ public class SchematicEditorTests : BunitContext
 
         var change = Assert.Single(changes);
         Assert.Equal(["in", "0"], Nodes(Loads(change), "R1"));
-        Assert.Contains(change.Layout.Wires, w => w.Net == "0" && w.Points[0] == PinAt("R1", 1));
+        Assert.DoesNotContain(change.Layout.Wires, w => w.Net == "0");
     }
 
     [Fact]
