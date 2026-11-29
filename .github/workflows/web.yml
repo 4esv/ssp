@@ -60,8 +60,7 @@ jobs:
             exit 1
           fi
 
-          # NOTE: substrate/fonts/ is on the server only (the fonts belong to aesv.io), so --delete must not touch it.
-          rsync -az --delete --exclude '/substrate/fonts/' \
+          rsync -az --delete \
             -e "ssh -p $port -i $HOME/.ssh/ssp_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
             publish/wwwroot/ "$target:./"
 
