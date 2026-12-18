@@ -26,15 +26,20 @@ public static class DocsGenerator
         ("models/README.md", "models.html"),
     ];
 
+    // The tones are Axel's (aesv-ui DESIGN.md), by day and by night. The glyph is his maker's mark at the foot.
     const string Css = """
-        body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 50rem; margin: 0 auto; padding: 1rem; }
-        nav { font-size: 0.9rem; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid #ccc; }
+        :root { color-scheme: light dark; --ground: #ece5dc; --rule: #bfb6a9; --dim: #625d57; --ink: #241f1a; }
+        @media (prefers-color-scheme: dark) { :root { --ground: #161a1f; --rule: #383d46; --dim: #918c85; --ink: #e3ded6; } }
+        body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 50rem; margin: 0 auto; padding: 1rem; background: var(--ground); color: var(--ink); }
+        a { color: inherit; }
+        nav { font-size: 0.9rem; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
         nav a { margin-right: 0.75rem; white-space: nowrap; display: inline-block; }
-        pre { overflow-x: auto; padding: 0.5rem; background: #f4f4f4; }
+        pre { overflow-x: auto; padding: 0.5rem; background: color-mix(in srgb, var(--ink) 9%, var(--ground)); }
         code { font-family: ui-monospace, monospace; font-size: 0.9em; }
         table { border-collapse: collapse; }
-        th, td { border: 1px solid #ccc; padding: 0.25rem 0.5rem; text-align: left; }
+        th, td { border: 1px solid var(--rule); padding: 0.25rem 0.5rem; text-align: left; }
         img { max-width: 100%; }
+        body::after { content: ''; display: block; margin-top: 3rem; width: 24px; height: 27px; background: var(--ink); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 9' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h2v1h-2zM3 1h3v1h-3zM2 2h1v1h-1zM5 2h2v1h-2zM1 3h2v1h-2zM6 3h1v1h-1zM1 4h2v1h-2zM6 4h2v1h-2zM1 5h4v1h-4zM6 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM1 7h2v1h-2zM6 7h2v1h-2zM0 8h3v1h-3zM5 8h3v1h-3z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
         """;
 
     // A search engine shows about 70 to 160 characters. Take the first paragraphs until they fill it.
