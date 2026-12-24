@@ -38,7 +38,7 @@
 <g data-ref="V1" transform="translate(0 200) rotate(-270)"><path d="M0 0H16M44 0H60M22 0Q26 -10 30 0T38 0"/><circle cx="30" cy="0" r="14"/></g>
 <g transform="translate(0 260)"><path d="M0 0V10M-10 10H10M-6 14H6M-2 18H2"/></g>
 <g data-ref="VCC" transform="translate(210 60)"><path d="M0 0V-20M-10 -20H10"/></g>
-<g data-ref="X1" transform="translate(530 240) scale(1 -1)"><path d="M0 0H20M0 60H20M60 0H80M60 60H80M20 0V60M60 0V60M38 0V60M42 0V60"/></g>
+<g data-ref="X1" transform="translate(530 240) scale(1 -1)"><path d="M0 0H20A7.5 7.5 0 0 1 20 15A7.5 7.5 0 0 1 20 30A7.5 7.5 0 0 1 20 45A7.5 7.5 0 0 1 20 60H0M80 0H60A7.5 7.5 0 0 0 60 15A7.5 7.5 0 0 0 60 30A7.5 7.5 0 0 0 60 45A7.5 7.5 0 0 0 60 60H80M38 0V60M42 0V60"/></g>
 <g transform="translate(530 180)"><path d="M0 0V10M-10 10H10M-6 14H6M-2 18H2"/></g>
 <polyline data-net="in" points="0,200 30,200"/>
 <polyline data-net="b" points="90,200 170,200"/>
@@ -119,6 +119,6 @@
 <text x="19" y="240" text-anchor="start">AC 1V</text>
 <text x="210" y="36">+9V</text>
 <text x="570" y="166">X1</text>
-<text x="570" y="264">transformer</text>
+<text x="570" y="264">n=2</text>
 </g>
 </svg>
