@@ -37,7 +37,7 @@ public class MonkeyPlaywrightTests(ITestOutputHelper output)
         var results = new (Monkey Monkey, string? Failure)[seeds];
         await Parallel.ForAsync(0, seeds, new ParallelOptions { MaxDegreeOfParallelism = Env("SSP_MONKEY_PARALLEL", 3) }, async (i, _) =>
         {
-            // NOTE: The test server of scripts/playwright.sh has a short listen queue and drops a download now and then. That is not an
+            // NOTE: The test server of scripts/playwright.sh can drop a download on a busy machine (#486). That is not an
             // editor crash, so a seed that failed only by a dropped static file runs again, and if it drops again it is inconclusive.
             var monkey = new Monkey(first + i);
             var failure = await monkey.Run(browser, baseUrl);

@@ -119,8 +119,9 @@ public static class Symbols
         // A supply rail. The label is its voltage.
         Make("rail", "-10 -20 20 20", "M0 0V-20M-10 -20H10", [new("1", 0, 0)]),
 
-        // Primary on the left, secondary on the right. Top pins are p1 and s1.
-        Make("transformer", "0 -10 80 80", "M0 0H20M0 60H20M60 0H80M60 60H80M20 0V60M60 0V60M38 0V60M42 0V60",
+        // Primary coil on the left, secondary coil on the right, core between them. Top pins are p1 and s1.
+        Make("transformer", "0 -10 80 80", "M0 0H20A7.5 7.5 0 0 1 20 15A7.5 7.5 0 0 1 20 30A7.5 7.5 0 0 1 20 45A7.5 7.5 0 0 1 20 60H0" +
+            "M80 0H60A7.5 7.5 0 0 0 60 15A7.5 7.5 0 0 0 60 30A7.5 7.5 0 0 0 60 45A7.5 7.5 0 0 0 60 60H80M38 0V60M42 0V60",
             [new("p1", 0, 0), new("p2", 0, 60), new("s1", 80, 0), new("s2", 80, 60)]),
 
         // A switch: the common at left, the throws at right, throw 1 at the top. The lever is drawn by Lever at the position.

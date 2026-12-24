@@ -57,7 +57,7 @@
     @if (ValueBox())
     {
         <div class="value-edit-box">
-            <input class="value-edit" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-label="Value of @selected"
+            <input class="value-edit" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-label="@ValueName(selected!)" title="@ValueName(selected!)"
                    aria-invalid="@(valueError is null ? null : "true")" value="@valueText"
                    @oninput="TypeValue"
                    @onkeydown="ValueKey" @onkeydown:stopPropagation />
@@ -646,6 +646,13 @@
             var row = parts.Parts.GetValueOrDefault(c.Name);
             var (min, max) = SchematicRenderer.Outline(c, placement, row);
             outlines.Add(new PartView(c.Name, min, max));
+        }
+        // NOTE: The loader flattens a subcircuit instance X into X.R1 and the like. Its outline is that of X, as its pins are.
+        foreach (var e in elements.Where(e => circuit.Subcircuits.Any(x => string.Equals(x.Name, e.Reference, StringComparison.OrdinalIgnoreCase))))
+        {
+            if (!placements.TryGetValue(e.Reference, out var placement)) continue;
+            var (min, max) = SchematicRenderer.Outline(e, placement);
+            outlines.Add(new PartView(e.Reference, min, max));
         }
         pins.AddRange(SchematicRenderer.OverlayPins(circuit, layout, parts).Select(p => new PinView(new PinRef(p.Reference, p.Pin), p.Net, p.At)));
         var thrown = circuit.Directives.Switches.GroupBy(s => s.Part, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Position, StringComparer.OrdinalIgnoreCase);
@@ -1702,10 +1709,13 @@
     string? valueError;
     string? valueFor;
 
-    // NOTE: Only a resistor, capacitor or inductor with a plain number has a value to type. A diode has a model name there.
+    // NOTE: Only a resistor, capacitor or inductor with a plain number has a value to type, and a transformer its turns ratio.
+    // A diode has a model name there.
     bool Editable(string reference) =>
-        reference.Length > 0 && char.ToUpperInvariant(reference[0]) is 'R' or 'C' or 'L'
+        reference.Length > 0 && (char.ToUpperInvariant(reference[0]) is 'R' or 'C' or 'L' || SchematicEdits.RatioOf(netlist, reference) is not null)
         && SchematicEdits.ValueOf(netlist, reference) is { } text && SchematicEdits.TryParseValue(text, out _, out _);
+
+    string ValueName(string reference) => (SchematicEdits.RatioOf(netlist, reference) is null ? "Value of " : "Turns ratio of ") + reference;
 
     // True when the selected part has a value to edit. The box is docked at the bottom left of the canvas, clear of the part's actions.
     bool ValueBox()
@@ -1750,7 +1760,7 @@
             return;
         }
         if (step is { } s) value = SchematicEdits.StepE12(value, s);
-        var text = SchematicEdits.FormatValue(value);
+        var text = SchematicEdits.RatioOf(netlist, part) is null ? SchematicEdits.FormatValue(value) : SchematicEdits.FormatRatio(value);
         (valueText, valueError) = (text, null);
         if (text != SchematicEdits.ValueOf(netlist, part)) await Apply(SchematicEdits.SetValue(netlist, layout, part, text));
     }

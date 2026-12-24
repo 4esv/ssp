@@ -41,22 +41,26 @@ public class LiveRunTests : BunitContext
         public Task<IReadOnlyList<string>> Versions() => inner.Versions();
     }
 
-    IRenderedComponent<Editor> Page(string netlist)
+    async Task<IRenderedComponent<Editor>> Page(string netlist)
     {
         var page = Render<Editor>();
-        page.Find("textarea").Input(netlist);
+        await Type(page, netlist);
         return page;
     }
+
+    // NOTE: #486: Input returns before the page has the text when the renderer is busy. The debounce timer then starts after the
+    // test moves the clock, and nothing fires it. Wait until the page has the text.
+    static Task Type(IRenderedComponent<Editor> page, string netlist) => page.Find("textarea").InputAsync(netlist);
 
     static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(250);
 
     [Fact]
-    public void OneRunForABurstOfEdits()
+    public async Task OneRunForABurstOfEdits()
     {
-        var page = Page(Fixture("divider-basic.cir"));
-        page.Find("textarea").Input("* a\n" + Fixture("divider-basic.cir"));
+        var page = await Page(Fixture("divider-basic.cir"));
+        await Type(page, "* a\n" + Fixture("divider-basic.cir"));
         time.Advance(TimeSpan.FromMilliseconds(200));
-        page.Find("textarea").Input("* ab\n" + Fixture("divider-basic.cir"));
+        await Type(page, "* ab\n" + Fixture("divider-basic.cir"));
         time.Advance(TimeSpan.FromMilliseconds(200));
         Assert.Equal(0, host.Runs);
 
@@ -67,10 +71,30 @@ public class LiveRunTests : BunitContext
         Assert.Equal(["1 V", "667 mV"], page.FindAll(".schematic-pins .net-voltage").Select(l => l.TextContent));
     }
 
+    // NOTE: #486: the renderer can still be busy with the last render when the debounce ends. The run then starts after Advance returns.
     [Fact]
-    public void StaleWhileSolving()
+    public async Task ARunThatStartsLateFinishes()
     {
-        var page = Page(Fixture("divider-basic.cir"));
+        var page = await Page(Fixture("divider-basic.cir"));
+        using var busy = new ManualResetEventSlim();
+        using var free = new ManualResetEventSlim();
+        var render = Task.Run(() => page.InvokeAsync(() =>
+        {
+            busy.Set();
+            free.Wait();
+        }));
+        busy.Wait();
+        time.Advance(Debounce);
+        free.Set();
+        await render;
+
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".voltages tbody tr")), Wait);
+    }
+
+    [Fact]
+    public async Task StaleWhileSolving()
+    {
+        var page = await Page(Fixture("divider-basic.cir"));
         Assert.Single(page.FindAll(".live-state.stale"));
         host.Gate = new TaskCompletionSource();
 
@@ -84,14 +108,14 @@ public class LiveRunTests : BunitContext
     }
 
     [Fact]
-    public void FailedSolveKeepsLastGoodResultStale()
+    public async Task FailedSolveKeepsLastGoodResultStale()
     {
-        var page = Page(Fixture("divider-basic.cir"));
+        var page = await Page(Fixture("divider-basic.cir"));
         time.Advance(Debounce);
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".voltages tbody tr")), Wait);
         var good = page.Find(".voltages").TextContent;
 
-        page.Find("textarea").Input("R1 in\n");
+        await Type(page, "R1 in\n");
         time.Advance(Debounce);
 
         // The page is stale from the edit, so only the failed-solve marker shows that the solve finished.
