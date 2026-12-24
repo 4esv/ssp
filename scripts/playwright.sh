@@ -12,7 +12,14 @@ out="$(mktemp -d)"
 
 dotnet publish src/Ssp.Web -c Release -o "$out"
 
-python3 -m http.server "$port" --bind 127.0.0.1 --directory "$out/wwwroot" >/dev/null 2>&1 &
+# NOTE: #486: python3 -m http.server has a listen queue of 5. A page load overflows it, and a dropped connection waits 1 s, 3 s, 7 s...
+python3 - "$port" "$out/wwwroot" >/dev/null 2>&1 <<'PY' &
+import functools, http.server, sys
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 128
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=sys.argv[2])
+Server(("127.0.0.1", int(sys.argv[1])), handler).serve_forever()
+PY
 server=$!
 trap 'kill "$server" 2>/dev/null || true; rm -rf "$out"' EXIT
 
