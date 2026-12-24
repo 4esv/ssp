@@ -46,6 +46,7 @@ The Ground tool, or Ground in the menu, ties a pin to ground (node 0). A circuit
 A Jack in marks the input of the circuit, a Jack out the output. They write the `* ssp:input` and
 `* ssp:output` lines of the netlist. Tap a pin first, then tap Jack in or Jack out in the palette, or pick it
 in the menu of the pin. Clip, Monitor and the Virtual amp need a Jack in. The Virtual amp also needs a Jack out.
+The marker is at a pin of the node, where it covers no part, label or wire. If the pin has no room, a lead joins them.
 
 ### Select, move and edit
 
