@@ -18,14 +18,14 @@ public class SchematicPlaceKindsTests
         { "npn", 4 }, { "pnp", 4 }, { "diode", 2 }, { "led", 2 }, { "pot", 3 },
         { "battery", 2 }, { "source", 2 },
         { "electrolytic", 2 }, { "inductor", 2 }, { "zener", 2 }, { "schottky", 2 },
-        { "njf", 3 }, { "pjf", 3 }, { "opamp5", 5 },
+        { "njf", 3 }, { "pjf", 3 }, { "opamp5", 5 }, { "triode", 3 },
     };
 
     public static TheoryData<string> GroupOne => new() { "electrolytic", "inductor", "zener", "schottky" };
 
     public static TheoryData<string> GroupTwo => new() { "njf", "pjf" };
 
-    public static TheoryData<string> GroupThree => new() { "opamp5" };
+    public static TheoryData<string> GroupThree => new() { "opamp5", "triode" };
 
     [Theory]
     [MemberData(nameof(NewKinds))]
@@ -38,9 +38,9 @@ public class SchematicPlaceKindsTests
         Assert.Single(change.Layout.Parts);
         Assert.Empty(change.Layout.Validate(circuit));
         var element = SchematicRenderer.Elements(circuit, Parts(change.Netlist)).Single();
-        // NOTE: An op-amp is a subcircuit instance: the layout places it by its own reference, and its members are the parts inside.
-        Assert.Equal(kind is "opamp5" ? element.Reference : element.Members[0], change.Layout.Parts[0].Reference);
-        Assert.Equal(kind is "pot" ? 3 : pins, kind is "pot" or "opamp5" ? element.Nodes.Count : circuit.Circuit.OfType<IComponent>().Single().Nodes.Count);
+        // NOTE: An op-amp or a triode is a subcircuit instance: the layout places it by its own reference, and its members are the parts inside.
+        Assert.Equal(kind is "opamp5" or "triode" ? element.Reference : element.Members[0], change.Layout.Parts[0].Reference);
+        Assert.Equal(kind is "pot" ? 3 : pins, kind is "pot" or "opamp5" or "triode" ? element.Nodes.Count : circuit.Circuit.OfType<IComponent>().Single().Nodes.Count);
     }
 
     [Theory]
@@ -54,6 +54,7 @@ public class SchematicPlaceKindsTests
     [InlineData("pjf", ".model JP")]
     [InlineData("opamp5", ".subckt JRC4558")]
     [InlineData("opamp5", ".ends JRC4558")]
+    [InlineData("triode", ".subckt T12AX7")]
     public void Place_adds_the_model_once(string kind, string model)
     {
         var once = SchematicEdits.Place(Empty, NoLayout, kind);
@@ -215,6 +216,38 @@ public class SchematicPlaceKindsTests
         var ac = result.FrequencyResponse!;
         var at = Enumerable.Range(0, ac.Frequencies.Count).MinBy(i => Math.Abs(Math.Log10(ac.Frequencies[i] / 1000)));
         Assert.InRange(ac.MagnitudeDb[output][at] - ac.MagnitudeDb[input][at], db - 0.1, db + 0.1);
+    }
+
+    // NOTE: #459: a common-cathode stage built with the edits of the editor. GE sheet ET-T509B gives a gain of 50 for a 300 V
+    // supply, a 100k plate resistor, a 900 ohm cathode resistor with a bypass capacitor and a 240k load.
+    [Fact]
+    public void A_placed_triode_wired_as_a_common_cathode_stage_has_the_published_gain()
+    {
+        var change = new SchematicChange(Empty, NoLayout);
+        foreach (var (kind, value) in new (string, string?)[]
+            { ("triode", null), ("battery", "300"), ("source", null), ("resistor", "100k"), ("resistor", "900"), ("resistor", "240k"), ("electrolytic", "100u"), ("capacitor", "1u") })
+            change = SchematicEdits.Place(change.Netlist, change.Layout, kind, value);
+        var parts = Parts(change.Netlist);
+        change = Wire(change, parts, "X1", 1, "V2", 0);    // the grid to the source
+        change = SchematicEdits.Ground(change.Netlist, change.Layout, parts, new PinRef("V2", 1));
+        change = Wire(change, parts, "R1", 0, "V1", 0);    // the plate resistor from the supply
+        change = Wire(change, parts, "R1", 1, "X1", 0);
+        change = Wire(change, parts, "R2", 0, "X1", 2);    // the cathode resistor
+        change = SchematicEdits.Ground(change.Netlist, change.Layout, parts, new PinRef("R2", 1));
+        change = Wire(change, parts, "C1", 0, "X1", 2);    // and its bypass capacitor
+        change = SchematicEdits.Ground(change.Netlist, change.Layout, parts, new PinRef("C1", 1));
+        change = Wire(change, parts, "C2", 0, "X1", 0);    // the coupling capacitor to the load
+        change = Wire(change, parts, "R3", 0, "C2", 1);
+        change = SchematicEdits.Ground(change.Netlist, change.Layout, parts, new PinRef("R3", 1));
+        change = SchematicEdits.PlaceJack(change.Netlist, change.Layout, parts, "jack-in", new Spot(default, new PinRef("X1", 1)));
+        change = SchematicEdits.PlaceJack(change.Netlist, change.Layout, parts, "jack-out", new Spot(default, new PinRef("R3", 0)));
+
+        var result = Runner.Run(change.Netlist, new RunOptions());
+        Assert.True(!result.Diagnostics.Any(d => d.Severity == Severity.Error), string.Join("\n", result.Diagnostics.Select(d => d.Message)) + "\n" + change.Netlist);
+        var output = NetlistLoader.Load(change.Netlist).Directives.Output!;
+        var ac = result.FrequencyResponse!;
+        var at = Enumerable.Range(0, ac.Frequencies.Count).MinBy(i => Math.Abs(Math.Log10(ac.Frequencies[i] / 1000)));
+        Assert.InRange(Math.Pow(10, ac.MagnitudeDb[output][at] / 20), 46, 54);
     }
 
     [Fact]
