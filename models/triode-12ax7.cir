@@ -11,8 +11,9 @@
 * Pins: a g k = plate (anode), grid, cathode. One section of a 12AX7. The heater has no pins.
 * NOTE: Bx is x. Bp takes ln(1+exp(x)) as max(x,0)+ln(1+exp(-|x|)), so no exp overflows, and it raises only positive numbers to a power.
 * NOTE: |x| is a sqrt with a rounded corner, because abs() has no small-signal value in the engine.
+* NOTE: write y*(1/z), not y/z. For a node that is only in z, the engine takes the derivative of y/z as the derivative of 1/z.
 .subckt T12AX7 a g k
-Bx x 0 V={565*(1/97+V(g,k)/sqrt(6500+V(a,k)*V(a,k)))}
+Bx x 0 V={565*(1/97+V(g,k)*(1/sqrt(6500+V(a,k)*V(a,k))))}
 Bp a k I={exp(1.2*log(0.5*(V(a,k)+sqrt(V(a,k)*V(a,k)+0.0001))/565*(0.5*(V(x)+sqrt(V(x)*V(x)+0.000001))+log(1+exp(-sqrt(V(x)*V(x)+0.000001))))+0.000000001))/525}
 Bg g k I={0.001*(0.5*(V(g,k)+sqrt(V(g,k)*V(g,k)+0.000001))+0.1*log(1+exp(-10*sqrt(V(g,k)*V(g,k)+0.000001))))}
 Rgk g k 1E+09
