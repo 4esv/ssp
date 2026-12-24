@@ -67,6 +67,26 @@ public class LiveRunTests : BunitContext
         Assert.Equal(["1 V", "667 mV"], page.FindAll(".schematic-pins .net-voltage").Select(l => l.TextContent));
     }
 
+    // NOTE: #486: the renderer can still be busy with the last render when the debounce ends. The run then starts after Advance returns.
+    [Fact]
+    public async Task ARunThatStartsLateFinishes()
+    {
+        var page = Page(Fixture("divider-basic.cir"));
+        using var busy = new ManualResetEventSlim();
+        using var free = new ManualResetEventSlim();
+        var render = Task.Run(() => page.InvokeAsync(() =>
+        {
+            busy.Set();
+            free.Wait();
+        }));
+        busy.Wait();
+        time.Advance(Debounce);
+        free.Set();
+        await render;
+
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".voltages tbody tr")), Wait);
+    }
+
     [Fact]
     public void StaleWhileSolving()
     {
