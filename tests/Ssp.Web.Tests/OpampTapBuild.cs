@@ -8,9 +8,13 @@ namespace Ssp.Web.Tests;
 /// #462: the non-inverting op-amp stage of OpampTapBuildPlaywrightTests (#461), built in the editor by the same taps. A +
 /// that the browser test takes is the first of its ways that the editor offers. <see cref="LibraryDiagramTests"/> checks its drawing.
 /// </summary>
+/// <remarks>
+/// #466: at 375x812 a control covers the + above two pins, so there the browser test puts Rg to the left and Rf to the right.
+/// <c>phone</c> takes those ways.
+/// </remarks>
 static class OpampTapBuild
 {
-    public static SchematicChange Build()
+    public static SchematicChange Build(bool phone)
     {
         using var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -66,11 +70,11 @@ static class OpampTapBuild
         Pick("ground", "down", "right", "left");
 
         TapPin("X1", 1);
-        Pick("resistor", "up", "left", "down");
+        Pick("resistor", phone ? new[] { "left" } : new[] { "up", "left", "down" });
         Pick("electrolytic", "up", "left", "right");
         Pick("ground", "up", "left", "right", "down");
         TapPin("X1", 2);
-        Pick("resistor", "up", "right", "down");
+        Pick("resistor", phone ? new[] { "right" } : new[] { "up", "right", "down" });
         var rf = Newest('R');
         var far = editor.Find("circle.pin.active");
         var (farRef, farPin) = (far.GetAttribute("data-ref")!, int.Parse(far.GetAttribute("data-pin")!));
