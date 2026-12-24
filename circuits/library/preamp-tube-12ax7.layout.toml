@@ -1,0 +1,198 @@
+# Hand layout of preamp-tube-12ax7.cir: the two stages go left to right, then the pad, Tone and Volume. The 300 V supply is at the top.
+
+[[part]]
+ref = "V1"
+x = -10.0
+y = 200.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R1"
+x = 60.0
+y = 200.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R2"
+x = 90.0
+y = 200.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "X1"
+x = 160.0
+y = 200.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "VCC"
+x = 190.0
+y = 60.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R3"
+x = 190.0
+y = 60.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R4"
+x = 190.0
+y = 250.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C1"
+x = 250.0
+y = 250.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C2"
+x = 230.0
+y = 140.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV1_1"
+x = 320.0
+y = 140.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R5"
+x = 380.0
+y = 210.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "X2"
+x = 460.0
+y = 210.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R6"
+x = 490.0
+y = 30.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R7"
+x = 490.0
+y = 260.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C3"
+x = 530.0
+y = 110.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R8"
+x = 610.0
+y = 110.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV2_1"
+x = 720.0
+y = 110.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C4"
+x = 720.0
+y = 190.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "RV3_1"
+x = 820.0
+y = 110.0
+rotation = 270
+flip = false
+
+[[wire]]
+net = "in"
+points = [[-10.0, 200.0], [60.0, 200.0], [90.0, 200.0]]
+
+[[wire]]
+net = "g1"
+points = [[150.0, 200.0], [160.0, 200.0]]
+
+[[wire]]
+net = "a1"
+points = [[190.0, 120.0], [190.0, 170.0]]
+
+[[wire]]
+net = "a1"
+points = [[190.0, 140.0], [230.0, 140.0]]
+
+[[wire]]
+net = "k1"
+points = [[190.0, 230.0], [190.0, 250.0]]
+
+[[wire]]
+net = "k1"
+points = [[190.0, 240.0], [250.0, 240.0], [250.0, 250.0]]
+
+[[wire]]
+net = "p1"
+points = [[290.0, 140.0], [320.0, 140.0]]
+
+[[wire]]
+net = "p2"
+points = [[350.0, 170.0], [350.0, 210.0], [380.0, 210.0]]
+
+[[wire]]
+net = "g2"
+points = [[440.0, 210.0], [460.0, 210.0]]
+
+[[wire]]
+net = "k2"
+points = [[490.0, 240.0], [490.0, 260.0]]
+
+[[wire]]
+net = "a2"
+points = [[490.0, 90.0], [490.0, 180.0]]
+
+[[wire]]
+net = "a2"
+points = [[490.0, 110.0], [530.0, 110.0]]
+
+[[wire]]
+net = "b1"
+points = [[590.0, 110.0], [610.0, 110.0]]
+
+[[wire]]
+net = "v"
+points = [[670.0, 110.0], [720.0, 110.0], [820.0, 110.0]]
+
+[[wire]]
+net = "v"
+points = [[750.0, 140.0], [750.0, 110.0]]
+
+[[wire]]
+net = "t"
+points = [[720.0, 170.0], [720.0, 190.0]]

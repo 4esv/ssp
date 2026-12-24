@@ -1,0 +1,72 @@
+* ssp:title Octave-up fuzz with a transformer
+* source: original design in this repo, calculated from the part models below
+* author: 4esv
+* license: MIT
+* A full-wave rectifier folds the lower half of the wave up, so a string sounds one octave higher.
+* Why the transformer: the bridge D1 to D4 needs a source with both ends free. Only an isolated winding gives that.
+* Stage 1: R1 and R2 put the base of Q1 at about 1.5 V, so the emitter is at 0.93 V, IC is 0.42 mA and the collector is at
+*   9 - 10k * 0.42 mA = 4.8 V. The Fuzz pot bypasses the emitter resistor through C2. At Fuzz 1 the gain is 10k / (61 + 46), 39 dB.
+* Driver: M1 is a source follower on the collector of Q1. VGS is 2.3 V, so the source is at 2.5 V and ID is 5.3 mA. The output impedance
+*   is 1 / gm, about 30 ohm. C3 keeps direct current out of the winding.
+* Transformer: the secondary has twice the turns of the primary. The 6 dB pays for the two diode drops of the bridge.
+*   C3 and the 10 H of the primary are a high-pass at 50 Hz, and R8 damps its peak.
+* Diodes: a low drop keeps the octave alive as a note fades. Two silicon diodes take about 0.8 V from each peak, and these take 0.2 V to 0.3 V.
+* Blend: RV2 goes from the plain fuzz (0) to the octave alone (1). RV3 is the volume.
+* Try: play above the twelfth fret with the neck pickup and the tone control down. One note at a time gives the clearest octave.
+* The bridge has no signal at rest, so the frequency response in ssp shows only the plain path. Render a clip to hear the octave.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 revlog 0.7
+* ssp:knob RV2 linear 0.8
+* ssp:knob RV3 log 0.6
+* ssp:part Q1 2N5088
+* ssp:part M1 2N7000
+* ssp:part D1 SCHOTTKY
+* ssp:part D2 SCHOTTKY
+* ssp:part D3 SCHOTTKY
+* ssp:part D4 SCHOTTKY
+* provenance: the .model line is a copy of the one in models/mosfets.lib, which names the datasheet and the fit.
+* The model has no gate capacitance. A real part rolls off the top octave a little.
+.model M2N7000 NMOS (LEVEL=1 VTO=1.96 KP=98m LAMBDA=0.0105)
+* 2N5088 model from models/bjts.lib, which names the datasheet and the fit (hFE 500 and VBE 0.601 V at IC = 1 mA).
+.model Q2N5088 NPN (IS=8e-14 BF=500 CJC=4p CJE=10p)
+* Schottky diode from models/diodes.lib: generic typical values, about 0.28 V at 9 mA. These values are UNVERIFIED.
+.model DSCHOTTKY D(Is=3e-7 N=1.05)
+* Transformer from models/transformer.cir: two coupled inductors, no manufacturer part. Pins: p1 p2 s1 s2. n = Ns/Np, lp = primary inductance.
+.subckt transformer p1 p2 s1 s2 params: n=1 lp=10 k=0.9999
+L1 p1 p2 {lp}
+L2 s1 s2 {lp*n*n}
+K1 L1 L2 {k}
+.ends transformer
+
+V1 in 0 DC 0 AC 1
+VCC vcc 0 DC 9
+C1 in b 100n
+R1 vcc b 470k
+R2 b 0 100k
+Q1 c b e Q2N5088
+R3 vcc c 10k
+R4 e 0 2.2k
+C2 e e1 22u
+R5 e1 e2 47
+RV1_1 e2 0 5k
+RV1_2 0 0 5k
+
+M1 vcc c s s M2N7000
+R6 s 0 470
+C3 s p 1u
+R8 p 0 3.3k
+X1 p 0 s1 s2 transformer n=2
+D1 s1 r DSCHOTTKY
+D2 s2 r DSCHOTTKY
+D3 0 s1 DSCHOTTKY
+D4 0 s2 DSCHOTTKY
+R7 r 0 47k
+C4 r 0 1n
+C5 r o 220n
+C6 p w 220n
+RV2_1 o x 50k
+RV2_2 x w 50k
+RV3_1 x out 50k
+RV3_2 out 0 50k
+.END

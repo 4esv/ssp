@@ -1,0 +1,287 @@
+# Hand layout of octave-up-transformer.cir: the fuzz stage and the driver are left of the transformer, the bridge is right of it. The plain signal goes below the bridge to the Blend pot.
+
+[[part]]
+ref = "V1"
+x = 0.0
+y = 200.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C1"
+x = 30.0
+y = 200.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R1"
+x = 110.0
+y = 100.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R2"
+x = 130.0
+y = 220.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "Q1"
+x = 170.0
+y = 200.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "VCC"
+x = 210.0
+y = 60.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R3"
+x = 210.0
+y = 60.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R4"
+x = 210.0
+y = 250.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C2"
+x = 270.0
+y = 250.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R5"
+x = 300.0
+y = 330.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV1_1"
+x = 390.0
+y = 330.0
+rotation = 270
+flip = true
+
+[[part]]
+ref = "M1"
+x = 290.0
+y = 140.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R6"
+x = 330.0
+y = 190.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C3"
+x = 370.0
+y = 180.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R8"
+x = 450.0
+y = 200.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "X1"
+x = 530.0
+y = 240.0
+rotation = 0
+flip = true
+
+[[part]]
+ref = "D2"
+x = 690.0
+y = 170.0
+rotation = 90
+flip = false
+
+[[part]]
+ref = "D4"
+x = 690.0
+y = 250.0
+rotation = 90
+flip = false
+
+[[part]]
+ref = "D1"
+x = 870.0
+y = 170.0
+rotation = 90
+flip = false
+
+[[part]]
+ref = "D3"
+x = 870.0
+y = 250.0
+rotation = 90
+flip = false
+
+[[part]]
+ref = "R7"
+x = 980.0
+y = 120.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C4"
+x = 1040.0
+y = 120.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C5"
+x = 1080.0
+y = 100.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "C6"
+x = 700.0
+y = 350.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV2_1"
+x = 1170.0
+y = 100.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "RV3_1"
+x = 1250.0
+y = 190.0
+rotation = 270
+flip = false
+
+[[wire]]
+net = "in"
+points = [[0.0, 200.0], [30.0, 200.0]]
+
+[[wire]]
+net = "b"
+points = [[90.0, 200.0], [170.0, 200.0]]
+
+[[wire]]
+net = "b"
+points = [[110.0, 160.0], [110.0, 200.0]]
+
+[[wire]]
+net = "b"
+points = [[130.0, 200.0], [130.0, 220.0]]
+
+[[wire]]
+net = "c"
+points = [[210.0, 120.0], [210.0, 170.0]]
+
+[[wire]]
+net = "c"
+points = [[210.0, 140.0], [290.0, 140.0]]
+
+[[wire]]
+net = "e"
+points = [[210.0, 230.0], [210.0, 250.0]]
+
+[[wire]]
+net = "e"
+points = [[210.0, 240.0], [270.0, 240.0], [270.0, 250.0]]
+
+[[wire]]
+net = "e1"
+points = [[270.0, 310.0], [270.0, 330.0], [300.0, 330.0]]
+
+[[wire]]
+net = "e2"
+points = [[360.0, 330.0], [390.0, 330.0]]
+
+[[wire]]
+net = "s"
+points = [[330.0, 170.0], [330.0, 190.0]]
+
+[[wire]]
+net = "s"
+points = [[330.0, 180.0], [370.0, 180.0]]
+
+[[wire]]
+net = "p"
+points = [[430.0, 180.0], [500.0, 180.0], [500.0, 350.0], [700.0, 350.0]]
+
+[[wire]]
+net = "p"
+points = [[450.0, 180.0], [450.0, 200.0]]
+
+[[wire]]
+net = "p"
+points = [[500.0, 240.0], [530.0, 240.0]]
+
+[[wire]]
+net = "s2"
+points = [[610.0, 180.0], [690.0, 180.0]]
+
+[[wire]]
+net = "s2"
+points = [[690.0, 170.0], [690.0, 190.0]]
+
+[[wire]]
+net = "s1"
+points = [[610.0, 240.0], [640.0, 240.0], [640.0, 310.0], [830.0, 310.0], [830.0, 180.0], [870.0, 180.0]]
+
+[[wire]]
+net = "s1"
+points = [[870.0, 170.0], [870.0, 190.0]]
+
+[[wire]]
+net = "r"
+points = [[690.0, 110.0], [690.0, 100.0], [1080.0, 100.0]]
+
+[[wire]]
+net = "r"
+points = [[870.0, 110.0], [870.0, 100.0]]
+
+[[wire]]
+net = "r"
+points = [[980.0, 100.0], [980.0, 120.0]]
+
+[[wire]]
+net = "r"
+points = [[1040.0, 100.0], [1040.0, 120.0]]
+
+[[wire]]
+net = "o"
+points = [[1140.0, 100.0], [1170.0, 100.0]]
+
+[[wire]]
+net = "w"
+points = [[760.0, 350.0], [1170.0, 350.0], [1170.0, 160.0]]
+
+[[wire]]
+net = "x"
+points = [[1200.0, 130.0], [1200.0, 190.0], [1250.0, 190.0]]
