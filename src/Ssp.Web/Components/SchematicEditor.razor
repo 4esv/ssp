@@ -245,8 +245,10 @@
                 }
                 @foreach (var jack in jacks)
                 {
-                    <g class="jack" data-jack="@jack.Label.ToLowerInvariant()" transform="translate(@N(jack.At.X) @N(jack.At.Y))">
-                        @((MarkupString)SchematicRenderer.Inner("jack-" + jack.Label.ToLowerInvariant()))
+                    @* NOTE: #466: the lead of a marker starts on its pin, so the marker takes no pointer. *@
+                    <g class="jack" data-jack="@jack.Label.ToLowerInvariant()" transform="translate(@N(jack.Tip.X) @N(jack.Tip.Y))"
+                       fill="none" stroke="currentColor" stroke-width="2" pointer-events="none">
+                        @((MarkupString)SchematicRenderer.JackSvg(jack))
                     </g>
                 }
                 @if (active is { } from && !connecting)
@@ -334,9 +336,7 @@
     // Ground is 0 V and has no label. A net the last run did not know has none either.
     // A label is clear of the part labels and the parts (#446), and a voltage under 1 uV reads 0 V.
     IReadOnlyList<VoltageLabel> VoltageLabels() =>
-        NodeVoltages is null || drawing is null ? [] : SchematicRenderer.VoltageLabels(drawing, pins.Select(p => (p.Node, p.Position)), NodeVoltages);
-
-    sealed record JackView(Point At, string Label);
+        NodeVoltages is null || drawing is null ? [] : SchematicRenderer.VoltageLabels(drawing with { Marks = [.. drawing.Marks, .. jacks.Select(j => j.Body)] }, pins.Select(p => (p.Node, p.Position)), NodeVoltages);
 
     sealed record PartView(string Reference, Point Min, Point Max);
 
@@ -424,7 +424,7 @@
     SchematicDrawing? drawing;
     string viewBox = "";
     List<PinView> pins = [];
-    List<JackView> jacks = [];
+    IReadOnlyList<JackMarker> jacks = [];
 
     // A message for the status line from the last key or tap. The next tap on a pin, a tool or the canvas clears it.
     string? status;
@@ -651,11 +651,8 @@
         var drawn = elements.Select((e, i) => (e, i)).SelectMany(x => x.e.Members.Prepend(x.e.Reference).Select(r => (r, x.i)))
             .DistinctBy(x => x.r, StringComparer.OrdinalIgnoreCase).ToDictionary(x => x.r, x => x.i, StringComparer.OrdinalIgnoreCase);
         outlines = outlines.OrderBy(o => drawn.GetValueOrDefault(o.Reference, int.MaxValue)).ToList();
-        // NOTE: A jack is a marker on a node. The symbol sits at the first pin on that node.
-        foreach (var (node, label) in new[] { (circuit.Directives.Input, "IN"), (circuit.Directives.Output, "OUT") })
-        {
-            if (node is not null && pins.FirstOrDefault(p => p.Node == node) is { } jackPin) jacks.Add(new JackView(jackPin.Position, label));
-        }
+        // NOTE: A jack is a marker on a node. The symbol sits at a pin on that node, clear of the drawing.
+        jacks = SchematicRenderer.Jacks(drawing, pins.Select(p => (p.Node, p.Position)), circuit.Directives.Input, circuit.Directives.Output);
         opens = SchematicEdits.OpenEnds(layout, pins.Select(p => p.Position)).ToList();
         if (!outlines.Any(p => p.Reference == selected)) selected = null;
         group.RemoveWhere(r => !outlines.Any(o => o.Reference == r));
