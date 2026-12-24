@@ -134,8 +134,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .schematic-editor .schematic { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .schematic-body { display: flex; gap: 1rem; align-items: stretch; }
 .schematic-body .schematic { flex: 1; min-width: 0; min-height: 18rem; height: 60vh; margin: 0; padding: 0; overflow: hidden; }
-.palette { display: flex; flex-direction: column; gap: 0.25rem; flex: none; overflow-y: auto; } .palette-items { display: grid; grid-template-columns: repeat(2, 3.5rem); grid-auto-rows: min-content; gap: 0.25rem; flex: none; }
-.palette-head, .palette-groups { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; flex: none; } .palette-find { flex: none; width: 0; min-width: 100%; } .palette-item[hidden] { display: none; } .palette-none { margin: 0; grid-column: span 2; white-space: nowrap; }
+.palette { display: flex; flex-direction: column; gap: 0.25rem; flex: none; overflow-y: auto; } .palette-items { display: grid; grid-template-columns: repeat(2, 3.5rem); grid-auto-rows: min-content; gap: 0.25rem; flex: none; } .palette-head, .palette-groups { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; flex: none; } .palette-find { flex: none; width: 0; min-width: 100%; } /* NOTE: The browser draws its clear mark in blue. A tap on a group clears the text. */ .palette-find::-webkit-search-cancel-button { display: none; } @media (pointer: coarse) { .palette-group { min-width: 2.75rem; } .palette-group, .palette-find { min-height: 2.75rem; } } .palette-item[hidden] { display: none; } .palette-none { margin: 0; grid-column: span 2; white-space: nowrap; }
 .palette-item { display: flex; flex-direction: column; align-items: center; padding: 0.125rem; min-width: 0; user-select: none; -webkit-user-select: none; line-height: 1.1; }
 .palette-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-symbol svg { display: block; width: 2.75rem; height: 1.5rem; }
@@ -217,8 +216,8 @@ body:has(.editor) { padding: 0; }
 @media (min-width: 48.01rem) { .schematic-tools { overflow-x: visible; } }
 /* NOTE: A finger needs 44 px. */
 @media (pointer: coarse) {
-    .schematic-zoom button, .schematic-tools button, .palette-group, .projects-toggle, .project-name, .zoom-level, .open-netlist { min-width: 2.75rem; min-height: 2.75rem; }
-    .palette-item, .palette-find, .schematic-editor .problem-item { min-height: 2.75rem; } .shortcut-sheet a, .home-links a, .gallery a, label:has(.show-internal) { display: inline-flex; align-items: center; min-height: 2.75rem; } .calculator-panel select, .calculator-panel input, .calculator-panel .write { min-height: 2.75rem; box-sizing: border-box; }
+    .schematic-zoom button, .schematic-tools button, .projects-toggle, .project-name, .zoom-level, .open-netlist { min-width: 2.75rem; min-height: 2.75rem; }
+    .palette-item, .schematic-editor .problem-item { min-height: 2.75rem; } .shortcut-sheet a, .home-links a, .gallery a, label:has(.show-internal) { display: inline-flex; align-items: center; min-height: 2.75rem; } .calculator-panel select, .calculator-panel input, .calculator-panel .write { min-height: 2.75rem; box-sizing: border-box; }
     .dock-close, .dock-tab, .dock-float-btn, .dock-float-dock, .dock-bar button { min-width: 2.75rem; min-height: 2.75rem; }
 }
 /* NOTE: On a narrow screen the schematic is the whole screen, the palette is two rows, and the bottom bar opens one other panel over it. */

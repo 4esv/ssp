@@ -35,13 +35,10 @@ public partial class TouchPlaywrightTests
             await page.Locator($"svg.schematic-pins circle.pin[data-ref=X{count}]").First.WaitForAsync();
         }
 
-        async Task Shot(string name) => output.WriteLine($"SHOT {name} {Convert.ToBase64String(await page.ScreenshotAsync(new() { Type = ScreenshotType.Jpeg, Quality = 60, Scale = ScreenshotScale.Css }))}");
-        await Shot("open");
         await InView(find, "search box");
         await find.FillAsync("op-amp");
         await Assertions.Expect(page.Locator(".palette-item[data-kind]:visible")).ToHaveCountAsync(1);
         await Add("search", 1);
-        await Shot("search");
 
         var ics = page.GetByRole(AriaRole.Button, new() { Name = "ICs", Exact = true });
         await InView(ics, "ICs");
@@ -52,16 +49,6 @@ public partial class TouchPlaywrightTests
 
         var canvas = (await page.Locator(".schematic-editor .schematic").BoundingBoxAsync())!;
         output.WriteLine($"canvas {canvas.Width:0} x {canvas.Height:0}");
-        await Shot("group");
-        await page.SetViewportSizeAsync(812, 375);
-        await page.WaitForTimeoutAsync(500);
-        await Shot("landscape");
-        await page.SetViewportSizeAsync(1456, 797);
-        await page.WaitForTimeoutAsync(500);
-        await Shot("wide");
-        await find.FillAsync("zzz");
-        await Shot("none");
-        await page.SetViewportSizeAsync(375, 812);
         Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > 375"), "The page scrolls sideways.");
     }
 }
