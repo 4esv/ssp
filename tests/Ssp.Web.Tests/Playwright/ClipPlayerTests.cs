@@ -209,17 +209,16 @@ public class ClipPlayerTests(ITestOutputHelper output)
             // NOTE: The test server has no fallback to index.html, so the test serves it for the editor route.
             await page.RouteAsync(baseUrl + "editor", async route =>
                 await route.FulfillAsync(new() { Response = await route.FetchAsync(new() { Url = baseUrl }) }));
-            await page.GotoAsync(baseUrl + "editor");
-
-            // NOTE: The test server of scripts/playwright.sh has a short listen queue. It can reset a request in the burst of the
-            // first page load, and the runtime then does not start. One reload gets the files from a quiet server.
+            // NOTE: #486: the load event waits for each file of the page, also the stylesheet from another site. Do not wait for it here,
+            // because a file that stalls then fails the test before the retry below. One reload gets the files again.
+            await page.GotoAsync(baseUrl + "editor", new() { WaitUntil = WaitUntilState.Commit });
             try
             {
                 await page.Locator(".dock-layout").WaitForAsync(new() { Timeout = 30_000 });
             }
             catch (TimeoutException)
             {
-                await page.ReloadAsync();
+                await page.ReloadAsync(new() { WaitUntil = WaitUntilState.Commit });
                 await page.Locator(".dock-layout").WaitForAsync(new() { Timeout = 60_000 });
             }
         }
