@@ -58,7 +58,7 @@ public class TransformerPartTests
             """);
         Assert.Empty(loaded.Diagnostics);
 
-        var db = Analyses.FrequencyResponse(loaded, new DecadeSweep(1000, 10000, 1)).MagnitudeDb;
+        var db = Analyses.FrequencyResponse(loaded, new Ssp.Core.Analysis.DecadeSweep(1000, 10000, 1)).MagnitudeDb;
         Assert.Equal(20 * Math.Log10(2), db["s1"][0] - db["p1"][0], 0.09);
         Assert.Equal(20 * Math.Log10(0.5), db["s2"][0] - db["p2"][0], 0.09);
     }
