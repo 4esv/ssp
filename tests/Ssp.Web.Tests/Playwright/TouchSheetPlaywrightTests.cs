@@ -34,6 +34,35 @@ public partial class TouchPlaywrightTests
         }
     }
 
+    // NOTE: #480: nothing said that a second tap on a tab hides the panel. One line says so until the user has done it once.
+    [PlaywrightFact]
+    public Task A_hint_says_that_a_second_tap_hides_the_panel_until_the_user_has_done_it() => HideHintCore().WaitAsync(Limit);
+
+    async Task HideHintCore()
+    {
+        await using var phone = await Phone.Open();
+        var page = phone.Page;
+        var hint = page.Locator(".sheet-hint");
+        var results = page.Locator(".panel-bar button[data-panel=results]");
+        await Assertions.Expect(hint).ToHaveCountAsync(0);
+
+        var bar = (await results.BoundingBoxAsync())!;
+        await results.TapAsync();
+        await Assertions.Expect(hint).ToBeVisibleAsync();
+        var line = (await hint.BoundingBoxAsync())!;
+        var scroll = await hint.EvaluateAsync<int[]>("h => [h.scrollWidth, h.clientWidth]");
+        output.WriteLine($"hint {line.X:0},{line.Y:0} {line.Width:0}x{line.Height:0}, text {scroll[0]} px in {scroll[1]} px, bar at {bar.Y:0}");
+        Assert.True(scroll[0] <= scroll[1], $"The hint is cut: {scroll[0]} px in {scroll[1]} px.");
+        Assert.InRange((await results.BoundingBoxAsync())!.Y, bar.Y - 0.5, bar.Y + 0.5);
+
+        await results.TapAsync();
+        await Assertions.Expect(page.Locator(".dock-panel[data-panel=results]")).ToBeHiddenAsync();
+        await page.ReloadAsync();
+        await results.TapAsync();
+        await Assertions.Expect(page.Locator(".dock-panel[data-panel=results]")).ToBeVisibleAsync();
+        await Assertions.Expect(hint).ToHaveCountAsync(0);
+    }
+
     // NOTE: #387: with a panel open the canvas shows the circuit at a size that a user reads, and the editing controls give way to it.
     [PlaywrightFact]
     public Task An_open_panel_leaves_a_readable_circuit_and_no_palette() => ReadableCore().WaitAsync(Limit);
