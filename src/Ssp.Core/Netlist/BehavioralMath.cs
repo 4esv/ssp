@@ -20,6 +20,7 @@ namespace Ssp.Core.Netlist;
 /// <see cref="Correct"/> puts x/y and x%y in functions of this class, which have a correct derivative rule. It puts the full expression in
 /// <see cref="Whole"/>. The rule of that function keeps each derivative in <see cref="Whole"/>, so the small-signal analyses
 /// run the same compiled derivative as the operating point.
+/// The package also has no asinh, acosh, cbrt, buf, inv and int. This class adds them with the definitions of the LTspice manual.
 /// </remarks>
 internal static class BehavioralMath
 {
@@ -27,6 +28,17 @@ internal static class BehavioralMath
     const string Whole = "ssp:whole";
     const string Quotient = "ssp:quotient";
     const string Remainder = "ssp:remainder";
+
+    // NOTE: acosh is the real part, and buf and inv compare with 0.5, as in LTspice. cbrt, buf, inv and int agree with the value of a part.
+    static readonly Dictionary<string, Func<double, double>> Added = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["asinh"] = Math.Asinh,
+        ["acosh"] = x => x > 1 ? Math.Acosh(x) : 0,
+        ["cbrt"] = Math.Cbrt,
+        ["buf"] = x => x > 0.5 ? 1 : 0,
+        ["inv"] = x => x > 0.5 ? 0 : 1,
+        ["int"] = Math.Truncate,
+    };
 
     // NOTE: the engine reads the rules from a static property and has no hook for each circuit. Set a copy, because another
     // thread can read the old one.
@@ -41,6 +53,15 @@ internal static class BehavioralMath
             // pwr(x,y) = |x|^y and pwrs(x,y) = sgn(x)*|x|^y.
             ["pwr"] = (f, d) => Power(f, d, "pwrs"),
             ["pwrs"] = (f, d) => Power(f, d, "pwr"),
+            ["asinh"] = (f, d) => d[0] is null ? null : Node.Divide(d[0], Node.Function("sqrt", 1.0 + f.Arguments[0] * f.Arguments[0])),
+            // The value is 0 up to 1, thus the derivative is 0 there also.
+            ["acosh"] = (f, d) => d[0] is null ? null : Node.Conditional(
+                Node.GreaterThan(f.Arguments[0], 1.0), Node.Divide(d[0], Node.Function("sqrt", f.Arguments[0] * f.Arguments[0] - 1.0)), 0.0),
+            ["cbrt"] = (f, d) => d[0] is null ? null : Node.Divide(d[0], 3.0 * f * f),
+            // The value of these is constant between the steps.
+            ["buf"] = (_, _) => null,
+            ["inv"] = (_, _) => null,
+            ["int"] = (_, _) => null,
         };
 
     /// <summary>Corrects the expression of each behavioral part of the circuit.</summary>
@@ -110,6 +131,13 @@ internal static class BehavioralMath
     static void Emit(object? sender, FunctionFoundEventArgs<double> found)
     {
         var arguments = found.Function.Arguments;
+        if (Added.TryGetValue(found.Function.Name, out var function))
+        {
+            found.ILState.Call(function, arguments);
+            found.Created = true;
+            return;
+        }
+
         Node? node = found.Function.Name switch
         {
             Whole => arguments[0],
