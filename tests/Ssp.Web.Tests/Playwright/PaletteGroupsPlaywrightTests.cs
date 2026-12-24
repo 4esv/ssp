@@ -32,7 +32,7 @@ public partial class TouchPlaywrightTests
         {
             await InView(opamp, "Op-amp by " + how);
             await opamp.TapAsync();
-            await page.Locator($"svg.schematic-pins rect.part[data-ref=X{count}]").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+            await page.Locator($"svg.schematic-pins circle.pin[data-ref=X{count}]").First.WaitForAsync();
         }
 
         async Task Shot(string name) => output.WriteLine($"SHOT {name} {Convert.ToBase64String(await page.ScreenshotAsync(new() { Type = ScreenshotType.Jpeg, Quality = 60, Scale = ScreenshotScale.Css }))}");
