@@ -53,6 +53,8 @@ public static partial class NetlistLoader
                 var model = new SpiceSharpReader().Read(parsed.FinalModel);
                 circuit = model.Circuit;
                 BindModels(parsed.FinalModel.Statements, circuit, subcircuitPins);
+                // NOTE: #482: the engine derives some operators and functions wrongly.
+                BehavioralMath.Correct(circuit);
                 subcircuits.AddRange(Subcircuits(parsed.FinalModel.Statements.OfType<ParsedComponent>()));
                 foreach (var error in model.ValidationResult.Errors)
                 {
@@ -229,6 +231,13 @@ public static partial class NetlistLoader
             {
                 mosfet.Model = MosfetModelName(part.Statement, part.Scope, circuit);
             }
+        }
+        // NOTE: #458: the reader flattens K1 and L1 of X1 to X1.K1 and X1.L1, but the K line keeps the plain names L1 and L2.
+        foreach (var coupling in circuit.OfType<MutualInductance>().Where(k => k.Name.Contains('.')))
+        {
+            var scope = coupling.Name[..(coupling.Name.LastIndexOf('.') + 1)];
+            if (circuit.Contains(scope + coupling.InductorName1)) coupling.InductorName1 = scope + coupling.InductorName1;
+            if (circuit.Contains(scope + coupling.InductorName2)) coupling.InductorName2 = scope + coupling.InductorName2;
         }
     }
 

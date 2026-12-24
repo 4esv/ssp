@@ -17,12 +17,12 @@
     }
     @if (helpShown)
     {
-        <span class="dock-help" role="note">@KeyHelp Double-click a tab, or click –, to hide a panel.</span>
+        <span class="dock-help" role="note">@KeyHelp Drag a tab, or open its ▾ menu, to move a panel. Double-click a tab, or click –, to hide a panel.</span>
     }
 </div>
 
 <div class="@LayoutClass" @ref="element" data-tree="@model"
-     @onpointermove="Drag" @onpointerup="EndPointer" @onpointerleave="EndPointer">
+     @onpointerdown="Outside" @onpointermove="Drag" @onpointerup="EndPointer" @onpointerleave="EndPointer">
     <CascadingValue Value="this" IsFixed="true">
         @ChildContent
     </CascadingValue>
@@ -37,8 +37,9 @@
                     <button type="button" role="tab" class="dock-tab" data-panel="@panel" aria-selected="@(shown ? "true" : "false")"
                             draggable="true" title="@KeyHelp" @ref="tabs[panel]"
                             @onclick="() => Show(panel)" @ondblclick="() => Close(panel)" @onkeydown="e => Key(panel, e)"
-                            @ondragstart="() => StartDrag(panel)" @ondragend="EndTabDrag">@Title(panel)</button>
-                    <button type="button" class="dock-float-btn" aria-label="Float @Title(panel)" title="Float @Title(panel)" @onclick="() => Float(panel)">↗</button>
+                            @ondragstart="() => StartDrag(panel)" @ondragend="EndTabDrag"><span class="dock-grip" aria-hidden="true"></span>@Title(panel)</button>
+                    <button type="button" class="dock-menu-btn" data-panel="@panel" aria-expanded="@(menu == panel ? "true" : "false")" aria-label="Dock @Title(panel)" title="Dock @Title(panel)" @ref="menuButtons[panel]"
+                            @onpointerdown:stopPropagation="true" @onclick="() => ToggleMenu(panel)">▾</button>
                     <button type="button" class="dock-close" aria-label="Hide @Title(panel)" title="Hide @Title(panel)" @onclick="() => Close(panel)">–</button>
                 </span>
             }
@@ -49,6 +50,24 @@
                 <div class="@ZoneClass(group, zone)" @ondragover:preventDefault="true" @ondrop="() => Drop(group, zone)"></div>
             }
         </div>
+        @if (menu is { } open && group.Panels.Contains(open))
+        {
+            @* NOTE: The strip scrolls and clips, so the menu is not in it. It is one row under the strip, over the panel. *@
+            <div class="dock-menu" role="group" aria-label="Dock @Title(open)" style="@MenuPlace(rect)"
+                 @onpointerdown:stopPropagation="true" @onkeydown="MenuKey" @onkeydown:stopPropagation="true">
+                <span>Dock @Title(open):</span>
+                <button type="button" @ref="firstChoice" @onclick="() => MoveTo(open, DockEdge.Left)">Left</button>
+                @foreach (var edge in new[] { DockEdge.Right, DockEdge.Top, DockEdge.Bottom })
+                {
+                    <button type="button" @onclick="() => MoveTo(open, edge)">@edge</button>
+                }
+                @foreach (var other in model.Groups.Where(g => g != group).Select(g => g.ActivePanel))
+                {
+                    <button type="button" title="Make @Title(open) a tab beside @Title(other)" @onclick="() => MoveBeside(open, other)">With @Title(other)</button>
+                }
+                <button type="button" title="Put @Title(open) in a window" @onclick="() => Float(open)">Float</button>
+            </div>
+        }
     }
 
     @foreach (var (window, layer) in model.Floating.Select((w, i) => (w, i)))
@@ -108,6 +127,11 @@
     DockModel model = new(null);
     readonly Dictionary<string, string> titles = [];
     readonly Dictionary<string, ElementReference> tabs = [];
+    readonly Dictionary<string, ElementReference> menuButtons = [];
+    ElementReference firstChoice;
+    // NOTE: The panel whose Dock menu is open, or null.
+    string? menu;
+    bool focusMenu;
     ElementReference element;
     IJSObjectReference? module;
     string? dragging;
@@ -152,6 +176,12 @@
             {
                 // NOTE: Without the script a drag still works in browsers that need no data.
             }
+        }
+
+        if (focusMenu)
+        {
+            focusMenu = false;
+            await firstChoice.FocusAsync();
         }
 
         if (focus is { } panel && tabs.TryGetValue(panel, out var tab))
@@ -207,6 +237,7 @@
 
     async Task Reset()
     {
+        menu = null;
         model = Default();
         try
         {
@@ -252,8 +283,47 @@
         await Save();
     }
 
+    // NOTE: The layout listens for a press only while a menu is open, so a press on the canvas draws the layout again only then.
+    EventCallback<PointerEventArgs> Outside => menu is null ? default : EventCallback.Factory.Create<PointerEventArgs>(this, () => menu = null);
+
+    void ToggleMenu(string panel)
+    {
+        menu = menu == panel ? null : panel;
+        focusMenu = menu is not null;
+    }
+
+    async Task MenuKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && menu is { } panel)
+        {
+            menu = null;
+            await menuButtons[panel].FocusAsync();
+        }
+    }
+
+    // NOTE: With one group in the layout, the edge is an edge of that group. The model has no other place to dock at.
+    async Task MoveTo(string panel, DockEdge edge)
+    {
+        model.Dock(panel, edge, model.Groups.Count == 1 ? panel : null);
+        await EndMenu(panel);
+    }
+
+    async Task MoveBeside(string panel, string other)
+    {
+        model.MoveToTabs(panel, other);
+        await EndMenu(panel);
+    }
+
+    async Task EndMenu(string panel)
+    {
+        menu = null;
+        focus = panel;
+        await Save();
+    }
+
     async Task Float(string panel)
     {
+        menu = null;
         model.Float(panel, "schematic");
         await Save();
     }
@@ -481,6 +551,9 @@
         $"left: {Percent(rect.Left)}; top: calc({top} + {offset}); width: {Percent(rect.Width)}; height: calc({Percent(rect.Height)} - {offset});";
 
     static string Strip(DockRect rect) => $"left: {Percent(rect.Left)}; top: {Percent(rect.Top)}; width: {Percent(rect.Width)};";
+
+    static string MenuPlace(DockRect rect) =>
+        $"left: {Percent(rect.Left)}; top: calc({Percent(rect.Top)} + var(--dock-tab-height)); width: {Percent(rect.Width)};";
 
     static string FloatStrip(DockFloat window, int layer) =>
         $"left: {Percent(window.Rect.Left)}; top: {Percent(window.Rect.Top)}; width: {Percent(window.Rect.Width)}; z-index: {FloatLayer + (2 * layer) + 1};";

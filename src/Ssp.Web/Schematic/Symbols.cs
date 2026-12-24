@@ -95,6 +95,10 @@ public static class Symbols
         Make("opamp5", "0 -30 80 60", OpampBody + "M40 -15V-30M40 15V30",
             [new("in+", 0, 10), new("in-", 0, -10), new("out", 80, 0), new("V+", 40, -30), new("V-", 40, 30)]),
 
+        // Plate, grid, cathode: the pin order of models/triode-12ax7.cir. The grid is a dashed line. The heater is not drawn.
+        Make("triode", "0 -30 50 60", "M30 -30V-10M20 -10H40M0 0H14M18 0H24M28 0H34M38 0H42M20 14Q20 10 24 10H40M30 10V30<circle cx=\"30\" cy=\"0\" r=\"19\"/>",
+            [new("P", 30, -30), new("G", 0, 0), new("K", 30, 30)]),
+
         // A cell: the long plate is the positive pin, first. The + mark sits at the long plate.
         Make("battery", "0 -14 60 28", "M0 0H27M33 0H60M27 -12V12M33 -6V6M16 -10H22M19 -13V-7", TwoPin),
 
@@ -115,8 +119,9 @@ public static class Symbols
         // A supply rail. The label is its voltage.
         Make("rail", "-10 -20 20 20", "M0 0V-20M-10 -20H10", [new("1", 0, 0)]),
 
-        // Primary on the left, secondary on the right. Top pins are p1 and s1.
-        Make("transformer", "0 -10 80 80", "M0 0H20M0 60H20M60 0H80M60 60H80M20 0V60M60 0V60M38 0V60M42 0V60",
+        // Primary coil on the left, secondary coil on the right, core between them. Top pins are p1 and s1.
+        Make("transformer", "0 -10 80 80", "M0 0H20A7.5 7.5 0 0 1 20 15A7.5 7.5 0 0 1 20 30A7.5 7.5 0 0 1 20 45A7.5 7.5 0 0 1 20 60H0" +
+            "M80 0H60A7.5 7.5 0 0 0 60 15A7.5 7.5 0 0 0 60 30A7.5 7.5 0 0 0 60 45A7.5 7.5 0 0 0 60 60H80M38 0V60M42 0V60",
             [new("p1", 0, 0), new("p2", 0, 60), new("s1", 80, 0), new("s2", 80, 60)]),
 
         // A switch: the common at left, the throws at right, throw 1 at the top. The lever is drawn by Lever at the position.

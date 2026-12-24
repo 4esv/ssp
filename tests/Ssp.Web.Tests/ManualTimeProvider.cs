@@ -1,11 +1,15 @@
 namespace Ssp.Web.Tests;
 
-/// <summary>A clock that moves only when the test calls <see cref="Advance"/>. Timers fire then and not before.</summary>
+/// <summary>
+/// A clock that moves only when the test calls <see cref="Advance"/>. Timers fire then and not before.
+/// A timer with a due time of 0 needs no time to pass, so it also fires when no <see cref="Advance"/> runs, as on the system clock.
+/// </summary>
 public sealed class ManualTimeProvider : TimeProvider
 {
     readonly object gate = new();
     readonly List<ManualTimer> timers = [];
     long now;
+    int advancing;
 
     public override long GetTimestamp() { lock (gate) return now; }
 
@@ -20,12 +24,24 @@ public sealed class ManualTimeProvider : TimeProvider
 
     public void Advance(TimeSpan by)
     {
-        var target = Interlocked.Add(ref now, by.Ticks);
+        long target;
+        lock (gate)
+        {
+            target = now += by.Ticks;
+            advancing++;
+        }
         while (true)
         {
             ManualTimer? due;
-            lock (gate) due = timers.Where(t => t.Due <= target).OrderBy(t => t.Due).FirstOrDefault();
-            if (due is null) return;
+            lock (gate)
+            {
+                due = timers.Where(t => t.Due <= target).OrderBy(t => t.Due).FirstOrDefault();
+                if (due is null)
+                {
+                    advancing--;
+                    return;
+                }
+            }
             due.Fire();
         }
     }
@@ -44,6 +60,8 @@ public sealed class ManualTimeProvider : TimeProvider
                 if (dueTime == Timeout.InfiniteTimeSpan) return true;
                 Due = owner.now + dueTime.Ticks;
                 owner.timers.Add(this);
+                // NOTE: #486: a loop in Advance fires this timer. With no loop, a wait for the next task would never end.
+                if (dueTime == TimeSpan.Zero && owner.advancing == 0) ThreadPool.QueueUserWorkItem(_ => Fire());
             }
             return true;
         }
@@ -52,7 +70,7 @@ public sealed class ManualTimeProvider : TimeProvider
         {
             lock (owner.gate)
             {
-                owner.timers.Remove(this);
+                if (!owner.timers.Remove(this)) return;
                 if (period > TimeSpan.Zero) { Due += period.Ticks; owner.timers.Add(this); }
             }
             callback(state);

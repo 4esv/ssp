@@ -16,6 +16,8 @@ static class EngineRules
             (entity as IRuleSubject)?.Apply(rules);
         }
 
-        return rules.GetRules<TRule>().SelectMany(r => r.Violations);
+        // NOTE: #459: the engine stops a solve on the count of a rule, not on its list. The floating node rule can list a node that a
+        // later part grounds, as in a stage with a triode as the first part. Its count is then not positive, and the circuit solves.
+        return rules.GetRules<TRule>().Where(r => r.ViolationCount > 0).SelectMany(r => r.Violations);
     }
 }

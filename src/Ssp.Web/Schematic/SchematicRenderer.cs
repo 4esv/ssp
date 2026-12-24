@@ -72,6 +72,9 @@ public static class SchematicRenderer
         "OPAMP", "TL071", "TL072", "TL074", "JRC4558", "NJM4558", "RC4558", "LM308", "LM358", "LM741", "UA741", "NE5532", "OPA2134",
     };
 
+    // NOTE: These models have the pins plate grid cathode, like models/triode-12ax7.cir.
+    static readonly HashSet<string> TriodeModels = new(Names) { "T12AX7", "12AX7", "ECC83" };
+
     static readonly string[] RailPrefixes = ["vcc", "vee", "vdd", "vss", "vbat", "v+", "v-"];
 
     /// <summary>
@@ -397,8 +400,14 @@ public static class SchematicRenderer
             done.UnionWith(members);
             // NOTE: An instance of an empty .subckt draws no components. Its own reference stands in as the single member, so the
             // layout lookups that fall back to Members[0] still find it instead of indexing an empty list (#305).
-            elements.Add(new SchematicElement(x.Name, SubcircuitKind(x), x.Pins, x.Model, members.Count > 0 ? members : [x.Name]));
+            var kind = SubcircuitKind(x);
+            elements.Add(new SchematicElement(x.Name, kind, x.Pins, (kind == "transformer" ? Ratio(x.Name) : null) ?? x.Model, members.Count > 0 ? members : [x.Name]));
         }
+
+        // The turns ratio of a transformer, Ns/Np, from its two inductors.
+        string? Ratio(string name) =>
+            components.GetValueOrDefault(name + ".L1") is Inductor { Parameters.Inductance: > 0 } p && components.GetValueOrDefault(name + ".L2") is Inductor s
+                ? "n=" + Math.Sqrt(s.Parameters.Inductance / p.Parameters.Inductance).ToString("G4", CultureInfo.InvariantCulture) : null;
 
         // NOTE: Switch.cs names the throws of switch S as S_1 to S_n, each from the common to its throw. The nodes are the
         // common and then each throw. A switch with one throw has the two nodes of S_1.
@@ -652,6 +661,7 @@ public static class SchematicRenderer
     static string? SubcircuitKind(SubcircuitInstance x)
     {
         if (x.Pins.Count == 5 && OpampModels.Contains(x.Model)) return "opamp5";
+        if (x.Pins.Count == 3 && TriodeModels.Contains(x.Model)) return "triode";
         return Fits(Symbols.Find(x.Model.ToLowerInvariant()), x.Pins.Count)?.Kind;
     }
 

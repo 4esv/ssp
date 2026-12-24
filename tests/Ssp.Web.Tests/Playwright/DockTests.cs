@@ -87,6 +87,7 @@ public class DockTests
         // panel and does nothing. On a slow runner a one-move drag did that (#225), so the drop waits for the zone.
         await page.WaitForFunctionAsync(
             "({ x, y }) => document.elementFromPoint(x, y)?.matches('.dock-zone.right') ?? false", new { x = (double)x, y = (double)y });
+        await Assertions.Expect(page.Locator(".dock-zone.left").First).ToHaveCSSAsync("outline-style", "dashed");
         await page.Mouse.MoveAsync(x - 1, y);
         await page.Mouse.MoveAsync(x, y);
         await page.Mouse.UpAsync().WaitAsync(TimeSpan.FromSeconds(45));

@@ -15,6 +15,24 @@ The netlist is the source of truth. The schematic is a drawing of it. A change i
 netlist, and a change in the netlist redraws the schematic. The name of the project and the Projects list
 are at the top.
 
+### Arrange the panels
+
+On a wide screen each panel has a tab. Drag a tab to move its panel. Outlines show the places where you can
+drop it: an edge of a group, or the middle of a group for a tab beside its panels.
+You can also press ▾ on the tab. The Dock menu has these choices:
+
+| Choice | What it does |
+|---|---|
+| Left, Right, Top, Bottom | Puts the panel at that edge of the layout. |
+| With Schematic, With Results, and so on | Makes the panel a tab beside that panel. |
+| Float | Puts the panel in a window over the layout. |
+
+Press – on a tab to hide its panel. Press the name of a hidden panel at the top to show it again.
+Reset layout puts all panels back.
+
+On a phone there are no groups and no edges. Tap a name in the panel bar to open that panel. Tap it again to
+hide the panel.
+
 ### Add a part
 
 1. Tap a group in the palette, such as Passive or ICs. The palette shows the parts of the group. Or type a
@@ -35,6 +53,10 @@ With a pin active, press an arrow key to choose a direction, then a letter:
 | `d` | Diode | `y` | P-channel JFET | `o` | Jack out |
 | `z` | Zener | `w` | Wire | `g` | Ground |
 | `k` | Schottky | `m` | N-channel MOSFET | `u` | P-channel MOSFET |
+| `a` | Op-amp | `x` | Transformer | | |
+
+A transformer has a turns ratio of 1. To change it, tap the transformer, type a new ratio in the box and press Enter.
+The ratio is the secondary turns divided by the primary turns. It is `n` on the `X` line of the transformer.
 
 The palette opens at the group you used last. It also has switches and Blocks. A block is a ready-made stage
 (a gain stage, a clipper, a tone control) or one of your saved blocks. Pick a block, then tap an empty spot, a
