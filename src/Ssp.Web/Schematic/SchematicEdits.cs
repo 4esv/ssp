@@ -49,6 +49,7 @@ public static partial class SchematicEdits
         ["nmos"] = ("M", "M2N7000"),
         ["pmos"] = ("M", "MBS250"),
         ["opamp5"] = ("X", "JRC4558"),
+        ["transformer"] = ("X", "transformer"),
         ["pot"] = ("RV", "10k"),
         ["switch-1"] = ("RSW", ""),
         ["switch-2"] = ("RSW", ""),
@@ -75,11 +76,19 @@ public static partial class SchematicEdits
         ["MBS250"] = ".model MBS250 PMOS (LEVEL=1 VTO=-2.06 KP=56m)",
     };
 
-    // The .subckt block that a kind needs, by subcircuit name. The pins are inp inn out vcc vee, as in models/opamp-*.cir.
+    // The .subckt block that a kind needs, by subcircuit name. The pins of an op-amp are inp inn out vcc vee, as in models/opamp-*.cir.
     // NOTE: #456: the TL072 model finds no DC operating point on one 0 V to 9 V battery. The JRC4558 and LM308 models do.
-    static readonly Dictionary<string, string> OpampBlocks = new(StringComparer.OrdinalIgnoreCase)
+    static readonly Dictionary<string, string> Blocks = new(StringComparer.OrdinalIgnoreCase)
     {
         ["JRC4558"] = OpAmpModel.Jrc4558.ToSubcircuit("JRC4558"),
+        // NOTE: #458: the same lines as models/transformer.cir. n is the turns ratio Ns/Np and lp the primary inductance.
+        ["transformer"] = """
+            .subckt transformer p1 p2 s1 s2 params: n=1 lp=10 k=0.9999
+            L1 p1 p2 {lp}
+            L2 s1 s2 {lp*n*n}
+            K1 L1 L2 {k}
+            .ends transformer
+            """,
     };
 
     static readonly StringComparer Names = StringComparer.OrdinalIgnoreCase;
@@ -87,7 +96,7 @@ public static partial class SchematicEdits
     /// <summary>
     /// Adds a part with a new reference and a new node for each pin. A battery has its minus pin on node 0 and a
     /// transistor has its substrate on node 0. A MOSFET has its bulk on its source. A pot adds a <c>ssp:knob</c> line, a switch a <c>ssp:switch</c> line, a diode,
-    /// LED or transistor adds its <c>.model</c> line if missing, and an op-amp its <c>.subckt</c> block if missing. The layout
+    /// LED or transistor adds its <c>.model</c> line if missing, and an op-amp or a transformer its <c>.subckt</c> block if missing. The layout
     /// places the part one column to the right of the other parts. With no value the part gets the default value of its kind.
     /// </summary>
     public static SchematicChange Place(string netlist, LayoutDoc layout, string kind, string? value = null)
@@ -128,6 +137,10 @@ public static partial class SchematicEdits
                 // NOTE: + input, - input, output, V+, V-: the pin order of the subcircuit.
                 added.Add($"{reference} {Node()} {Node()} {Node()} {Node()} {Node()} {value}");
                 break;
+            case "transformer":
+                // NOTE: the primary p1 p2, then the secondary s1 s2. The line has the turns ratio, so a text edit can change it.
+                added.Add($"{reference} {Node()} {Node()} {Node()} {Node()} {value} n=1");
+                break;
             case "diode" or "led" or "zener" or "schottky":
                 added.Add($"{reference} {Node()} {Node()} {value}");
                 break;
@@ -161,7 +174,7 @@ public static partial class SchematicEdits
         if (lines.Count == 0) lines.Add("* schematic");
         var end = lines.FindIndex(1, l => l.Trim().Equals(".end", StringComparison.OrdinalIgnoreCase));
         if (model is not null && !lines.Any(l => ModelLine(model).IsMatch(l))) added.Insert(0, Models[model]);
-        if (kind == "opamp5" && OpampBlocks.TryGetValue(value, out var block) && !lines.Any(l => SubcircuitName().Match(l) is { Success: true } m && Names.Equals(m.Groups[1].Value, value)))
+        if (kind is "opamp5" or "transformer" && Blocks.TryGetValue(value, out var block) && !lines.Any(l => SubcircuitName().Match(l) is { Success: true } m && Names.Equals(m.Groups[1].Value, value)))
             added.InsertRange(0, Lines(block).Where(l => l.Length > 0));
         lines.InsertRange(end < 0 ? lines.Count : end, added);
 
@@ -413,6 +426,8 @@ public static partial class SchematicEdits
         "pot" => (0, 2),
         // NOTE: An op-amp goes on from its + input and the output is the next spot.
         "opamp5" => (0, 2),
+        // NOTE: A transformer goes on from its primary p1 and the top of the secondary, s1, is the next spot.
+        "transformer" => (0, 2),
         _ => (0, 1),
     };
 

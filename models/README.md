@@ -148,7 +148,7 @@ Without the directive, the loader matches the part by kind and model name.
 ## Editor palette
 
 The editor palette offers kinds, not part ids: resistor, capacitor, electrolytic, inductor, diode, zener,
-schottky, led, npn, pnp, njf, pjf, nmos, pmos, opamp5, pot, switch-1, switch-2, switch-3, battery, source, jack-in, jack-out.
+schottky, led, npn, pnp, njf, pjf, nmos, pmos, opamp5, transformer, pot, switch-1, switch-2, switch-3, battery, source, jack-in, jack-out.
 
 A semiconductor kind places a default model. These ids match a palette kind's default model:
 
@@ -162,7 +162,9 @@ A semiconductor kind places a default model. These ids match a palette kind's de
 | nmos | `M2N7000` | `2N7000` |
 | pmos | `MBS250` | `BS250P` |
 
-The other ids are not on the palette: `1N4148`, `1N914`, `2N3904`, `2N5088`, `2N5458`, `TL072`, `TRANSFORMER`, `VACTROL`,
+The transformer kind places the `transformer` subcircuit with a turns ratio of 1.
+
+The other ids are not on the palette: `1N4148`, `1N914`, `2N3904`, `2N5088`, `2N5458`, `TL072`, `VACTROL`,
 `LED-YELLOW`, `LED-GREEN`, `LED-BLUE`, `LED-WHITE`. The diode kind places a generic `DGEN` model and the npn kind
 a generic `QNPN` model. Neither has a part id.
 
