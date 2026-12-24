@@ -78,7 +78,7 @@ public static partial class SchematicEdits
 
     // The .subckt block that a kind needs, by subcircuit name. The pins of an op-amp are inp inn out vcc vee, as in models/opamp-*.cir.
     // NOTE: #456: the TL072 model finds no DC operating point on one 0 V to 9 V battery. The JRC4558 and LM308 models do.
-    static readonly Dictionary<string, string> Blocks = new(StringComparer.OrdinalIgnoreCase)
+    static readonly Dictionary<string, string> SubcircuitBlocks = new(StringComparer.OrdinalIgnoreCase)
     {
         ["JRC4558"] = OpAmpModel.Jrc4558.ToSubcircuit("JRC4558"),
         // NOTE: #458: the same lines as models/transformer.cir. n is the turns ratio Ns/Np and lp the primary inductance.
@@ -174,7 +174,7 @@ public static partial class SchematicEdits
         if (lines.Count == 0) lines.Add("* schematic");
         var end = lines.FindIndex(1, l => l.Trim().Equals(".end", StringComparison.OrdinalIgnoreCase));
         if (model is not null && !lines.Any(l => ModelLine(model).IsMatch(l))) added.Insert(0, Models[model]);
-        if (kind is "opamp5" or "transformer" && Blocks.TryGetValue(value, out var block) && !lines.Any(l => SubcircuitName().Match(l) is { Success: true } m && Names.Equals(m.Groups[1].Value, value)))
+        if (kind is "opamp5" or "transformer" && SubcircuitBlocks.TryGetValue(value, out var block) && !lines.Any(l => SubcircuitName().Match(l) is { Success: true } m && Names.Equals(m.Groups[1].Value, value)))
             added.InsertRange(0, Lines(block).Where(l => l.Length > 0));
         lines.InsertRange(end < 0 ? lines.Count : end, added);
 
