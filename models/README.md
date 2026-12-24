@@ -97,8 +97,6 @@ M1 d g 0 0 M2N7000
 M2 d2 g2 vcc vcc MBS250
 ```
 
-The 2N7000 and the BS250P have no row in the parts table yet. The rows come with the editor palette part.
-
 ## Parts table
 
 `models/parts.toml` holds the parts table. Each row has these fields: `id`, `kind`, `model`, `symbol`,
@@ -123,6 +121,8 @@ The 2N7000 and the BS250P have no row in the parts table yet. The rows come with
 | `SCHOTTKY` | schottky | `DSCHOTTKY` | DO-35 |
 | `JFET-N` | njf | `JN` | TO-92 |
 | `JFET-P` | pjf | `JP` | TO-92 |
+| `2N7000` | nmos | `M2N7000` | TO-92 |
+| `BS250P` | pmos | `MBS250` | TO-92 (UNVERIFIED) |
 
 ### The `ssp:part` directive
 
@@ -148,7 +148,7 @@ Without the directive, the loader matches the part by kind and model name.
 ## Editor palette
 
 The editor palette offers kinds, not part ids: resistor, capacitor, electrolytic, inductor, diode, zener,
-schottky, led, npn, pnp, njf, pjf, pot, switch-1, switch-2, switch-3, battery, source, jack-in, jack-out.
+schottky, led, npn, pnp, njf, pjf, nmos, pmos, opamp5, pot, switch-1, switch-2, switch-3, battery, source, jack-in, jack-out.
 
 A semiconductor kind places a default model. These ids match a palette kind's default model:
 
@@ -159,6 +159,8 @@ A semiconductor kind places a default model. These ids match a palette kind's de
 | led | `LED_RED` | `LED-RED` |
 | njf | `JN` | `JFET-N` |
 | pjf | `JP` | `JFET-P` |
+| nmos | `M2N7000` | `2N7000` |
+| pmos | `MBS250` | `BS250P` |
 
 The other ids are not on the palette: `1N4148`, `1N914`, `2N3904`, `2N5088`, `2N5458`, `TL072`, `TRANSFORMER`, `VACTROL`,
 `LED-YELLOW`, `LED-GREEN`, `LED-BLUE`, `LED-WHITE`. The diode kind places a generic `DGEN` model and the npn kind

@@ -30,7 +30,7 @@ With a pin active, press an arrow key to choose a direction, then a letter:
 | `h` | Inductor | `j` | N-channel JFET | `i` | Jack in |
 | `d` | Diode | `y` | P-channel JFET | `o` | Jack out |
 | `z` | Zener | `w` | Wire | `g` | Ground |
-| `k` | Schottky | | | | |
+| `k` | Schottky | `m` | N-channel MOSFET | `u` | P-channel MOSFET |
 
 The palette also has switches and Blocks. A block is a ready-made stage (a gain stage, a clipper, a tone
 control) or one of your saved blocks. Pick a block, then tap an empty spot, a wire or a junction to insert it.
