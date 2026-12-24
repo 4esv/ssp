@@ -25,6 +25,9 @@ public static class Symbols
     // Channel at x 20, gate at left, drain up, source down.
     const string JfetBody = "M0 0H20M20 -15V15M20 -10H40V-30M20 10H40V30";
 
+    // Gate bar at x 13 and a broken channel at x 20 (enhancement mode). Gate at left, drain up, source down, body tied to the source.
+    const string MosfetBody = "M0 0H13M13 -12V12M20 -15V-7M20 -4V4M20 7V15M20 -11H40V-30M20 11H40V30M40 0V11";
+
     // Triangle with the inverting input above the non-inverting input and the output at the apex.
     const string OpampBody = "M0 -10H20M0 10H20M60 0H80M20 -30V30L60 0Z M24 -10H30 M24 10H30M27 7V13";
 
@@ -78,6 +81,13 @@ public static class Symbols
 
         // The gate arrow points out for P-channel.
         Make("pjf", "0 -30 40 60", JfetBody, Jfet, new SymbolArrow(19, 0, 4, 0)),
+
+        // Drain, gate, source, bulk: the SPICE node order. The bulk pin is hidden: a discrete MOSFET has its bulk on its source.
+        // The body arrow points in to the channel for N-channel.
+        Make("nmos", "0 -30 40 60", MosfetBody, Mosfet, new SymbolArrow(40, 0, 21, 0)),
+
+        // The body arrow points out of the channel for P-channel.
+        Make("pmos", "0 -30 40 60", MosfetBody, Mosfet, new SymbolArrow(20, 0, 39, 0)),
 
         Make("opamp", "0 -30 80 60", OpampBody, [new("in-", 0, -10), new("in+", 0, 10), new("out", 80, 0)]),
 
@@ -145,6 +155,8 @@ public static class Symbols
     static SymbolPin[] Bjt => [new("C", 40, -30), new("B", 0, 0), new("E", 40, 30), new("S", 20, 30, Hidden: true)];
 
     static SymbolPin[] Jfet => [new("D", 40, -30), new("G", 0, 0), new("S", 40, 30)];
+
+    static SymbolPin[] Mosfet => [new("D", 40, -30), new("G", 0, 0), new("S", 40, 30), new("B", 20, 30, Hidden: true)];
 
     /// <summary>Every kind that has a symbol.</summary>
     public static IReadOnlyCollection<string> Kinds => ByKind.Keys;

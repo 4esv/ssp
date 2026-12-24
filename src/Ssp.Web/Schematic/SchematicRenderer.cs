@@ -562,9 +562,11 @@ public static class SchematicRenderer
             ? symbol.Pins.Select(p => ((double)p.X, (double)p.Y)).ToList()
             : Enumerable.Range(0, count).Select(i => (i % 2 == 0 ? 0.0 : 60.0, 2.0 * Symbols.Grid * (i / 2))).ToList();
 
-    // The kind of a component. The part row kind comes first. Without the circuit, a BJT is npn and a JFET is njf.
+    // The kind of a component. The part row kind comes first. Without the circuit, a BJT is npn, a JFET is njf and a MOSFET is nmos.
     static string? Kind(IComponent c, PartRow? row, Circuit? circuit)
     {
+        // NOTE: #457: the MOSFET symbol hides the bulk pin. A bulk that is not on the source draws the box, so the drawing hides no net.
+        if (c is Mosfet1 or Mosfet2 or Mosfet3 && !Names.Equals(c.Nodes[2], c.Nodes[3])) return null;
         if (row is not null && Fits(Symbols.Find(row.Kind), c.Nodes.Count) is not null) return row.Kind;
         return c switch
         {
@@ -577,6 +579,9 @@ public static class SchematicRenderer
                 circuit is not null && q.Model is not null && circuit.TryGetEntity(q.Model, out var m) && m is BipolarJunctionTransistorModel bm && bm.Parameters.BipolarType < 0 ? "pnp" : "npn",
             JFET j =>
                 circuit is not null && j.Model is not null && circuit.TryGetEntity(j.Model, out var m) && m is JFETModel jm && jm.Parameters.JFETType < 0 ? "pjf" : "njf",
+            Mosfet1 or Mosfet2 or Mosfet3 =>
+                circuit is not null && c.Model is not null && circuit.TryGetEntity(c.Model, out var m) && m
+                    is Mosfet1Model { Parameters.MosfetType: < 0 } or Mosfet2Model { Parameters.MosfetType: < 0 } or Mosfet3Model { Parameters.MosfetType: < 0 } ? "pmos" : "nmos",
             VoltageSource v => v.Parameters.Waveform is not null || v.Parameters.AcMagnitude != 0 ? "source" : "battery",
             CurrentSource => "isource",
             _ => null,
