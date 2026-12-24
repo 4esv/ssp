@@ -1,5 +1,8 @@
+using System.Globalization;
+using Bunit;
 using Ssp.Core.Netlist;
 using Ssp.Core.Parts;
+using Ssp.Web.Components;
 using Ssp.Web.Library;
 using Ssp.Web.Schematic;
 using Ssp.Core.Layout;
@@ -24,7 +27,14 @@ public class LibraryDiagramTests
     // NOTE: #462: a circuit built by taps in the editor, which draws with the parts table.
     const string TapBuilt = "the op-amp stage built by taps";
 
-    static readonly Lazy<SchematicChange> Built = new(OpampTapBuild.Build);
+    // NOTE: #466: the same stage with the + that the finger takes at 375x812.
+    const string PhoneBuilt = "the op-amp stage built by taps on a phone";
+
+    static readonly Dictionary<string, Lazy<SchematicChange>> Built = new()
+    {
+        [TapBuilt] = new(() => OpampTapBuild.Build(phone: false)),
+        [PhoneBuilt] = new(() => OpampTapBuild.Build(phone: true)),
+    };
 
     public static TheoryData<string, bool> Circuits() => Circuits(true);
 
@@ -32,13 +42,13 @@ public class LibraryDiagramTests
     {
         var data = new TheoryData<string, bool>();
         foreach (var file in CircuitLibrary.All.Select(c => c.FileName).Append(Starter)) data.Add(file, false);
-        foreach (var file in CircuitLibrary.All.Select(c => c.FileName).Append(Starter).Concat(taps ? [TapBuilt] : [])) data.Add(file, true);
+        foreach (var file in CircuitLibrary.All.Select(c => c.FileName).Append(Starter).Concat(taps ? [TapBuilt, PhoneBuilt] : [])) data.Add(file, true);
         return data;
     }
 
     static string Netlist(string file) => file == Starter
         ? File.ReadAllText(Path.Combine(RepoPaths.Root, "circuits", "fixtures", "rc-lowpass.cir"))
-        : file == TapBuilt ? Built.Value.Netlist
+        : Built.TryGetValue(file, out var built) ? built.Value.Netlist
         : CircuitLibrary.All.Single(c => c.FileName == file).Netlist;
 
     static readonly PartsTable Table = Ssp.Core.Parts.Parts.Load(Path.Combine(RepoPaths.Root, "models", "parts.toml"));
@@ -59,11 +69,11 @@ public class LibraryDiagramTests
     }
 
     static LayoutDoc Layout(string file, LoadedCircuit circuit, PartMap parts, bool partsTable) =>
-        file == TapBuilt ? Built.Value.Layout
+        Built.TryGetValue(file, out var built) ? built.Value.Layout
         : Hand(file) is { } hand ? LayoutDoc.Parse(hand)
         : partsTable ? AutoPlacer.Place(circuit, circuit.Directives, parts) : AutoPlacer.Place(circuit, circuit.Directives);
 
-    static string? Hand(string file) => file is Starter or TapBuilt ? null : CircuitLibrary.All.Single(c => c.FileName == file).Layout;
+    static string? Hand(string file) => file == Starter || Built.ContainsKey(file) ? null : CircuitLibrary.All.Single(c => c.FileName == file).Layout;
 
     public static TheoryData<string> HandLaidOut() => new(CircuitLibrary.All.Where(c => c.Layout is not null).Select(c => c.FileName));
 
@@ -254,6 +264,55 @@ public class LibraryDiagramTests
                 Assert.False(On(a, b, pin.At), $"{Name(file, partsTable)}: the wire of {net} from {a} to {b} touches pin {pin.Reference} of {pin.Net}.");
             }
         }
+    }
+
+    // #466: two nets may cross, but not at a point where one of them bends. There the drawing does not show which way each net goes.
+    [Theory]
+    [MemberData(nameof(Circuits))]
+    public void NoNetBendsWhereItMeetsAnotherNet(string file, bool partsTable)
+    {
+        var drawing = Drawing(file, partsTable);
+        var segments = Segments(drawing);
+        foreach (var (net, at) in drawing.Wires.SelectMany(w => w.Points.Skip(1).SkipLast(1).Select(p => (w.Net, p))))
+        {
+            foreach (var (other, a, b) in segments.Where(s => !Same(s.Net, net)))
+            {
+                Assert.False(On(a, b, at), $"{Name(file, partsTable)}: {net} bends at {at} on the wire of {other} from {a} to {b}.");
+            }
+        }
+    }
+
+    // #466: the jack markers are drawn by the editor, over the drawing. The boxes here are the ink of the marker: its text, the
+    // jack, and the lead from the pin.
+    [Theory]
+    [MemberData(nameof(Circuits))]
+    public void NoJackMarkerSitsOnAText(string file, bool partsTable)
+    {
+        var netlist = Netlist(file);
+        var circuit = NetlistLoader.Load(netlist);
+        var text = Drawing(file, partsTable).Text;
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var editor = context.Render<SchematicEditor>(p => p.Add(c => c.Netlist, netlist).Add(c => c.Layout, Layout(file, circuit, PartMap.Resolve(circuit, Table), partsTable)));
+
+        var jacks = editor.FindAll("g.jack");
+        Assert.Equal(new[] { circuit.Directives.Input, circuit.Directives.Output }.Count(n => n is not null), jacks.Count);
+        var wrong = new List<string>();
+        foreach (var jack in jacks)
+        {
+            static double Number(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+            var at = jack.GetAttribute("transform")!["translate(".Length..^1].Split(' ').Select(Number).ToArray();
+            var label = jack.QuerySelector("text")!;
+            var side = Math.Sign(Number(label.GetAttribute("x")!));
+            var half = label.TextContent.Length * 3;
+            SchematicBox Ink(double near, double far, double top, double bottom) =>
+                new(at[0] + Math.Min(side * near, side * far), at[1] + top, at[0] + Math.Max(side * near, side * far), at[1] + bottom);
+            foreach (var ink in new[] { Ink(36 - half, 36 + half, -22, -12), Ink(22, 46, -5, 26), Ink(0, 22, -1, 1) })
+            {
+                wrong.AddRange(text.Where(t => t.Box.Overlaps(ink)).Select(t => $"{label.TextContent} at {at[0]},{at[1]} sits on '{t.Text}'"));
+            }
+        }
+        Assert.True(wrong.Count == 0, $"{Name(file, partsTable)}: {string.Join("; ", wrong.Distinct())}.");
     }
 
     [Theory]
