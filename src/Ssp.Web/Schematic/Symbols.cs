@@ -85,6 +85,10 @@ public static class Symbols
         Make("opamp5", "0 -30 80 60", OpampBody + "M40 -15V-30M40 15V30",
             [new("in+", 0, 10), new("in-", 0, -10), new("out", 80, 0), new("V+", 40, -30), new("V-", 40, 30)]),
 
+        // Plate, grid, cathode: the pin order of models/triode-12ax7.cir. The grid is a dashed line. The heater is not drawn.
+        Make("triode", "0 -30 50 60", "M30 -30V-10M20 -10H40M0 0H14M18 0H24M28 0H34M38 0H42M20 14Q20 10 24 10H40M30 10V30<circle cx=\"30\" cy=\"0\" r=\"19\"/>",
+            [new("P", 30, -30), new("G", 0, 0), new("K", 30, 30)]),
+
         // A cell: the long plate is the positive pin, first. The + mark sits at the long plate.
         Make("battery", "0 -14 60 28", "M0 0H27M33 0H60M27 -12V12M33 -6V6M16 -10H22M19 -13V-7", TwoPin),
 

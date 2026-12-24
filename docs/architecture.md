@@ -177,6 +177,7 @@ Limits:
 | `njf`, `pjf` | Channel bar. Gate arrow in for N-channel, out for P-channel. | D, G, S |
 | `opamp` | Triangle, `-` input above `+` input, output at the apex | in-, in+, out |
 | `opamp5` | Op-amp with supply pins | in+, in-, out, V+, V- |
+| `triode` | Circle with a plate, a dashed grid and a cathode. No heater. | P, G, K |
 | `battery`, `source`, `isource` | Cell with `+` mark, circle with a sine, circle with a current arrow | +, - |
 | `ground` | Three bars | 1 |
 | `rail` | T bar with the supply voltage | 1 |
@@ -185,7 +186,7 @@ Limits:
 Rules:
 
 - The kind comes from the part row first, then from the component type. A capacitor of 1u or more is `electrolytic`, because a netlist has no polarity flag.
-- A subcircuit instance is one element. The flattened parts `X1.*` are not drawn. An instance of a known op-amp model is `opamp5`.
+- A subcircuit instance is one element. The flattened parts `X1.*` are not drawn. An instance of a known op-amp model is `opamp5`. An instance of a known 12AX7 model is `triode`.
 - A pot pair `P_1` and `P_2` is one `pot` named `P`. Its value is the total resistance.
 - A DC voltage source from ground to a node or reference that starts with `vcc`, `vee`, `vdd`, `vss`, `vbat`, `v+` or `v-` is a `rail`.
 - A pin on ground gets a ground symbol that always points down.

@@ -1,0 +1,22 @@
+* provenance: 12AX7 twin triode datasheet ET-T509B, General Electric, https://w140.com/tekwiki/images/5/5e/GE_12AX7_data_sheet.pdf (one section, average characteristics and resistance-coupled amplifier table)
+* fit: a Koren-style equation: Ip = (E1^1.2)/525, E1 = (Vak/565)*ln(1+exp(x)), x = 565*(1/97+Vgk/sqrt(6500+Vak^2)). The five numbers are our own least-squares fit to two class A points and to the gains of the resistance-coupled table (rows with a bypassed cathode resistor)
+* fit: at 250 V and -2 V the sheet gives 1.2 mA, 1.6 mA/V, 62.5 kOhm and the model gives 1.37 mA, 1.69 mA/V, 53 kOhm. At 100 V and -1 V the sheet gives 0.5 mA, 1.25 mA/V, 80 kOhm and the model gives 0.43 mA, 1.12 mA/V, 83 kOhm
+* fit: the stage gains of the table are within 7 % for supplies of 90 V, 180 V and 300 V (300 V, 100 kOhm plate, 240 kOhm load, 900 ohm cathode: sheet 50, model 53). The low plate resistance at 250 V is the cost of this
+* fit: capacitances without a shield: grid to plate 1.7 pF, grid to cathode 1.6 pF (the input value), plate to cathode 0.46 pF (the output value of section 1)
+* UNVERIFIED: the sheet table was read from a text extraction of the PDF, not from its image. The grid current (1 kOhm above 0 V, 0.3 uA at -0.58 V) is a typical value, not a sheet figure. The plate curves at 0 V and above were not checked against the published curves. The heater is not modelled
+* author: 4esv
+* license: MIT
+* WARNING: do not name a node c in an expression, the parser reads c as the speed of light.
+
+* Pins: a g k = plate (anode), grid, cathode. One section of a 12AX7. The heater has no pins.
+* NOTE: Bx is x. Bp takes ln(1+exp(x)) as max(x,0)+ln(1+exp(-|x|)), so no exp overflows, and it raises only positive numbers to a power.
+.subckt T12AX7 a g k
+Bx x 0 V={565*(1/97+V(g,k)/sqrt(6500+V(a,k)*V(a,k)))}
+Bp a k I={exp(1.2*log(0.5*(V(a,k)+sqrt(V(a,k)*V(a,k)+0.0001))/565*(0.5*(V(x)+abs(V(x)))+log(1+exp(-abs(V(x)))))+0.000000001))/525}
+Bg g k I={0.001*(0.5*(V(g,k)+abs(V(g,k)))+0.1*log(1+exp(-10*abs(V(g,k)))))}
+Rgk g k 1E+09
+Rak a k 1E+09
+Cga g a 1.7p
+Cgk g k 1.6p
+Cak a k 0.46p
+.ends T12AX7
