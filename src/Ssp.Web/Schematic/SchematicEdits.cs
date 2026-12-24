@@ -136,9 +136,9 @@ public static partial class SchematicEdits
         value ??= fallback;
         var circuit = NetlistLoader.Load(netlist);
         // NOTE: A pot P is the two resistors P_1 and P_2. Its reference is P.
-        var references = circuit.Circuit.Select(e => Pair().Replace(e.Name.Split('.')[0], "")).ToHashSet(Names);
+        var references = ReferencesOf(circuit);
         var reference = Fresh(prefix, references);
-        var nodes = new HashSet<string>(circuit.NodeNames, StringComparer.Ordinal);
+        var nodes = NodesOf(circuit);
         string Node()
         {
             var node = Fresh("n", nodes);
@@ -750,7 +750,7 @@ public static partial class SchematicEdits
         }
 
         var moved = inA.Length < inB.Length ? rootA : rootB;
-        var node = Fresh("n", new HashSet<string>(circuit.NodeNames, StringComparer.Ordinal));
+        var node = Fresh("n", NodesOf(circuit));
         var lines = Lines(netlist);
         foreach (var (element, pin, _) in (moved == rootA ? inA : inB).Select(k => pins[k]))
         {
@@ -922,8 +922,8 @@ public static partial class SchematicEdits
     static (SchematicChange Change, IReadOnlyList<string> References, IReadOnlyDictionary<string, string> Nodes) PasteBy(string netlist, LayoutDoc layout, Clip clip, double dx, double dy)
     {
         var circuit = NetlistLoader.Load(netlist);
-        var references = circuit.Circuit.Select(e => e.Name.Split('.')[0]).SelectMany(n => new[] { n, Pair().Replace(n, "") }).ToHashSet(Names);
-        var nodes = new HashSet<string>(circuit.NodeNames, StringComparer.Ordinal);
+        var references = ReferencesOf(circuit);
+        var nodes = NodesOf(circuit);
         var renamed = new Dictionary<string, string>(StringComparer.Ordinal) { [Zero] = Zero };
         string Node(string node)
         {
@@ -987,7 +987,7 @@ public static partial class SchematicEdits
             lines.RemoveAll(l => KnobOf(l) is { } k && Names.Equals(k, part.Reference));
         }
         var result = Join(lines);
-        var nets = new HashSet<string>(NetlistLoader.Load(result).NodeNames, StringComparer.Ordinal);
+        var nets = NodesOf(NetlistLoader.Load(result));
         var gone = clip.Parts.Select(p => p.Placement).ToHashSet();
         var kept = layout.Parts.Where(p => !gone.Contains(p)).ToList();
         var wires = layout.Wires.Where(w => nets.Contains(w.Net) && !clip.Wires.Contains(w)).ToList();
@@ -1135,7 +1135,7 @@ public static partial class SchematicEdits
         var change = new SchematicChange(netlist, layout);
         // NOTE: SPICE reads vref and VREF as one node, but Rename matches the case. Each spelling of the name and the node gets the name.
         var circuit = NetlistLoader.Load(netlist);
-        foreach (var from in circuit.NodeNames.Where(n => Names.Equals(n, name) || Names.Equals(n, node)).Append(node).Distinct(StringComparer.Ordinal).Where(n => n != name).ToList())
+        foreach (var from in NodesOf(circuit).Where(n => Names.Equals(n, name) || Names.Equals(n, node)).Append(node).Distinct(StringComparer.Ordinal).Where(n => n != name).ToList())
         {
             change = Rename(change.Netlist, NetlistLoader.Load(change.Netlist), change.Layout, from, name, []);
         }
@@ -1194,10 +1194,22 @@ public static partial class SchematicEdits
             onPin ? [] : [new WireRoute(Zero, [p, new Point(p.X, Y(20))]), Bar(20, 10), Bar(24, 6), Bar(28, 2)]);
     }
 
-    /// <summary>Sets the value of a two-pin part: the fourth word of its line. Other lines and the layout do not change.</summary>
+    /// <summary>
+    /// Sets the value of a two-pin part, the fourth word of its line, or the turns ratio of a transformer, <c>n=</c> on its X
+    /// line. Other lines and the layout do not change.
+    /// </summary>
     public static SchematicChange SetValue(string netlist, LayoutDoc layout, string reference, string value)
     {
         var lines = Lines(netlist);
+        if (IsInstance(reference))
+        {
+            if (RatioOf(netlist, reference) is null) throw new ArgumentException($"{reference} has no value to set.", nameof(reference));
+            var (x, count) = Element(lines, reference);
+            var set = Enumerable.Range(x, count).FirstOrDefault(i => Ratio().IsMatch(lines[i]), -1);
+            if (set >= 0) lines[set] = Ratio().Replace(lines[set], "n=" + value, 1);
+            else lines[x + count - 1] = lines[x + count - 1].TrimEnd() + " n=" + value;
+            return new SchematicChange(Join(lines), layout);
+        }
         var inSubcircuit = false;
         // NOTE: The title line can hold a directive, but not a part.
         for (var i = 1; i < lines.Count; i++)
@@ -1289,9 +1301,47 @@ public static partial class SchematicEdits
         return double.Parse((next * Math.Pow(10, decade)).ToString("G3", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 
-    /// <summary>The value word of a two-pin part, or null when the part has none.</summary>
+    static bool IsInstance(string reference) => reference.StartsWith("X", StringComparison.OrdinalIgnoreCase);
+
+    // The model of an X line: its last word before the parameters.
+    static string? ModelOf(List<string> element) =>
+        Ratio().Replace(string.Join(' ', element).Replace('+', ' '), "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .TakeWhile(w => !w.Contains('=') && !Names.Equals(w, "params:")).LastOrDefault();
+
+    /// <summary>
+    /// The turns ratio of a transformer: <c>n</c> on its X line, or else the default of its subcircuit. Null for each other part.
+    /// </summary>
+    public static string? RatioOf(string netlist, string reference)
+    {
+        if (!IsInstance(reference)) return null;
+        var lines = Lines(netlist);
+        if (!Has(lines, reference)) return null;
+        var (at, count) = Element(lines, reference);
+        var element = lines.GetRange(at, count);
+        if (!Names.Equals(ModelOf(element), "transformer")) return null;
+        return element.Append(Subcircuits(lines).GetValueOrDefault("transformer")?.Split('\n')[0] ?? "")
+            .Select(l => Ratio().Match(l)).FirstOrDefault(m => m.Success)?.Groups[1].Value;
+    }
+
+    /// <summary>Writes a turns ratio for the netlist as a plain number: <c>0.05</c>, not <c>50m</c>.</summary>
+    public static string FormatRatio(double value) => value.ToString("G6", CultureInfo.InvariantCulture);
+
+    [GeneratedRegex(@"\bn\s*=\s*(\S+)", RegexOptions.IgnoreCase)]
+    private static partial Regex Ratio();
+
+    /// <summary>
+    /// The value word of a two-pin part, or null when the part has none. For an X line it is the turns ratio of a transformer,
+    /// or else the model.
+    /// </summary>
     public static string? ValueOf(string netlist, string reference)
     {
+        if (IsInstance(reference))
+        {
+            var all = Lines(netlist);
+            if (!Has(all, reference)) return null;
+            var (at, count) = Element(all, reference);
+            return RatioOf(netlist, reference) ?? ModelOf(all.GetRange(at, count));
+        }
         var inSubcircuit = false;
         foreach (var line in Lines(netlist).Skip(1))
         {
@@ -1400,7 +1450,7 @@ public static partial class SchematicEdits
         lines.RemoveAll(l => KnobOf(l) is { } k && Names.Equals(k, reference));
         var result = members.Count > 0 ? Join(lines) : netlist;
 
-        var nets = new HashSet<string>(NetlistLoader.Load(result).NodeNames, StringComparer.Ordinal);
+        var nets = NodesOf(NetlistLoader.Load(result));
         var parts = layout.Parts.Where(p => !Names.Equals(p.Reference, reference) && !members.Contains(p.Reference, Names)).ToList();
         var wires = layout.Wires.Where(w => nets.Contains(w.Net)).ToList();
         return new SchematicChange(result, new LayoutDoc(parts, wires));
@@ -1455,7 +1505,7 @@ public static partial class SchematicEdits
         var moved = touched.Where(r => r != keeper).ToList();
 
         var lines = Lines(netlist);
-        var used = new HashSet<string>(circuit.NodeNames, StringComparer.Ordinal);
+        var used = NodesOf(circuit);
         var renamed = new Dictionary<int, string>();
         foreach (var root in moved)
         {
@@ -1535,10 +1585,13 @@ public static partial class SchematicEdits
         var lines = Lines(netlist);
         var members = Found(lines, reference);
         // NOTE: A part that the netlist has no line for, or that the loader did not read, has nothing to copy (the text was edited, #278).
-        if (members.Count == 0 || members.Any(m => !circuit.Circuit.OfType<IComponent>().Any(c => Names.Equals(c.Name, m)))) return new SchematicChange(netlist, layout);
-        var references = circuit.Circuit.Select(e => e.Name.Split('.')[0]).SelectMany(n => new[] { n, Pair().Replace(n, "") }).ToHashSet(Names);
+        // NOTE: The loader flattens an X line into the parts inside it, so its count of pins is that of the instance.
+        var counts = members.Select(m => circuit.Circuit.OfType<IComponent>().FirstOrDefault(c => Names.Equals(c.Name, m))?.Nodes.Count
+            ?? circuit.Subcircuits.FirstOrDefault(x => Names.Equals(x.Name, m))?.Pins.Count).ToList();
+        if (members.Count == 0 || counts.Contains(null)) return new SchematicChange(netlist, layout);
+        var references = ReferencesOf(circuit);
         var copy = Fresh(Prefix().Match(reference).Value, references);
-        var nodes = new HashSet<string>(circuit.NodeNames, StringComparer.Ordinal);
+        var nodes = NodesOf(circuit);
         // NOTE: The members of a pot or a switch share nodes, so a node gets one new name for all of them.
         var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
         string Node(string node)
@@ -1551,16 +1604,15 @@ public static partial class SchematicEdits
 
         var added = new List<string>();
         var last = 0;
-        foreach (var member in members)
+        foreach (var (member, pins) in members.Zip(counts))
         {
-            var component = circuit.Circuit.OfType<IComponent>().Single(c => Names.Equals(c.Name, member));
             var (at, count) = Element(lines, member);
             var words = Words().Split(lines[at]);
             var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
             words[first] = copy + member[reference.Length..];
             var bulk = BulkOnSource(words, first);
             // NOTE: Each pin of a single part gets its own new node, also two pins on one node.
-            for (var k = 1; k <= component.Nodes.Count; k++)
+            for (var k = 1; k <= pins && first + 2 * k < words.Length; k++)
             {
                 words[first + 2 * k] = members.Count == 1 ? Node(words[first + 2 * k] + "\n" + k) : Node(words[first + 2 * k]);
             }
@@ -1578,7 +1630,9 @@ public static partial class SchematicEdits
 
     static SchematicChange Edit(string netlist, LayoutDoc layout, string reference, Func<PartPlacement, PartPlacement> edit)
     {
-        var parts = layout.Parts.Select(p => Names.Equals(p.Reference, reference) ? edit(p) : p).ToList();
+        // NOTE: A pot P or a switch S is placed as its first line, P_1 or S_1.
+        var placed = layout.Parts.Any(p => Names.Equals(p.Reference, reference)) ? reference : reference + "_1";
+        var parts = layout.Parts.Select(p => Names.Equals(p.Reference, placed) ? edit(p) : p).ToList();
         return new SchematicChange(netlist, new LayoutDoc(parts, layout.Wires));
     }
 
@@ -1665,6 +1719,15 @@ public static partial class SchematicEdits
         var wires = layout.Wires.Select(w => w.Net == from ? w with { Net = to } : w).Concat(added).ToList();
         return new SchematicChange(Join(lines), new LayoutDoc(layout.Parts, wires));
     }
+
+    // The nodes of a circuit.
+    // NOTE: No engine component is on a pin that a subcircuit does not use. The X line has its node.
+    static HashSet<string> NodesOf(LoadedCircuit circuit) =>
+        circuit.NodeNames.Concat(circuit.Subcircuits.SelectMany(x => x.Pins)).ToHashSet(StringComparer.Ordinal);
+
+    // The references in use: each element, each X line, and P for the lines P_1 to P_3 of a pot or a switch.
+    static HashSet<string> ReferencesOf(LoadedCircuit circuit) =>
+        circuit.Circuit.Select(e => e.Name.Split('.')[0]).Concat(circuit.Subcircuits.Select(x => x.Name)).SelectMany(n => new[] { n, Pair().Replace(n, "") }).ToHashSet(Names);
 
     static string Fresh(string prefix, IReadOnlySet<string> used)
     {

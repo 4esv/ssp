@@ -400,8 +400,14 @@ public static class SchematicRenderer
             done.UnionWith(members);
             // NOTE: An instance of an empty .subckt draws no components. Its own reference stands in as the single member, so the
             // layout lookups that fall back to Members[0] still find it instead of indexing an empty list (#305).
-            elements.Add(new SchematicElement(x.Name, SubcircuitKind(x), x.Pins, x.Model, members.Count > 0 ? members : [x.Name]));
+            var kind = SubcircuitKind(x);
+            elements.Add(new SchematicElement(x.Name, kind, x.Pins, (kind == "transformer" ? Ratio(x.Name) : null) ?? x.Model, members.Count > 0 ? members : [x.Name]));
         }
+
+        // The turns ratio of a transformer, Ns/Np, from its two inductors.
+        string? Ratio(string name) =>
+            components.GetValueOrDefault(name + ".L1") is Inductor { Parameters.Inductance: > 0 } p && components.GetValueOrDefault(name + ".L2") is Inductor s
+                ? "n=" + Math.Sqrt(s.Parameters.Inductance / p.Parameters.Inductance).ToString("G4", CultureInfo.InvariantCulture) : null;
 
         // NOTE: Switch.cs names the throws of switch S as S_1 to S_n, each from the common to its throw. The nodes are the
         // common and then each throw. A switch with one throw has the two nodes of S_1.
