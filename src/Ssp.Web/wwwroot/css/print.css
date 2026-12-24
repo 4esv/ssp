@@ -21,6 +21,8 @@ body {
 .dock-tabs,
 .dock-splitter,
 .dock-drop,
+.dock-menu,
+.sheet-hint,
 .dock-closed {
     display: none !important;
 }

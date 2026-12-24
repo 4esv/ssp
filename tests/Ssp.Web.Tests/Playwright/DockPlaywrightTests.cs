@@ -80,7 +80,8 @@ public class DockPlaywrightTests
         var tabs = page.Locator(".dock-tab");
         var before = await tabs.CountAsync();
 
-        await page.Locator(".dock-float-btn[aria-label='Float Netlist']").ClickAsync();
+        await page.Locator(".dock-menu-btn[data-panel=text]").ClickAsync();
+        await page.Locator(".dock-menu button", new() { HasTextString = "Float" }).ClickAsync();
         var bar = page.Locator(".dock-float-bar[data-panel=text]");
         await bar.WaitForAsync();
         Assert.Equal(before - 1, await tabs.CountAsync());

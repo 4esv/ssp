@@ -182,7 +182,7 @@ public class DockLayoutTests : BunitContext
     {
         var page = Open(this, null);
 
-        page.Find(".dock-float-btn[aria-label='Float Netlist']").Click();
+        Float(page, "text");
         Assert.Contains(" floating(text)", Tree(page));
         Assert.Single(page.FindAll(".dock-float-bar[data-panel=text]"));
         Assert.DoesNotContain(page.FindAll(".dock-tab"), t => t.GetAttribute("data-panel") == "text");
@@ -202,7 +202,7 @@ public class DockLayoutTests : BunitContext
     public void DockButtonReturnsAFloatingPanelToTheTree()
     {
         var page = Open(this, null);
-        page.Find(".dock-float-btn[aria-label='Float Netlist']").Click();
+        Float(page, "text");
 
         page.Find(".dock-float-bar .dock-float-dock").Click();
 
@@ -215,7 +215,7 @@ public class DockLayoutTests : BunitContext
     public void FloatingPanelCanBeHidden()
     {
         var page = Open(this, null);
-        page.Find(".dock-float-btn[aria-label='Float Netlist']").Click();
+        Float(page, "text");
 
         page.Find(".dock-float-bar .dock-close").Click();
 
@@ -224,10 +224,17 @@ public class DockLayoutTests : BunitContext
     }
 
     [Fact]
-    public void FloatButtonIsOnEachTab()
+    public void DockMenuIsOnEachTab()
     {
         var page = Open(this, null);
 
-        Assert.Equal(Panels.Length, page.FindAll(".dock-float-btn").Count);
+        Assert.Equal(Panels.Length, page.FindAll(".dock-menu-btn").Count);
+    }
+
+    // NOTE: Float is the last choice of the Dock menu of a tab.
+    static void Float(IRenderedComponent<Editor> page, string panel)
+    {
+        page.Find($".dock-menu-btn[data-panel={panel}]").Click();
+        page.FindAll(".dock-menu button")[^1].Click();
     }
 }
