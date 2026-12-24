@@ -243,12 +243,12 @@ public static partial class SchematicEdits
         var ohms = Switch.Resistances(throws, position);
         for (var t = 0; t < throws; t++)
         {
-            var (line, _) = Element(lines, $"{reference}_{t + 1}");
-            var words = Words().Split(lines[line]);
+            var element = Element(lines, $"{reference}_{t + 1}");
+            var words = Read(lines, element);
             var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
             // NOTE: Words has the separators at odd indices. The value follows the name and two nodes.
             if (first + 6 < words.Length) words[first + 6] = Ohms(ohms[t]);
-            lines[line] = string.Concat(words);
+            Write(lines, element, words);
         }
         return Join(lines);
     }
@@ -598,7 +598,7 @@ public static partial class SchematicEdits
             {
                 var (at, count) = Element(lines, m);
                 var text = string.Join('\n', lines.GetRange(at, count));
-                used.AddRange(Words().Split(lines[at]).Where(w => models.ContainsKey(w)));
+                used.AddRange(Words().Split(text).Where(w => models.ContainsKey(w)));
                 return new ClipLine(m, text, instances.TryGetValue(m, out var pins) ? pins : nodes.GetValueOrDefault(m));
             }).ToList();
             var knobs = lines.Where(l => KnobOf(l) is { } k && Names.Equals(k, element.Reference)).ToList();
@@ -754,13 +754,7 @@ public static partial class SchematicEdits
         var lines = Lines(netlist);
         foreach (var (element, pin, _) in (moved == rootA ? inA : inB).Select(k => pins[k]))
         {
-            // NOTE: A pot P is P_1 and P_2. The wiper is the second node of P_1 and the first node of P_2.
-            if (element.Kind == "pot" && element.Members.Count == 2)
-            {
-                if (pin < 2) SetNode(lines, element.Members[0], pin, node);
-                if (pin > 0) SetNode(lines, element.Members[1], pin - 1, node);
-            }
-            else SetNode(lines, element.Members[0], pin, node);
+            SetPin(lines, element, pin, node);
         }
         var wires = new List<WireRoute>();
         for (var i = 0; i < layout.Wires.Count; i++)
@@ -823,7 +817,7 @@ public static partial class SchematicEdits
         var kept = fresh.ToList();
         for (var i = 0; i < clip.Parts.Count; i++)
         {
-            var line = clip.Parts[i].Members[0].Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            var line = Words().Split(clip.Parts[i].Members[0].Text).Where((w, k) => k % 2 == 0 && w.Length > 0).ToArray();
             if (clip.Parts[i].Members.Count != 1 || line.Length < 3 || !line[0].StartsWith('V') && !line[0].StartsWith('v')) continue;
             if (!(line[1] == input && line[2] == Zero || line[1] == Zero && line[2] == input)) continue;
 
@@ -949,13 +943,12 @@ public static partial class SchematicEdits
             foreach (var member in part.Members)
             {
                 references.Add(Name(member.Name));
-                var text = member.Text.Split('\n');
-                var words = Words().Split(text[0]);
+                var words = Words().Split(member.Text);
                 var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
                 words[first] = Name(member.Name);
                 // NOTE: Words has the separators at odd indices.
                 for (var k = 1; k <= member.Nodes && first + 2 * k < words.Length; k++) words[first + 2 * k] = Node(words[first + 2 * k]);
-                added.Add(string.Join('\n', [string.Concat(words), .. text[1..]]));
+                added.Add(string.Concat(words));
             }
             added.AddRange(part.Knobs.Select(k => KnobWord().Replace(k, m => m.Groups[1].Value + reference, 1)));
             var at = part.Placement;
@@ -1210,23 +1203,18 @@ public static partial class SchematicEdits
             else lines[x + count - 1] = lines[x + count - 1].TrimEnd() + " n=" + value;
             return new SchematicChange(Join(lines), layout);
         }
-        var inSubcircuit = false;
-        // NOTE: The title line can hold a directive, but not a part.
-        for (var i = 1; i < lines.Count; i++)
+        if (Has(lines, reference))
         {
-            var words = Words().Split(lines[i]);
+            var element = Element(lines, reference);
+            var words = Read(lines, element);
             var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
-            var word = words.Length > first ? words[first] : "";
-            if (word.StartsWith(".subckt", StringComparison.OrdinalIgnoreCase)) inSubcircuit = true;
-            else if (word.StartsWith(".ends", StringComparison.OrdinalIgnoreCase)) inSubcircuit = false;
-            if (inSubcircuit || !Names.Equals(word, reference)) continue;
-
             // NOTE: Words has the separators at odd indices.
-            var at = first + 6;
-            if (at >= words.Length) break;
-            words[at] = value;
-            lines[i] = string.Concat(words);
-            return new SchematicChange(Join(lines), layout);
+            if (first + 6 < words.Length)
+            {
+                words[first + 6] = value;
+                Write(lines, element, words);
+                return new SchematicChange(Join(lines), layout);
+            }
         }
         throw new ArgumentException($"No two-pin part {reference} with a value.", nameof(reference));
     }
@@ -1335,25 +1323,13 @@ public static partial class SchematicEdits
     /// </summary>
     public static string? ValueOf(string netlist, string reference)
     {
-        if (IsInstance(reference))
-        {
-            var all = Lines(netlist);
-            if (!Has(all, reference)) return null;
-            var (at, count) = Element(all, reference);
-            return RatioOf(netlist, reference) ?? ModelOf(all.GetRange(at, count));
-        }
-        var inSubcircuit = false;
-        foreach (var line in Lines(netlist).Skip(1))
-        {
-            var words = Words().Split(line);
-            var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
-            var word = words.Length > first ? words[first] : "";
-            if (word.StartsWith(".subckt", StringComparison.OrdinalIgnoreCase)) inSubcircuit = true;
-            else if (word.StartsWith(".ends", StringComparison.OrdinalIgnoreCase)) inSubcircuit = false;
-            if (inSubcircuit || !Names.Equals(word, reference)) continue;
-            return first + 6 < words.Length ? words[first + 6] : null;
-        }
-        return null;
+        var lines = Lines(netlist);
+        if (!Has(lines, reference)) return null;
+        var (at, count) = Element(lines, reference);
+        if (IsInstance(reference)) return RatioOf(netlist, reference) ?? ModelOf(lines.GetRange(at, count));
+        var words = Read(lines, (at, count));
+        var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
+        return first + 6 < words.Length ? words[first + 6] : null;
     }
 
     [GeneratedRegex(@"^(?:(?<whole>\d+)(?<scale>meg|[pnuµmkM])(?<frac>\d+)|(?<num>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(?<scale>meg|[pnuµmkM])?)\s*(?:Ω|ohms?|[FH])?$", RegexOptions.IgnoreCase)]
@@ -1514,19 +1490,7 @@ public static partial class SchematicEdits
             renamed[root] = node;
             foreach (var (element, pin, _) in Enumerable.Range(0, pins.Count).Where(k => Find(k) == root).Select(k => pins[k]))
             {
-                // NOTE: A pot P is P_1 and P_2. The wiper is the second node of P_1 and the first node of P_2.
-                if (element.Kind == "pot" && element.Members.Count == 2)
-                {
-                    if (pin < 2) SetNode(lines, element.Members[0], pin, node);
-                    if (pin > 0) SetNode(lines, element.Members[1], pin - 1, node);
-                }
-                // NOTE: A switch S is S_1 to S_n. The common is the first node of each, throw n the second node of S_n.
-                else if (IsSwitch(element.Kind))
-                {
-                    if (pin == 0) foreach (var member in element.Members) SetNode(lines, member, 0, node);
-                    else SetNode(lines, element.Members[pin - 1], 1, node);
-                }
-                else SetNode(lines, element.Members[0], pin, node);
+                SetPin(lines, element, pin, node);
             }
         }
 
@@ -1557,17 +1521,35 @@ public static partial class SchematicEdits
         return new SchematicChange(Join(lines), new LayoutDoc(layout.Parts, wires));
     }
 
+    // Sets the node of one pin of a drawn part, on each line that has the pin.
+    static void SetPin(List<string> lines, SchematicElement element, int pin, string node)
+    {
+        // NOTE: A pot P is P_1 and P_2. The wiper is the second node of P_1 and the first node of P_2.
+        if (element.Kind == "pot" && element.Members.Count == 2)
+        {
+            if (pin < 2) SetNode(lines, element.Members[0], pin, node);
+            if (pin > 0) SetNode(lines, element.Members[1], pin - 1, node);
+        }
+        // NOTE: A switch S is S_1 to S_n. The common is the first node of each, throw n the second node of S_n.
+        else if (IsSwitch(element.Kind))
+        {
+            if (pin == 0) foreach (var member in element.Members) SetNode(lines, member, 0, node);
+            else SetNode(lines, element.Members[pin - 1], 1, node);
+        }
+        else SetNode(lines, element.Members[0], pin, node);
+    }
+
     // Sets the node of one pin of an element line. The pin index is the node index.
     static void SetNode(List<string> lines, string reference, int pin, string node)
     {
         // NOTE: The members of an op-amp X1 are the lines of its .subckt, named X1.Rid and so on. Its pins are on the line of X1.
-        var (at, _) = Element(lines, reference.Split('.')[0]);
-        var words = Words().Split(lines[at]);
+        var element = Element(lines, reference.Split('.')[0]);
+        var words = Read(lines, element);
         var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
         // NOTE: Words has the separators at odd indices.
         if (pin == 2 && BulkOnSource(words, first)) words[first + 8] = node;
         words[first + 2 * (pin + 1)] = node;
-        lines[at] = string.Concat(words);
+        Write(lines, element, words);
     }
 
     // NOTE: #457: a MOSFET line is M1 drain gate source bulk model. The bulk pin has no lead to wire, so it goes where the source goes.
@@ -1607,7 +1589,7 @@ public static partial class SchematicEdits
         foreach (var (member, pins) in members.Zip(counts))
         {
             var (at, count) = Element(lines, member);
-            var words = Words().Split(lines[at]);
+            var words = Read(lines, (at, count));
             var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
             words[first] = copy + member[reference.Length..];
             var bulk = BulkOnSource(words, first);
@@ -1617,7 +1599,7 @@ public static partial class SchematicEdits
                 words[first + 2 * k] = members.Count == 1 ? Node(words[first + 2 * k] + "\n" + k) : Node(words[first + 2 * k]);
             }
             if (bulk) words[first + 8] = words[first + 6];
-            added.AddRange([string.Concat(words), .. lines.GetRange(at + 1, count - 1)]);
+            added.AddRange(string.Concat(words).Split('\n'));
             last = Math.Max(last, at + count);
         }
         added.AddRange(lines.Where(l => KnobOf(l) is { } knob && Names.Equals(knob, reference)).Select(l => KnobWord().Replace(l, m => m.Groups[1].Value + copy, 1)));
@@ -1676,11 +1658,27 @@ public static partial class SchematicEdits
             else if (word.StartsWith(".ends", StringComparison.OrdinalIgnoreCase)) inSubcircuit = false;
             if (inSubcircuit || !Names.Equals(word, reference)) continue;
 
-            var end = i + 1;
-            while (end < lines.Count && lines[end].TrimStart().StartsWith('+')) end++;
-            return (i, end - i);
+            return (i, Continued(lines, i));
         }
         throw new KeyNotFoundException($"The netlist has no element '{reference}'.");
+    }
+
+    // The count of lines of a statement: its first line and the continuation lines after it.
+    static int Continued(List<string> lines, int at)
+    {
+        var end = at + 1;
+        while (end < lines.Count && lines[end].TrimStart().StartsWith('+')) end++;
+        return end - at;
+    }
+
+    // The words of an element, also those on its continuation lines. Write puts them back with the same line breaks.
+    static string[] Read(List<string> lines, (int At, int Count) element) =>
+        Words().Split(string.Join('\n', lines.GetRange(element.At, element.Count)));
+
+    static void Write(List<string> lines, (int At, int Count) element, string[] words)
+    {
+        lines.RemoveRange(element.At, element.Count);
+        lines.InsertRange(element.At, string.Concat(words).Split('\n'));
     }
 
     static int Norm(int degrees) => (degrees % 360 + 360) % 360;
@@ -1706,14 +1704,18 @@ public static partial class SchematicEdits
             var count = 0;
             if (word == "*" && words.Length > first + 4 && words[first + 2] is "ssp:input" or "ssp:output") count = 1;
             // NOTE: The title line can hold a directive, but not a part.
-            else if (i > 0 && !word.StartsWith('*') && pins.TryGetValue(word, out var n)) count = n;
+            else if (i > 0 && !word.StartsWith('*') && pins.TryGetValue(word, out var n))
+            {
+                count = n;
+                words = Read(lines, (i, Continued(lines, i)));
+            }
             // NOTE: Words has the separators at odd indices.
             for (var k = 1; k <= count; k++)
             {
                 var at = first + 2 * k + (word == "*" ? 2 : 0);
                 if (at < words.Length && words[at] == from) words[at] = to;
             }
-            lines[i] = string.Concat(words);
+            if (count > 0) Write(lines, (i, word == "*" ? 1 : Continued(lines, i)), words);
         }
 
         var wires = layout.Wires.Select(w => w.Net == from ? w with { Net = to } : w).Concat(added).ToList();
@@ -1745,7 +1747,8 @@ public static partial class SchematicEdits
 
     static string Join(List<string> lines) => string.Join('\n', lines) + "\n";
 
-    [GeneratedRegex(@"(\s+)")]
+    // NOTE: The + of a continuation line is a part of the separator, so a statement on more than one line gives the words of one line.
+    [GeneratedRegex(@"((?:\s*\n\s*\+)+\s*|\s+)")]
     private static partial Regex Words();
 
     [GeneratedRegex(@"_[123]$")]
