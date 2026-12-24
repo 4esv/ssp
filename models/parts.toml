@@ -83,6 +83,15 @@ buy_url = "https://www.mouser.com/c/?q={id}"
 provenance = "Generic vactrol, LED plus lagged LDR, models/vactrol.cir"
 
 [[part]]
+id = "12AX7"
+kind = "triode"
+model = "T12AX7"
+symbol = "triode"
+footprint = "NOVAL-9"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "12AX7 datasheet ET-T509B, General Electric, models/triode-12ax7.cir"
+
+[[part]]
 id = "ZENER-5V1"
 kind = "zener"
 model = "DZ_5V1"

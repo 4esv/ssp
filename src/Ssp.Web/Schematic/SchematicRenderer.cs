@@ -72,6 +72,9 @@ public static class SchematicRenderer
         "OPAMP", "TL071", "TL072", "TL074", "JRC4558", "NJM4558", "RC4558", "LM308", "LM358", "LM741", "UA741", "NE5532", "OPA2134",
     };
 
+    // NOTE: These models have the pins plate grid cathode, like models/triode-12ax7.cir.
+    static readonly HashSet<string> TriodeModels = new(Names) { "T12AX7", "12AX7", "ECC83" };
+
     static readonly string[] RailPrefixes = ["vcc", "vee", "vdd", "vss", "vbat", "v+", "v-"];
 
     /// <summary>
@@ -652,6 +655,7 @@ public static class SchematicRenderer
     static string? SubcircuitKind(SubcircuitInstance x)
     {
         if (x.Pins.Count == 5 && OpampModels.Contains(x.Model)) return "opamp5";
+        if (x.Pins.Count == 3 && TriodeModels.Contains(x.Model)) return "triode";
         return Fits(Symbols.Find(x.Model.ToLowerInvariant()), x.Pins.Count)?.Kind;
     }
 

@@ -32,6 +32,7 @@ The name is the value after `.model` or `.subckt`.
 | `models/opamp-lm308.cir` | A single operational amplifier. | `LM308` | `inp inn out vcc vee` | LM108/LM208/LM308 datasheet, National Semiconductor. |
 | `models/opamp-tl072.cir` | A dual JFET-input operational amplifier. | `TL072` | `inp inn out vcc vee` | TL07xx datasheet, Texas Instruments. |
 | `models/transformer.cir` | An ideal two-winding transformer. | `transformer` | `p1 p2 s1 s2` | No manufacturer part. |
+| `models/triode-12ax7.cir` | One section of a 12AX7 twin triode. | `T12AX7` | `a g k` | 12AX7 datasheet ET-T509B, General Electric. The grid current is UNVERIFIED. |
 | `models/vactrol.cir` | A vactrol. It is an LED and a photoresistor in one package. | `vactrol` | `a k p1 p2` | Generic. No single datasheet. Values are UNVERIFIED. Nearest published families: Silonex and PerkinElmer vactrols. |
 
 ### Subcircuit pins
@@ -40,6 +41,7 @@ The op-amp subcircuits use the pins `inp inn out vcc vee`: the non-inverting inp
 output, the positive supply rail and the negative supply rail.
 
 The transformer uses `p1 p2` for the primary winding and `s1 s2` for the secondary winding.
+The triode uses `a g k` for the plate, the grid and the cathode. The heater has no pins.
 The vactrol uses `a k` for the LED anode and cathode, and `p1 p2` for the photoresistor terminals.
 
 The transformer and the vactrol also take parameters:
@@ -117,6 +119,7 @@ M2 d2 g2 vcc vcc MBS250
 | `LED-WHITE` | led | `LED_WHITE` | LED-5MM |
 | `TRANSFORMER` | transformer | `transformer` | none |
 | `VACTROL` | vactrol | `vactrol` | none |
+| `12AX7` | triode | `T12AX7` | NOVAL-9 |
 | `ZENER-5V1` | zener | `DZ_5V1` | DO-35 |
 | `SCHOTTKY` | schottky | `DSCHOTTKY` | DO-35 |
 | `JFET-N` | njf | `JN` | TO-92 |
@@ -148,7 +151,7 @@ Without the directive, the loader matches the part by kind and model name.
 ## Editor palette
 
 The editor palette offers kinds, not part ids: resistor, capacitor, electrolytic, inductor, diode, zener,
-schottky, led, npn, pnp, njf, pjf, nmos, pmos, opamp5, pot, switch-1, switch-2, switch-3, battery, source, jack-in, jack-out.
+schottky, led, npn, pnp, njf, pjf, nmos, pmos, opamp5, transformer, triode, pot, switch-1, switch-2, switch-3, battery, source, jack-in, jack-out.
 
 A semiconductor kind places a default model. These ids match a palette kind's default model:
 
@@ -161,8 +164,11 @@ A semiconductor kind places a default model. These ids match a palette kind's de
 | pjf | `JP` | `JFET-P` |
 | nmos | `M2N7000` | `2N7000` |
 | pmos | `MBS250` | `BS250P` |
+| triode | `T12AX7` | `12AX7` |
 
-The other ids are not on the palette: `1N4148`, `1N914`, `2N3904`, `2N5088`, `2N5458`, `TL072`, `TRANSFORMER`, `VACTROL`,
+The transformer kind places the `transformer` subcircuit with a turns ratio of 1.
+
+The other ids are not on the palette: `1N4148`, `1N914`, `2N3904`, `2N5088`, `2N5458`, `TL072`, `VACTROL`,
 `LED-YELLOW`, `LED-GREEN`, `LED-BLUE`, `LED-WHITE`. The diode kind places a generic `DGEN` model and the npn kind
 a generic `QNPN` model. Neither has a part id.
 

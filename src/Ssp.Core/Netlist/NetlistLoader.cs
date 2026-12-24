@@ -230,6 +230,13 @@ public static partial class NetlistLoader
                 mosfet.Model = MosfetModelName(part.Statement, part.Scope, circuit);
             }
         }
+        // NOTE: #458: the reader flattens K1 and L1 of X1 to X1.K1 and X1.L1, but the K line keeps the plain names L1 and L2.
+        foreach (var coupling in circuit.OfType<MutualInductance>().Where(k => k.Name.Contains('.')))
+        {
+            var scope = coupling.Name[..(coupling.Name.LastIndexOf('.') + 1)];
+            if (circuit.Contains(scope + coupling.InductorName1)) coupling.InductorName1 = scope + coupling.InductorName1;
+            if (circuit.Contains(scope + coupling.InductorName2)) coupling.InductorName2 = scope + coupling.InductorName2;
+        }
     }
 
     private static void Collect(
