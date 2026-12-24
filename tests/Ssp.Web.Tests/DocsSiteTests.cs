@@ -23,6 +23,11 @@ public sealed partial class DocsSiteTests : IDisposable
     [GeneratedRegex("href=\"([^\"]*)\"")]
     private static partial Regex Href();
 
+    [GeneratedRegex(@"\]\(([^)]*)\)")]
+    private static partial Regex MarkdownAddress();
+
+    const string HomeLink = "<a href=\"https://aesv.io\">by Axel</a>";
+
     // The site is for users. Decision records, internal notes and contributor files stay in the repository.
     static readonly string[] PublicSources =
         ["docs/index.md", "docs/web.md", "docs/cli.md", "docs/file-format.md", "models/README.md"];
@@ -53,7 +58,11 @@ public sealed partial class DocsSiteTests : IDisposable
     {
         var pages = DocsGenerator.Generate(RepoRoot(), _out);
         foreach (var page in pages)
-            Assert.DoesNotContain(text, File.ReadAllText(Path.Combine(_out, page.Output)), StringComparison.OrdinalIgnoreCase);
+        {
+            // NOTE: The link home is on each page and names no document.
+            var html = File.ReadAllText(Path.Combine(_out, page.Output)).Replace(HomeLink, "");
+            Assert.DoesNotContain(text, html, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]
@@ -69,7 +78,8 @@ public sealed partial class DocsSiteTests : IDisposable
                 var href = m.Groups[1].Value;
                 if (href.StartsWith("http", StringComparison.Ordinal) || href.StartsWith('#')) continue;
                 var file = href.Split('#')[0];
-                Assert.False(file.EndsWith(".md", StringComparison.Ordinal), $"{page.Output}: {href}");
+                // NOTE: The one .md link is the page's own Markdown copy.
+                Assert.True(!file.EndsWith(".md", StringComparison.Ordinal) || file == Path.ChangeExtension(page.Output, ".md"), $"{page.Output}: {href}");
                 if (file.EndsWith('/') || file == "") continue; // The app at ../ is not in the output.
                 var target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, file));
                 Assert.True(File.Exists(target), $"{page.Output}: {href}");
@@ -90,5 +100,57 @@ public sealed partial class DocsSiteTests : IDisposable
     {
         DocsGenerator.Generate(RepoRoot(), _out);
         Assert.Matches("<title>[^<]+</title>", File.ReadAllText(Path.Combine(_out, "index.html")));
+    }
+
+    [Fact]
+    public void Each_page_links_a_Markdown_and_a_text_copy_beside_it()
+    {
+        foreach (var page in DocsGenerator.Generate(RepoRoot(), _out))
+        {
+            var html = File.ReadAllText(Path.Combine(_out, page.Output));
+            var mdName = Path.ChangeExtension(page.Output, ".md");
+            var txtName = Path.ChangeExtension(page.Output, ".txt");
+            Assert.Contains($"href=\"{mdName}\"", html);
+            Assert.Contains($"href=\"{txtName}\"", html);
+
+            // The Markdown copy is the source. Only the addresses differ, and each relative one opens a copy.
+            var source = File.ReadAllText(Path.Combine(RepoRoot(), page.Source));
+            var md = File.ReadAllText(Path.Combine(_out, mdName));
+            Assert.Equal(MarkdownAddress().Replace(source, "]()"), MarkdownAddress().Replace(md, "]()"));
+            foreach (Match m in MarkdownAddress().Matches(md))
+            {
+                var address = m.Groups[1].Value;
+                if (address.StartsWith("http", StringComparison.Ordinal) || address.StartsWith('#')) continue;
+                Assert.True(File.Exists(Path.Combine(_out, address.Split('#')[0])), $"{mdName}: {address}");
+            }
+
+            var txt = File.ReadAllText(Path.Combine(_out, txtName));
+            Assert.StartsWith(page.Title + "\n===", txt);
+            foreach (var mark in new[] { "](", "```", "|---", "<table", "<p>" }) Assert.DoesNotContain(mark, txt);
+        }
+    }
+
+    [Fact]
+    public void The_text_copy_keeps_the_lists_the_code_the_tables_and_the_links()
+    {
+        DocsGenerator.Generate(RepoRoot(), _out);
+        var index = File.ReadAllText(Path.Combine(_out, "index.txt"));
+        var cli = File.ReadAllText(Path.Combine(_out, "cli.txt"));
+
+        Assert.Contains("\n1. Run a circuit. ssp run prints", index);
+        Assert.Contains("\n       ssp run circuits/fixtures/rc-lowpass.cir --set R1=4k7\n", index);
+        Assert.Contains("\n- CLI reference (cli.txt): every command", index);
+        Assert.Contains("LICENSE (https://github.com/4esv/ssp/blob/main/LICENSE)", index);
+        Assert.Contains("\nmeg     1e6\n", cli); // A narrow table has aligned columns.
+        Assert.Contains("\nCode: 1\nMeaning: An error.", cli); // A wide one has a line for each cell.
+    }
+
+    [Fact]
+    public void The_app_shell_and_each_docs_page_have_one_link_home()
+    {
+        var files = DocsGenerator.Generate(RepoRoot(), _out).Select(p => Path.Combine(_out, p.Output))
+            .Append(Path.Combine(RepoRoot(), "src", "Ssp.Web", "wwwroot", "index.html"));
+        foreach (var file in files)
+            Assert.True(File.ReadAllText(file).Split(HomeLink).Length == 2, $"{file} does not have one link home");
     }
 }
