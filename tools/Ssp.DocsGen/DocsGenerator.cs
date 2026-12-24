@@ -7,7 +7,10 @@ using Markdig.Syntax.Inlines;
 
 namespace Ssp.DocsGen;
 
-/// <summary>One generated page. Source is the repo-relative Markdown path. Output is relative to the output directory.</summary>
+/// <summary>
+/// One generated page. Source is the repo-relative Markdown path. Output is relative to the output directory. The
+/// Markdown copy and the text copy have the same name with .md and .txt.
+/// </summary>
 public sealed record DocPage(string Source, string Output, string Title);
 
 public static class DocsGenerator
@@ -32,6 +35,7 @@ public static class DocsGenerator
         nav a { margin-right: 0.75rem; white-space: nowrap; display: inline-block; }
         pre { overflow-x: auto; padding: 0.5rem; background: #f4f4f4; }
         code { font-family: ui-monospace, monospace; font-size: 0.9em; }
+        footer { margin-top: 3rem; font-size: 0.9rem; opacity: 0.7; } footer a { color: inherit; }
         table { border-collapse: collapse; }
         th, td { border: 1px solid #ccc; padding: 0.25rem 0.5rem; text-align: left; }
         img { max-width: 100%; }
@@ -58,10 +62,17 @@ public static class DocsGenerator
         File.WriteAllText(Path.Combine(outDir, "docs.css"), Css);
         foreach (var p in parsed)
         {
-            RewriteLinks(p.Doc, p.Source, p.Output, outputs, repoRoot);
-            var body = p.Doc.ToHtml(pipeline);
             var path = Path.Combine(outDir, p.Output);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string Address(string url, string extension) => Resolve(url, p.Source, p.Output, outputs, repoRoot, extension);
+            File.WriteAllText(Path.ChangeExtension(path, ".md"),
+                MarkdownCopy(File.ReadAllText(Path.Combine(repoRoot, p.Source)), p.Doc, p.Source, url => Address(url, ".md")));
+            File.WriteAllText(Path.ChangeExtension(path, ".txt"), PlainText.Write(p.Doc, url => TextAddress(Address(url, ".txt"))));
+
+            // NOTE: This changes the links in the parsed document, so the copies come first.
+            foreach (var link in p.Doc.Descendants<LinkInline>())
+                if (!string.IsNullOrEmpty(link.Url)) link.Url = Address(link.Url, ".html");
+            var body = p.Doc.ToHtml(pipeline);
             File.WriteAllText(path, Page(p.Title, DescriptionOf(p.Doc), p.Output, pages, body));
         }
         return pages;
@@ -87,32 +98,47 @@ public static class DocsGenerator
         return Path.GetRelativePath(fromDir, toOutput).Replace('\\', '/');
     }
 
-    static void RewriteLinks(MarkdownDocument doc, string source, string output,
-        Dictionary<string, string> outputs, string repoRoot)
+    /// <summary>The source with the address of each link that would not work beside the page changed. The words stay.</summary>
+    static string MarkdownCopy(string markdown, MarkdownDocument doc, string source, Func<string, string> address)
     {
-        var sourceDir = Path.GetDirectoryName(source)?.Replace('\\', '/') ?? "";
-        foreach (var link in doc.Descendants<LinkInline>())
+        foreach (var url in doc.Descendants<LinkInline>().Select(l => l.Url).OfType<string>().Distinct(StringComparer.Ordinal))
         {
-            var url = link.Url;
-            if (string.IsNullOrEmpty(url) || url.StartsWith('#') || url.Contains("://", StringComparison.Ordinal)
-                || url.StartsWith("mailto:", StringComparison.Ordinal))
-                continue;
-            var hash = url.IndexOf('#', StringComparison.Ordinal);
-            var file = WebUtility.UrlDecode(hash < 0 ? url : url[..hash]);
-            var frag = hash < 0 ? "" : url[hash..];
-            var joined = sourceDir == "" ? file : sourceDir + "/" + file;
-            var target = Normalize(joined)
-                ?? throw new InvalidDataException($"{source}: link leaves the repo: {url}");
-
-            if (outputs.TryGetValue(target, out var page))
-                link.Url = Rel(output, page) + frag;
-            else if (File.Exists(Path.Combine(repoRoot, target)))
-                link.Url = BlobBase + target + frag;
-            else if (Directory.Exists(Path.Combine(repoRoot, target)))
-                link.Url = TreeBase + target;
-            else
-                throw new InvalidDataException($"{source}: link to a missing file: {url}");
+            var to = address(url);
+            if (to == url) continue;
+            var written = $"]({url})";
+            if (!markdown.Contains(written, StringComparison.Ordinal))
+                throw new InvalidDataException($"{source}: write this link as [text]({url}).");
+            markdown = markdown.Replace(written, $"]({to})", StringComparison.Ordinal);
         }
+        return markdown;
+    }
+
+    /// <summary>A text file has no headings to jump to, so the address of a page or a file loses its fragment.</summary>
+    static string? TextAddress(string address)
+    {
+        if (address.Contains("://", StringComparison.Ordinal)) return address;
+        var file = address.Split('#')[0];
+        return file.Length == 0 ? null : file;
+    }
+
+    /// <summary>The address of a link from beside the page: a page with the given extension, or the file on GitHub.</summary>
+    static string Resolve(string url, string source, string output, Dictionary<string, string> outputs, string repoRoot, string extension)
+    {
+        if (url.Length == 0 || url.StartsWith('#') || url.Contains("://", StringComparison.Ordinal)
+            || url.StartsWith("mailto:", StringComparison.Ordinal))
+            return url;
+        var sourceDir = Path.GetDirectoryName(source)?.Replace('\\', '/') ?? "";
+        var hash = url.IndexOf('#', StringComparison.Ordinal);
+        var file = WebUtility.UrlDecode(hash < 0 ? url : url[..hash]);
+        var frag = hash < 0 ? "" : url[hash..];
+        var joined = sourceDir == "" ? file : sourceDir + "/" + file;
+        var target = Normalize(joined)
+            ?? throw new InvalidDataException($"{source}: link leaves the repo: {url}");
+
+        if (outputs.TryGetValue(target, out var page)) return Path.ChangeExtension(Rel(output, page), extension) + frag;
+        if (File.Exists(Path.Combine(repoRoot, target))) return BlobBase + target + frag;
+        if (Directory.Exists(Path.Combine(repoRoot, target))) return TreeBase + target;
+        throw new InvalidDataException($"{source}: link to a missing file: {url}");
     }
 
     static string? Normalize(string path)
@@ -166,6 +192,7 @@ public static class DocsGenerator
         var nav = new StringBuilder($"<a href=\"{up}../\">Home</a>");
         foreach (var p in pages)
             nav.Append($"<a href=\"{Rel(output, p.Output)}\">{WebUtility.HtmlEncode(p.Title)}</a>");
+        var name = Path.GetFileNameWithoutExtension(output);
         return $"""
             <!doctype html>
             <html lang="en">
@@ -180,6 +207,10 @@ public static class DocsGenerator
             <nav>{nav}</nav>
             <main>
             {body}</main>
+            <footer>
+            <p>This page as <a href="{name}.md">Markdown</a> or <a href="{name}.txt">plain text</a>.</p>
+            <p><a href="https://aesv.io">by Axel</a></p>
+            </footer>
             </body>
             </html>
             """;

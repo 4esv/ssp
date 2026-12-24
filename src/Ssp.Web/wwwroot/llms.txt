@@ -2,6 +2,8 @@
 
 > ssp designs and simulates guitar pedal circuits in the browser. It draws a schematic or reads a netlist, runs the SpiceSharp engine, and reports the gain, the response and the clipping. It has no backend and sends no circuit to a server.
 
+Each document below has a Markdown copy and a plain text copy at the same address, with `.md` or `.txt` in place of `.html`.
+
 ## Web app
 
 - [ssp home](https://ssp.aesv.io/): The landing page and the starter circuits.

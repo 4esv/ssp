@@ -2,6 +2,7 @@
 
 The web app is at <https://ssp.aesv.io>. It is a static page. It runs the simulation in your browser and
 sends no circuit to a server. These documents are at <https://ssp.aesv.io/docs/>.
+Each document has a Markdown copy and a plain text copy. The links are at the foot of the page.
 The home page links to the Editor, the Gallery and the Docs. The Gallery lists the circuits of the library.
 A link in the Gallery opens that circuit in the Editor.
 

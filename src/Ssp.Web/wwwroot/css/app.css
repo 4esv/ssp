@@ -127,6 +127,8 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .calculator-panel .input { display: flex; flex-direction: column; gap: 0.125rem; margin-bottom: 0.5rem; }
 /* NOTE: The landing title is the face drawn at whole multiples of its 17 px em, so each of its pixels stays square: 3x, and 2x on a phone. The substrate has no larger title size; aesv.io draws its large title as cells. */ .substrate .home h1 { font-size: calc(51 * var(--u)); line-height: calc(60 * var(--u)); margin-top: 0; } @media (max-width: 30rem) { .substrate .home h1 { font-size: calc(34 * var(--u)); line-height: calc(40 * var(--u)); } }
 .home-links { display: flex; flex-wrap: wrap; gap: calc(8 * var(--u)); margin-top: calc(20 * var(--u)); } .home-links a { text-decoration: none; } .home-links a::before { content: '[' / ''; margin-right: calc(4 * var(--u)); } .home-links a::after { content: ']' / ''; margin-left: calc(4 * var(--u)); } .home-links a:active { color: var(--ground); background: var(--ink); } .home-versions { margin-top: calc(60 * var(--u)); color: var(--dim); }
+/* NOTE: The link home (#464) is at the foot of a page. The editor is one screen high with no foot, so there it is at the right end of the top row. That row keeps room for it, and for a 24 px mark in the corner. */
+.by { color: var(--dim); } body:has(.editor) > .by { position: absolute; top: 0.5rem; right: calc(48 * var(--u)); margin: 0; } .editor > .run-errors, .project-bar { padding-right: calc(104 * var(--u)); }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .gallery li { display: flex; flex-direction: column; } .gallery .preview { order: -1; margin: 0 0 calc(8 * var(--u)); aspect-ratio: 4 / 3; overflow: hidden; background: var(--well); } .gallery .preview img { width: 100%; height: 100%; display: block; } .gallery .file { display: block; color: var(--dim); }
 /* NOTE: The palette is a narrow column of two at the left of the canvas. It takes no canvas height and never scrolls the page. */
@@ -217,7 +219,7 @@ body:has(.editor) { padding: 0; }
 /* NOTE: A finger needs 44 px. */
 @media (pointer: coarse) {
     .schematic-zoom button, .schematic-tools button, .projects-toggle, .project-name, .zoom-level, .open-netlist { min-width: 2.75rem; min-height: 2.75rem; }
-    .palette-item, .schematic-editor .problem-item { min-height: 2.75rem; } .shortcut-sheet a, .home-links a, .gallery a, label:has(.show-internal) { display: inline-flex; align-items: center; min-height: 2.75rem; } .calculator-panel select, .calculator-panel input, .calculator-panel .write { min-height: 2.75rem; box-sizing: border-box; }
+    .palette-item, .schematic-editor .problem-item { min-height: 2.75rem; } .shortcut-sheet a, .home-links a, .gallery a, .by a, label:has(.show-internal) { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; } .calculator-panel select, .calculator-panel input, .calculator-panel .write { min-height: 2.75rem; box-sizing: border-box; }
     .dock-close, .dock-tab, .dock-float-btn, .dock-float-dock, .dock-bar button { min-width: 2.75rem; min-height: 2.75rem; }
 }
 /* NOTE: On a narrow screen the schematic is the whole screen, the palette is one row, and the bottom bar opens one other panel over it. */
