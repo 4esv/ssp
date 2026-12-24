@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.Playwright;
+using Ssp.Web.Schematic;
 using Ssp.Web.Sharing;
 using Xunit.Abstractions;
 
@@ -228,6 +229,7 @@ public class MonkeyPlaywrightTests(ITestOutputHelper output)
                     // NOTE: a phone panel can cover the palette, so it can be empty for a moment.
                     if (kinds.Length == 0) return "palette (none)";
                     var kind = Pick(kinds);
+                    await Click($".palette-group[data-group='{SchematicEdits.GroupOf(kind)}']");
                     await Click($".palette-item[data-kind='{kind}']");
                     return "palette " + kind;
                 case 2:

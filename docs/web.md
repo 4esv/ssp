@@ -2,6 +2,7 @@
 
 The web app is at <https://ssp.aesv.io>. It is a static page. It runs the simulation in your browser and
 sends no circuit to a server. These documents are at <https://ssp.aesv.io/docs/>.
+Each document has a Markdown copy and a plain text copy. The links are at the foot of the page.
 The home page links to the Editor, the Gallery and the Docs. The Gallery lists the circuits of the library.
 A link in the Gallery opens that circuit in the Editor.
 
@@ -16,8 +17,11 @@ are at the top.
 
 ### Add a part
 
-1. Tap a part in the palette ("Add a part"). The part appears at the centre of the canvas.
-2. Tap a pin of a part on the canvas. Small "+" marks show the free directions around the pin. Tap a "+".
+1. Tap a group in the palette, such as Passive or ICs. The palette shows the parts of the group. Or type a
+   name or a key from the table below in the Find box, such as `op-amp` or `z`. Tap a group to go back.
+2. Tap a part in the palette. The part appears at the centre of the canvas. Enter in the Find box adds the
+   first part.
+3. Tap a pin of a part on the canvas. Small "+" marks show the free directions around the pin. Tap a "+".
    A menu lists the parts, Wire, Ground and Connect to a pin. The part you pick joins that pin.
 
 With a pin active, press an arrow key to choose a direction, then a letter:
@@ -36,8 +40,9 @@ With a pin active, press an arrow key to choose a direction, then a letter:
 A transformer has a turns ratio of 1. To change it, change `n=1` on its `X` line in the Netlist panel. `n` is the
 secondary turns divided by the primary turns.
 
-The palette also has switches and Blocks. A block is a ready-made stage (a gain stage, a clipper, a tone
-control) or one of your saved blocks. Pick a block, then tap an empty spot, a wire or a junction to insert it.
+The palette opens at the group you used last. It also has switches and Blocks. A block is a ready-made stage
+(a gain stage, a clipper, a tone control) or one of your saved blocks. Pick a block, then tap an empty spot, a
+wire or a junction to insert it.
 
 ### Wire two pins
 
@@ -50,6 +55,7 @@ The Ground tool, or Ground in the menu, ties a pin to ground (node 0). A circuit
 A Jack in marks the input of the circuit, a Jack out the output. They write the `* ssp:input` and
 `* ssp:output` lines of the netlist. Tap a pin first, then tap Jack in or Jack out in the palette, or pick it
 in the menu of the pin. Clip, Monitor and the Virtual amp need a Jack in. The Virtual amp also needs a Jack out.
+The marker is at a pin of the node, where it covers no part, label or wire. If the pin has no room, a lead joins them.
 
 ### Select, move and edit
 

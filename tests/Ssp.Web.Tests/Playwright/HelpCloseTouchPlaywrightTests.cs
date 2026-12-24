@@ -59,7 +59,7 @@ public class HelpCloseTouchPlaywrightTests
         var netlist = page.Locator("textarea[aria-label=Netlist]");
         await page.Locator("button[data-action=new]").TapAsync();
         var before = await netlist.InputValueAsync();
-        await page.Locator(".palette-item[data-kind=source]").TapAsync();
+        await (await PartsPalette.Entry(page, "source")).TapAsync();
         await page.WaitForFunctionAsync("b => document.querySelector('textarea[aria-label=Netlist]').value !== b", before,
             new() { Timeout = 10_000, PollingInterval = 50 });
     }
