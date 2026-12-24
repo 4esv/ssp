@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace Ssp.Web.Tests.Playwright;
 
 /// <summary>
-/// The V3 look (#416): a control is a word in brackets, the page is drawn in the substrate's two inks and no
+/// The V3 look (#416): a control is a word in brackets, the page is drawn between its two inks and in no
 /// other colour, and a finger has 44 px to land on. The schematic keeps its drawing and a chart keeps a colour
 /// for each curve, so the ink check leaves the painted parts out.
 /// </summary>
@@ -40,40 +40,62 @@ public class SubstratePlaywrightTests
     [PlaywrightFact]
     public Task No_colour_on_the_editor_is_off_the_two_inks() => Run(async (page, _) =>
     {
-        var off = await page.EvaluateAsync<string[]>(
-            """
-            () => {
-                const seen = new Set()
-                const out = []
-                // NOTE: The schematic and the charts paint themselves, and a curve is told from the others by
-                // its colour, so a drawn part is not page colour.
-                const drawn = 'svg, canvas, img'
-                // NOTE: The two inks are #18181b and #e4e4e7, and every tone between them (dim, off) is a mix
-                // of the two, so a colour is on them when it sits on that line: r = g, b = r + 3, r in 24..228.
-                const offInk = (c) => {
-                    const n = c.match(/-?[\d.]+/g)
-                    if (!n || n.length < 3) return false
-                    const [r, g, b] = n.slice(0, 3).map((v) => Number(v) * (c.startsWith('color(') ? 255 : 1))
-                    return Math.abs(r - g) > 2 || Math.abs(b - r - 3) > 2 || r < 22 || r > 230
-                }
-                const props = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor',
-                    'borderBottomColor', 'borderLeftColor', 'outlineColor', 'textDecorationColor']
-                for (const el of document.querySelectorAll('*')) {
-                    if (el.closest(drawn) || !el.getClientRects().length) continue
-                    const s = getComputedStyle(el)
-                    for (const prop of props) {
-                        const c = s[prop]
-                        if (!c || c === 'rgba(0, 0, 0, 0)' || seen.has(c)) continue
-                        seen.add(c)
-                        if (offInk(c)) out.push(`${el.tagName.toLowerCase()}.${el.className} ${prop} ${c}`)
-                    }
-                }
-                return out
-            }
-            """);
+        var off = new List<string>();
+        foreach (var scheme in new[] { ColorScheme.Light, ColorScheme.Dark })
+        {
+            // NOTE: A load in each scheme, so no colour is read in the middle of a change. The open Dock menu is part of the check.
+            await page.EmulateMediaAsync(new() { ColorScheme = scheme });
+            await page.ReloadAsync();
+            await Opening(page);
+            await page.Locator(".dock-menu-btn").First.ClickAsync();
+            await page.Locator(".dock-menu").WaitForAsync();
+            off.AddRange((await OffTheInks(page)).Select(hit => $"{scheme}: {hit}"));
+        }
 
-        Assert.True(off.Length == 0, "Off the two inks: " + string.Join("; ", off));
+        Assert.True(off.Count == 0, "Off the two inks: " + string.Join("; ", off));
     }).WaitAsync(Limit);
+
+    static async Task<string[]> OffTheInks(IPage page) => await page.EvaluateAsync<string[]>(
+        """
+        () => {
+            const seen = new Set()
+            const out = []
+            // NOTE: The schematic and the charts paint themselves, and a curve is told from the others by
+            // its colour, so a drawn part is not page colour.
+            const drawn = 'svg, canvas, img'
+            // NOTE: The two inks are --ground and --ink of css/aesv.css, by day and by night. A tone of the page is a mix
+            // of the two, so a colour is on them when it sits on the line between them, or is the dim or the rule tone.
+            const tone = (name) => {
+                const hex = getComputedStyle(document.body).getPropertyValue(name).trim()
+                if (!/^#[\da-f]{6}$/i.test(hex)) throw new Error(`${name} is "${hex}", not a hex colour`)
+                return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+            }
+            const [ground, ink, dim, rule] = ['--ground', '--ink', '--dim', '--rule'].map(tone)
+            const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2)
+            const line = ink.map((v, i) => v - ground[i])
+            const offInk = (c) => {
+                const n = c.match(/-?[\d.]+/g)
+                if (!n || n.length < 3) return false
+                const rgb = n.slice(0, 3).map((v) => Number(v) * (c.startsWith('color(') ? 255 : 1))
+                const along = rgb.reduce((sum, v, i) => sum + (v - ground[i]) * line[i], 0) / line.reduce((sum, v) => sum + v * v, 0)
+                const share = Math.min(1, Math.max(0, along))
+                return ![ground.map((v, i) => v + share * line[i]), dim, rule].some((t) => near(rgb, t))
+            }
+            const props = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor',
+                'borderBottomColor', 'borderLeftColor', 'outlineColor', 'textDecorationColor']
+            for (const el of document.querySelectorAll('*')) {
+                if (el.closest(drawn) || !el.getClientRects().length) continue
+                const s = getComputedStyle(el)
+                for (const prop of props) {
+                    const c = s[prop]
+                    if (!c || c === 'rgba(0, 0, 0, 0)' || seen.has(c)) continue
+                    seen.add(c)
+                    if (offInk(c)) out.push(`${el.tagName.toLowerCase()}.${el.className} ${prop} ${c}`)
+                }
+            }
+            return out
+        }
+        """);
 
     [PlaywrightFact]
     public Task The_text_is_set_in_Handjet_Cells_and_no_page_asks_for_Pixelta() => Run(async (page, baseUrl) =>

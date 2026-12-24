@@ -54,7 +54,7 @@ public class MonkeyPlaywrightTests(ITestOutputHelper output)
             if (failure is not null) output.WriteLine(failure);
         }
         var inconclusive = results.Count(r => IsDroppedDownload(r.Failure));
-        if (inconclusive > 0) output.WriteLine($"{inconclusive} seed(s) were inconclusive: the server dropped a download three times. They are not counted as crashes.");
+        if (inconclusive > 0) output.WriteLine($"{inconclusive} seed(s) were inconclusive: a download was dropped three times. They are not counted as crashes.");
         var failures = results.Where(r => r.Failure is not null && !IsDroppedDownload(r.Failure)).Select(r => r.Failure).ToList();
         var mix = results.SelectMany(r => r.Monkey.Mix).GroupBy(m => m.Key).Select(g => (g.Key, Count: g.Sum(m => m.Value)));
         output.WriteLine($"{results.Count(r => r.Failure is null)} of {seeds} seeds clean, {results.Sum(r => r.Monkey.Done)} actions, {clock.Elapsed.TotalSeconds:0} s. Mix: "
@@ -67,8 +67,15 @@ public class MonkeyPlaywrightTests(ITestOutputHelper output)
     // out the error bar, so a real editor crash can never match.
     static bool IsDroppedDownload(string? failure) =>
         failure is not null
-        && failure.Contains("net::ERR_CONNECTION_RESET", StringComparison.Ordinal)
+        && (failure.Contains("net::ERR_CONNECTION_RESET", StringComparison.Ordinal) || IsKitOutage(failure))
         && !failure.Contains("#blazor-error-ui is shown", StringComparison.Ordinal);
+
+    // NOTE: The page links the look from https://aesv.io/kit. When that host refuses the connection the editor did not crash.
+    // Only the kit's own address counts, so a refused file of the test server is a failure, and so is a script error.
+    static bool IsKitOutage(string failure) =>
+        failure.Contains("request failed: https://aesv.io/kit/", StringComparison.Ordinal)
+        && !failure.Contains("request failed: http://", StringComparison.Ordinal)
+        && !failure.Contains("page error:", StringComparison.Ordinal);
 
     sealed class Monkey(int seed)
     {
