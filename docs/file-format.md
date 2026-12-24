@@ -45,6 +45,28 @@ C1 out 0 10n
 .end
 ```
 
+## Expressions
+
+A behavioral source (`B`) takes its value from an expression, for example `B1 out 0 V={tanh(2*V(in))}`.
+The expression can use these operators and functions:
+
+| Group | Operators and functions |
+|---|---|
+| Operators | `+`, `-`, `*`, `/`, `%`, `**` and `^` (power), comparisons, `x ? y : z` |
+| Powers and logarithms | `sqrt`, `square`, `cbrt`, `pow`, `pwr`, `pwrs`, `hypot`, `exp`, `ln` and `log` (base e), `log10` |
+| Trigonometry | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
+| Size and sign | `abs`, `fabs`, `sgn`, `min`, `max`, `limit`, `uplim`, `dnlim` |
+| Steps | `u`, `uramp`, `floor`, `ceil`, `round`, `int`, `buf`, `inv` |
+| Selection | `if(x,y,z)`, `table(x,x1,y1,x2,y2,...)` |
+
+Rules:
+
+- `acosh(x)` is 0 for x below 1. `int(x)` removes the fraction, so `int(-1.7)` is -1.
+- `buf(x)` is 1 for x above 0.5, and 0 for other values. `inv(x)` is the opposite.
+- The value of a resistor or another part cannot use `asinh` or `acosh`.
+- A `.func` line does not replace `cbrt`, `int`, `buf` or `inv` in a behavioral source. Use a different name.
+- `sign` and `pos` are not functions of ssp. Write `sgn(x)` for the sign and `uramp(x)` for the positive part.
+
 ## Compatibility
 
 The file format follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from version 1.0.0.
