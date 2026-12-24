@@ -1,0 +1,62 @@
+* ssp:title Two-stage tube preamp, 12AX7
+* source: original design in this repo, calculated from the 12AX7 model below
+* author: 4esv
+* license: MIT
+* WARNING: 300 V is lethal. This circuit is for simulation and study.
+* Both sections of one 12AX7 on a 300 V supply, each a common-cathode stage with a 100k plate load and a 1.5k cathode resistor.
+* Bias: the load line meets the model at 1.05 mA. Each cathode is at 1.57 V, and each plate is at 300 - 105 = 195 V.
+*   There mu is 91, rp is 57k and gm is 1.6 mA/V.
+* Stage 1: C1 bypasses the cathode. Gain = mu * RL / (rp + RL) with RL = 100k and the 1M Gain pot in parallel: 91 * 91k / 148k = 56 (35 dB).
+* Stage 2: the cathode has no bypass, so 92 * 1.5k = 138k adds to rp. The gain is 27 (29 dB), and the stage bends slowly.
+* Pad: R8 470k into the 50k Volume pot takes 20 dB away, so 100 V at the plate is a safe 10 V at the output at full Volume.
+* Tone: RV2 in series with C4 loads that node. Tone at 1 lets the top through. Tone at 0 is a low-pass at 2.4 kHz.
+* Sound: with Gain low it is clean, and the little distortion is the second harmonic. With Gain high, stage 2 cuts off at one end and its
+*   grid conducts at the other. One side clips near 6 V and the other near 11 V, so the even harmonics stay strong. R5 limits the grid current.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 log 0.6
+* ssp:knob RV2 log 0.6
+* ssp:knob RV3 log 0.5
+* provenance: the .subckt is a copy of the one in models/triode-12ax7.cir, which names the datasheet and the fit.
+* UNVERIFIED: the grid current of the model is a typical value, not a sheet figure. The heater is not modelled.
+
+* Pins: a g k = plate (anode), grid, cathode. One section of a 12AX7. The heater has no pins.
+* NOTE: Bx is x. Bp takes ln(1+exp(x)) as max(x,0)+ln(1+exp(-|x|)), so no exp overflows, and it raises only positive numbers to a power.
+* NOTE: |x| is a sqrt with a rounded corner, because abs() has no small-signal value in the engine.
+* NOTE: write y*(1/z), not y/z. For a node that is only in z, the engine takes the derivative of y/z as the derivative of 1/z.
+.subckt T12AX7 a g k
+Bx x 0 V={565*(1/97+V(g,k)*(1/sqrt(6500+V(a,k)*V(a,k))))}
+Bp a k I={exp(1.2*log(0.5*(V(a,k)+sqrt(V(a,k)*V(a,k)+0.0001))/565*(0.5*(V(x)+sqrt(V(x)*V(x)+0.000001))+log(1+exp(-sqrt(V(x)*V(x)+0.000001))))+0.000000001))/525}
+Bg g k I={0.001*(0.5*(V(g,k)+sqrt(V(g,k)*V(g,k)+0.000001))+0.1*log(1+exp(-10*sqrt(V(g,k)*V(g,k)+0.000001))))}
+Rgk g k 1E+09
+Rak a k 1E+09
+Cga g a 1.7p
+Cgk g k 1.6p
+Cak a k 0.46p
+.ends T12AX7
+
+V1 in 0 DC 0 AC 1
+VCC vcc 0 DC 300
+R1 in 0 1Meg
+R2 in g1 68k
+X1 a1 g1 k1 T12AX7
+R3 vcc a1 100k
+R4 k1 0 1.5k
+C1 k1 0 22u
+
+C2 a1 p1 22n
+RV1_1 p1 p2 500k
+RV1_2 p2 0 500k
+R5 p2 g2 68k
+X2 a2 g2 k2 T12AX7
+R6 vcc a2 100k
+R7 k2 0 1.5k
+
+C3 a2 b1 22n
+R8 b1 v 470k
+RV2_1 v v 125k
+RV2_2 v t 125k
+C4 t 0 1.5n
+RV3_1 v out 25k
+RV3_2 out 0 25k
+.END

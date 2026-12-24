@@ -1,0 +1,70 @@
+* ssp:title MOSFET overdrive
+* source: original design in this repo, calculated from the square law of the 2N7000
+* author: 4esv
+* license: MIT
+* Two common-source stages on 9 V, then a clipper of two more 2N7000 with each gate tied to its drain.
+* Bias: both gates share the node vb, 9 * 51 / 151 = 3.04 V. VGS is 2.10 V, so each source is at 0.94 V, each stage takes 0.94 mA and
+*   each drain is at 9 - 3.9k * 0.94 mA = 5.3 V.
+* Gain: each source leg is 1k in parallel with 100 ohm, 91 ohm, and 1 / gm is 74 ohm. Stage 1 gives about 3.8k / 165 = 23 (27 dB).
+* Drive: C3 and the 100k pot are a high-pass at about 320 Hz, so the bass stays tight. R8 leaves 2 % of the signal at Drive 0.
+* Clip: M3 and M4 are in series, source to source. In each direction one is a diode-connected MOSFET, about 2.0 V, and the
+*   other conducts through its body diode, about 0.6 V. The clip level is 2.6 V, four times that of a silicon pair. The square law of the
+*   MOSFET and the 1k of R12 round the knee, and the stage before it bends the peaks first. That is the soft, open sound.
+* C10 and C11 stand for the gate capacitance of M3 and M4, which the model does not have. Without them the node between the two
+*   sources floats when both are off, and the solver can stop.
+* Tone: R13 and C8 are a low-pass, and RV2 in series with C8 lets the top through. Tone at 1 is bright.
+* Try: Drive at 0 is a clean boost. A short across M4 gives an uneven clip with more even harmonics.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 log 0.6
+* ssp:knob RV2 linear 0.5
+* ssp:knob RV3 log 0.5
+* ssp:part M1 2N7000
+* ssp:part M2 2N7000
+* ssp:part M3 2N7000
+* ssp:part M4 2N7000
+* provenance: the .model line is a copy of the one in models/mosfets.lib, which names the datasheet and the fit.
+* The model has no gate capacitance. A real part rolls off the top octave a little.
+.model M2N7000 NMOS (LEVEL=1 VTO=1.96 KP=98m LAMBDA=0.0105)
+
+V1 in 0 DC 0 AC 1
+VCC vcc 0 DC 9
+R1 vcc vb 100k
+R2 vb 0 51k
+C1 vb 0 10u
+
+C2 in g1 22n
+R3 vb g1 1Meg
+M1 d1 g1 s1 s1 M2N7000
+R4 vcc d1 3.9k
+R5 s1 0 1k
+R6 s1 e1 100
+C4 e1 0 47u
+
+C3 d1 p1 4.7n
+RV1_1 p1 p2 50k
+RV1_2 p2 p3 50k
+R8 p3 0 2.2k
+C5 p2 g2 100n
+R7 vb g2 1Meg
+M2 d2 g2 s2 s2 M2N7000
+R9 vcc d2 3.9k
+R10 s2 0 1k
+R11 s2 e2 100
+C6 e2 0 47u
+
+C7 d2 q1 4.7u
+R12 q1 q2 1k
+M3 q2 q2 m m M2N7000
+M4 0 0 m m M2N7000
+C10 q2 m 100p
+C11 m 0 100p
+
+R13 q2 t 10k
+RV2_1 t t 25k
+RV2_2 t t1 25k
+C8 t1 0 22n
+C9 t v 1u
+RV3_1 v out 50k
+RV3_2 out 0 50k
+.END

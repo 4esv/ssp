@@ -1,0 +1,360 @@
+# Hand layout of overdrive-mosfet-2n7000.cir: the shared bias is at the top left, then two stages, the clipper from the signal line to ground, Tone and Volume.
+
+[[part]]
+ref = "V1"
+x = 0.0
+y = 200.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C2"
+x = 30.0
+y = 200.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R1"
+x = 20.0
+y = -60.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R2"
+x = 20.0
+y = 10.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C1"
+x = 80.0
+y = 10.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R3"
+x = 130.0
+y = 10.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "M1"
+x = 170.0
+y = 200.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "VCC"
+x = 210.0
+y = 70.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R4"
+x = 210.0
+y = 70.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R5"
+x = 210.0
+y = 250.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R6"
+x = 270.0
+y = 250.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C4"
+x = 270.0
+y = 320.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C3"
+x = 240.0
+y = 150.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV1_1"
+x = 330.0
+y = 150.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R8"
+x = 330.0
+y = 230.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C5"
+x = 380.0
+y = 220.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R7"
+x = 450.0
+y = 10.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "M2"
+x = 470.0
+y = 220.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R9"
+x = 510.0
+y = 50.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R10"
+x = 510.0
+y = 270.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R11"
+x = 570.0
+y = 270.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C6"
+x = 570.0
+y = 340.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C7"
+x = 540.0
+y = 130.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R12"
+x = 610.0
+y = 130.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "M3"
+x = 700.0
+y = 190.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "M4"
+x = 700.0
+y = 310.0
+rotation = 0
+flip = true
+
+[[part]]
+ref = "C10"
+x = 790.0
+y = 160.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C11"
+x = 790.0
+y = 280.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R13"
+x = 830.0
+y = 130.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV2_1"
+x = 920.0
+y = 130.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C8"
+x = 920.0
+y = 210.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C9"
+x = 980.0
+y = 130.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV3_1"
+x = 1070.0
+y = 130.0
+rotation = 270
+flip = false
+
+[[wire]]
+net = "in"
+points = [[0.0, 200.0], [30.0, 200.0]]
+
+[[wire]]
+net = "vb"
+points = [[20.0, 0.0], [20.0, 10.0]]
+
+[[wire]]
+net = "vb"
+points = [[20.0, 10.0], [80.0, 10.0], [130.0, 10.0], [450.0, 10.0]]
+
+[[wire]]
+net = "g1"
+points = [[90.0, 200.0], [170.0, 200.0]]
+
+[[wire]]
+net = "g1"
+points = [[130.0, 70.0], [130.0, 200.0]]
+
+[[wire]]
+net = "d1"
+points = [[210.0, 130.0], [210.0, 170.0]]
+
+[[wire]]
+net = "d1"
+points = [[210.0, 150.0], [240.0, 150.0]]
+
+[[wire]]
+net = "s1"
+points = [[210.0, 230.0], [210.0, 250.0]]
+
+[[wire]]
+net = "s1"
+points = [[210.0, 240.0], [270.0, 240.0], [270.0, 250.0]]
+
+[[wire]]
+net = "e1"
+points = [[270.0, 310.0], [270.0, 320.0]]
+
+[[wire]]
+net = "p1"
+points = [[300.0, 150.0], [330.0, 150.0]]
+
+[[wire]]
+net = "p2"
+points = [[360.0, 180.0], [360.0, 220.0], [380.0, 220.0]]
+
+[[wire]]
+net = "p3"
+points = [[330.0, 210.0], [330.0, 230.0]]
+
+[[wire]]
+net = "g2"
+points = [[440.0, 220.0], [470.0, 220.0]]
+
+[[wire]]
+net = "g2"
+points = [[450.0, 70.0], [450.0, 220.0]]
+
+[[wire]]
+net = "d2"
+points = [[510.0, 110.0], [510.0, 190.0]]
+
+[[wire]]
+net = "d2"
+points = [[510.0, 130.0], [540.0, 130.0]]
+
+[[wire]]
+net = "s2"
+points = [[510.0, 250.0], [510.0, 270.0]]
+
+[[wire]]
+net = "s2"
+points = [[510.0, 260.0], [570.0, 260.0], [570.0, 270.0]]
+
+[[wire]]
+net = "e2"
+points = [[570.0, 330.0], [570.0, 340.0]]
+
+[[wire]]
+net = "q1"
+points = [[600.0, 130.0], [610.0, 130.0]]
+
+[[wire]]
+net = "q2"
+points = [[670.0, 130.0], [830.0, 130.0]]
+
+[[wire]]
+net = "q2"
+points = [[700.0, 130.0], [700.0, 190.0]]
+
+[[wire]]
+net = "q2"
+points = [[740.0, 130.0], [740.0, 160.0]]
+
+[[wire]]
+net = "q2"
+points = [[790.0, 130.0], [790.0, 160.0]]
+
+[[wire]]
+net = "m"
+points = [[740.0, 220.0], [740.0, 280.0]]
+
+[[wire]]
+net = "m"
+points = [[740.0, 250.0], [790.0, 250.0]]
+
+[[wire]]
+net = "m"
+points = [[790.0, 220.0], [790.0, 280.0]]
+
+[[wire]]
+net = "t"
+points = [[890.0, 130.0], [920.0, 130.0], [980.0, 130.0]]
+
+[[wire]]
+net = "t"
+points = [[950.0, 160.0], [950.0, 130.0]]
+
+[[wire]]
+net = "t1"
+points = [[920.0, 190.0], [920.0, 210.0]]
+
+[[wire]]
+net = "v"
+points = [[1040.0, 130.0], [1070.0, 130.0]]

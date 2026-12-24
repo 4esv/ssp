@@ -1,0 +1,40 @@
+* ssp:title MOSFET clean boost
+* source: original design in this repo, calculated from the square law of the 2N7000
+* author: 4esv
+* license: MIT
+* One common-source stage on 9 V. The gate takes no current, so R3 alone sets the input impedance: 1M.
+* Bias: R1 and R2 put the gate at 9 * 51 / 151 = 3.04 V, and C2 keeps the noise of the rail out of it. The 2N7000 needs
+*   VGS = 1.96 + sqrt(2 * ID / 98m) = 2.10 V, so the source is at 0.94 V, ID is 0.94 mA and the drain is at 9 - 3.9k * 0.94 mA = 5.3 V.
+* Gain: the drain load is 3.9k and 100k of Volume, 3.75k. The source leg is 1 / gm = 74 ohm and R5 (1k) in parallel with the Gain leg
+*   (C3, R6 100 ohm and RV1). Gain at 1: 3.75k / (74 + 91), 27 dB. Gain at 0: 3.75k / (74 + 836), 12 dB.
+* Headroom: the drain has about 3.7 V up and 4 V down. At Gain 0 an input of 0.8 V peak is still clean. At Gain 1
+*   the limit is about 0.15 V, and the stage bends softly before it.
+* Try: Gain sets how hard the stage works and RV2 is the volume. For a transparent boost keep Gain low and Volume high.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 revlog 0.5
+* ssp:knob RV2 log 0.7
+* ssp:part M1 2N7000
+* provenance: the .model line is a copy of the one in models/mosfets.lib, which names the datasheet and the fit.
+* The model has no gate capacitance. A real part rolls off the top octave a little.
+.model M2N7000 NMOS (LEVEL=1 VTO=1.96 KP=98m LAMBDA=0.0105)
+
+V1 in 0 DC 0 AC 1
+VCC vcc 0 DC 9
+C1 in g 22n
+R1 vcc vb 100k
+R2 vb 0 51k
+C2 vb 0 10u
+R3 vb g 1Meg
+M1 d g s s M2N7000
+R4 vcc d 3.9k
+R5 s 0 1k
+* The Gain pot is a rheostat: the wiper is strapped to its lower lug.
+C3 s s1 47u
+R6 s1 s2 100
+RV1_1 s2 0 2.5k
+RV1_2 0 0 2.5k
+C4 d v 1u
+RV2_1 v out 50k
+RV2_2 out 0 50k
+.END
