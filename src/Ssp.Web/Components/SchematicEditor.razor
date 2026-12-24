@@ -95,20 +95,37 @@
     }
     <div class="schematic-body">
     <div class="palette" role="group" aria-label="Parts palette">
-        @foreach (var kind in SchematicEdits.Kinds.Keys)
+        <div class="palette-head">
+            <input class="palette-find" type="search" autocomplete="off" spellcheck="false" aria-label="Find a part" placeholder="Find"
+                   title="Find a part by its name or key. Enter adds the first." @bind="find" @bind:event="oninput" @onkeydown="FindKey" />
+            <div class="palette-groups" role="group" aria-label="Part groups">
+                @foreach (var name in SchematicEdits.Groups)
+                {
+                    <button type="button" class="palette-group" data-group="@name" aria-pressed="@(Query() == "" && name == openGroup ? "true" : "false")" @onclick="() => OpenGroup(name)">@name</button>
+                }
+            </div>
+        </div>
+        @* NOTE: The key makes a new row for each group and search text, so the row starts at its first tile and not where the last one was scrolled to. *@
+        <div class="palette-items" role="group" aria-label="@(Query() == "" ? openGroup : "Parts found")" @key="@(Query() == "" ? openGroup : "find " + find)">
+        @foreach (var (kind, shown) in Tiles())
         {
-            <button type="button" class="palette-item" data-kind="@kind" disabled="@hasErrors"
+            <button type="button" class="palette-item" data-kind="@kind" disabled="@hasErrors" hidden="@(!shown)" @key="kind"
                     title="Add a @Label(kind).ToLowerInvariant() at the centre of the canvas"
                     @onclick="() => PaletteAdd(kind)">
                 <span class="palette-symbol">@((MarkupString)SymbolOf(kind))</span>
                 <span class="palette-name">@Label(kind)</span>
             </button>
         }
+        @if (!Tiles().Any(t => t.Shown))
+        {
+            <p class="palette-none" role="status">No part matches.</p>
+        }
         <button type="button" class="palette-item palette-blocks" data-action="blocks" disabled="@hasErrors" aria-expanded="@(blocksOpen ? "true" : "false")"
                 aria-pressed="@(pick is null ? "false" : "true")" title="Insert a ready-made stage or one of My Blocks" @onclick="ToggleBlocks">
             <span class="palette-symbol" aria-hidden="true">&#x25A6;</span>
             <span class="palette-name">Blocks</span>
         </button>
+        </div>
     </div>
     @if (blocksOpen)
     {
@@ -432,6 +449,11 @@
     string? selected;
     int? selectedWire;
 
+    // The palette shows the open group, or the parts that match the search text. The group that the user used last is kept in localStorage.
+    const string GroupKey = "ssp.palette.group";
+    string openGroup = SchematicEdits.Groups[0];
+    string? find = "";
+
     // The parts that a group edit takes, when two or more are selected. Then selected is null.
     readonly HashSet<string> group = new(StringComparer.OrdinalIgnoreCase);
 
@@ -540,6 +562,7 @@
     {
         press = new LongPress(Clock ?? TimeProvider.System, () => _ = InvokeAsync(Held));
         await LoadHints();
+        await LoadGroup();
     }
 
     bool seenCovered, refit;
@@ -928,11 +951,69 @@
         StateHasChanged();
     }
 
+    static string Plain(string? text) => string.Concat((text ?? "").Where(char.IsLetterOrDigit)).ToLowerInvariant();
+
+    string Query() => Plain(find);
+
+    // How well a kind matches the search text: 0 for its key, 1 for its name, 2 for its group, null for no match.
+    int? Rank(string kind, string query) =>
+        Letters.GetValueOrDefault(query) == kind ? 0
+        : Plain(Label(kind)).Contains(query, StringComparison.Ordinal) || Plain(kind).Contains(query, StringComparison.Ordinal) ? 1
+        : Plain(SchematicEdits.GroupOf(kind)).Contains(query, StringComparison.Ordinal) ? 2
+        : null;
+
+    // Each kind, and whether the palette shows it. The best match comes first.
+    List<(string Kind, bool Shown)> Tiles()
+    {
+        var query = Query();
+        return query == ""
+            ? [.. SchematicEdits.Kinds.Keys.Select(k => (k, SchematicEdits.GroupOf(k) == openGroup))]
+            : [.. SchematicEdits.Kinds.Keys.OrderBy(k => Rank(k, query) ?? int.MaxValue).Select(k => (k, Rank(k, query) is not null))];
+    }
+
+    async Task OpenGroup(string name)
+    {
+        find = "";
+        await KeepGroup(name);
+    }
+
+    async Task FindKey(KeyboardEventArgs e)
+    {
+        if (e is { Key: "Enter", CtrlKey: false, MetaKey: false } && Query() != "" && Tiles()[0] is { Shown: true } first) await PaletteAdd(first.Kind);
+    }
+
+    async Task LoadGroup()
+    {
+        try
+        {
+            if (await Js.InvokeAsync<string?>("localStorage.getItem", GroupKey) is { } saved && SchematicEdits.Groups.Contains(saved)) openGroup = saved;
+        }
+        catch (Exception)
+        {
+            // NOTE: Storage can be off or blocked. The palette then opens at the first group.
+        }
+    }
+
+    async Task KeepGroup(string name)
+    {
+        if (name == openGroup) return;
+        openGroup = name;
+        try
+        {
+            await Js.InvokeVoidAsync("localStorage.setItem", GroupKey, name);
+        }
+        catch (Exception)
+        {
+            // NOTE: Storage can be off or full. The group then stays open until a reload.
+        }
+    }
+
     // NOTE: The part lands at the centre of the visible canvas. With no pane box, as in a test, it lands in the next column.
     async Task PaletteAdd(string kind)
     {
         if (hasErrors) return;
         _ = Done("place");
+        _ = KeepGroup(SchematicEdits.GroupOf(kind));
         if (kind is "jack-in" or "jack-out")
         {
             if (active is { } pin && parts is not null)

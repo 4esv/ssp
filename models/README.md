@@ -166,6 +166,8 @@ The other ids are not on the palette: `1N4148`, `1N914`, `2N3904`, `2N5088`, `2N
 `LED-YELLOW`, `LED-GREEN`, `LED-BLUE`, `LED-WHITE`. The diode kind places a generic `DGEN` model and the npn kind
 a generic `QNPN` model. Neither has a part id.
 
+`SchematicEdits.GroupOf` gives the palette group of a kind. A kind with no group shows in Other.
+
 ## Supply your own model
 
 The `1N4148` and `1N914` parts use the `1N4148` model in `models/diodes-si.lib`. Other pedal parts, for

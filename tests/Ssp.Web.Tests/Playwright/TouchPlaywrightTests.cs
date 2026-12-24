@@ -51,7 +51,7 @@ public partial class TouchPlaywrightTests(ITestOutputHelper output)
         }
 
         await Tap(page.Locator("button[data-action=new]"), "New");
-        await Tap(page.Locator(".palette-item[data-kind=source]"), "palette source");
+        await Tap(await PartsPalette.Entry(page, "source"), "palette source");
         await page.Locator("circle.pin[data-ref=V1]").First.WaitForAsync();
         var right = await page.Locator("circle.pin[data-ref=V1]").EvaluateAllAsync<int>(
             "ps => +ps.reduce((a, b) => +b.getAttribute('cx') > +a.getAttribute('cx') ? b : a).dataset.pin");
@@ -146,12 +146,12 @@ public partial class TouchPlaywrightTests(ITestOutputHelper output)
         var before = await Netlist(page);
         var view = await page.Locator(".schematic-editor .schematic").GetAttributeAsync("style");
 
-        var palette = (await page.Locator(".palette").BoundingBoxAsync())!;
+        var palette = (await page.Locator(".palette-groups").BoundingBoxAsync())!;
         var y = palette.Y + palette.Height / 2;
         await phone.Swipe(palette.X + palette.Width - 20, y, palette.X + 40, y);
         await page.WaitForTimeoutAsync(500);
 
-        var scrolled = await page.Locator(".palette").EvaluateAsync<double>("p => p.scrollLeft");
+        var scrolled = await page.Locator(".palette-groups").EvaluateAsync<double>("p => p.scrollLeft");
         var wide = await page.EvaluateAsync<int[]>("() => [document.scrollingElement.scrollWidth, innerWidth, scrollX]");
         output.WriteLine($"palette scrollLeft {scrolled:0}, page {wide[0]} in {wide[1]}, scrollX {wide[2]}");
         Assert.True(scrolled > 50, $"The palette moved {scrolled:0} px.");
