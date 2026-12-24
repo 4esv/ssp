@@ -89,6 +89,7 @@ public sealed class PartMap
             Diode d => (new[] { "diode", "led", "zener", "schottky" }, d.Model),
             JFET j => (new[] { "njf", "pjf" }, j.Model),
             BipolarJunctionTransistor q => (new[] { "bjt" }, q.Model),
+            IComponent m when m is Mosfet1 or Mosfet2 or Mosfet3 => (new[] { "nmos", "pmos" }, m.Model),
             _ => (Array.Empty<string>(), null),
         };
         if (string.IsNullOrEmpty(model)) return null;

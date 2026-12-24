@@ -18,14 +18,14 @@ public class SchematicPlaceKindsTests
         { "npn", 4 }, { "pnp", 4 }, { "diode", 2 }, { "led", 2 }, { "pot", 3 },
         { "battery", 2 }, { "source", 2 },
         { "electrolytic", 2 }, { "inductor", 2 }, { "zener", 2 }, { "schottky", 2 },
-        { "njf", 3 }, { "pjf", 3 }, { "opamp5", 5 }, { "triode", 3 },
+        { "njf", 3 }, { "pjf", 3 }, { "nmos", 4 }, { "pmos", 4 }, { "opamp5", 5 }, { "transformer", 4 }, { "triode", 3 },
     };
 
     public static TheoryData<string> GroupOne => new() { "electrolytic", "inductor", "zener", "schottky" };
 
     public static TheoryData<string> GroupTwo => new() { "njf", "pjf" };
 
-    public static TheoryData<string> GroupThree => new() { "opamp5", "triode" };
+    public static TheoryData<string> GroupThree => new() { "opamp5", "nmos", "pmos", "transformer", "triode" };
 
     [Theory]
     [MemberData(nameof(NewKinds))]
@@ -38,9 +38,9 @@ public class SchematicPlaceKindsTests
         Assert.Single(change.Layout.Parts);
         Assert.Empty(change.Layout.Validate(circuit));
         var element = SchematicRenderer.Elements(circuit, Parts(change.Netlist)).Single();
-        // NOTE: An op-amp or a triode is a subcircuit instance: the layout places it by its own reference, and its members are the parts inside.
-        Assert.Equal(kind is "opamp5" or "triode" ? element.Reference : element.Members[0], change.Layout.Parts[0].Reference);
-        Assert.Equal(kind is "pot" ? 3 : pins, kind is "pot" or "opamp5" or "triode" ? element.Nodes.Count : circuit.Circuit.OfType<IComponent>().Single().Nodes.Count);
+        // NOTE: An op-amp, a transformer or a triode is a subcircuit instance: the layout places it by its own reference, and its members are the parts inside.
+        Assert.Equal(kind is "opamp5" or "transformer" or "triode" ? element.Reference : element.Members[0], change.Layout.Parts[0].Reference);
+        Assert.Equal(kind is "pot" ? 3 : pins, kind is "pot" or "opamp5" or "transformer" or "triode" ? element.Nodes.Count : circuit.Circuit.OfType<IComponent>().Single().Nodes.Count);
     }
 
     [Theory]
@@ -52,8 +52,11 @@ public class SchematicPlaceKindsTests
     [InlineData("schottky", ".model DSCHOTTKY")]
     [InlineData("njf", ".model JN")]
     [InlineData("pjf", ".model JP")]
+    [InlineData("nmos", ".model M2N7000")]
+    [InlineData("pmos", ".model MBS250")]
     [InlineData("opamp5", ".subckt JRC4558")]
     [InlineData("opamp5", ".ends JRC4558")]
+    [InlineData("transformer", ".subckt transformer")]
     [InlineData("triode", ".subckt T12AX7")]
     public void Place_adds_the_model_once(string kind, string model)
     {
@@ -248,6 +251,94 @@ public class SchematicPlaceKindsTests
         var ac = result.FrequencyResponse!;
         var at = Enumerable.Range(0, ac.Frequencies.Count).MinBy(i => Math.Abs(Math.Log10(ac.Frequencies[i] / 1000)));
         Assert.InRange(Math.Pow(10, ac.MagnitudeDb[output][at] / 20), 46, 54);
+    }
+
+    // NOTE: #458: a source and a 10k resistor drive the primary, and a 100k resistor loads the secondary. n is the turns ratio
+    // Ns/Np, so the secondary voltage is n times the primary voltage at 1 kHz.
+    [Theory]
+    [InlineData("1", 0)]
+    [InlineData("0.1", -20)]
+    public void A_placed_transformer_gives_its_turns_ratio(string n, double db)
+    {
+        var change = new SchematicChange(Empty, NoLayout);
+        foreach (var part in new[] { "transformer", "source", "resistor", "resistor" })
+            change = SchematicEdits.Place(change.Netlist, change.Layout, part);
+        Assert.Matches(@"(?m)^X1 (n\d+ ){4}transformer n=1\r?$", change.Netlist);
+        change = SchematicEdits.SetValue(change.Netlist.Replace("transformer n=1", "transformer n=" + n), change.Layout, "R2", "100k");
+        var parts = Parts(change.Netlist);
+        change = Wire(change, parts, "R1", 0, "V1", 0);
+        change = Wire(change, parts, "R1", 1, "X1", 0);    // the primary
+        change = Wire(change, parts, "R2", 0, "X1", 2);    // the secondary
+        foreach (var pin in new[] { new PinRef("V1", 1), new PinRef("X1", 1), new PinRef("X1", 3), new PinRef("R2", 1) })
+            change = SchematicEdits.Ground(change.Netlist, change.Layout, parts, pin);
+        change = SchematicEdits.PlaceJack(change.Netlist, change.Layout, parts, "jack-in", new Spot(default, new PinRef("X1", 0)));
+        change = SchematicEdits.PlaceJack(change.Netlist, change.Layout, parts, "jack-out", new Spot(default, new PinRef("X1", 2)));
+
+        var result = Runner.Run(change.Netlist, new RunOptions());
+        Assert.True(!result.Diagnostics.Any(d => d.Severity == Severity.Error), string.Join("\n", result.Diagnostics.Select(d => d.Message)) + "\n" + change.Netlist);
+        var directives = NetlistLoader.Load(change.Netlist).Directives;
+        var ac = result.FrequencyResponse!;
+        var at = Enumerable.Range(0, ac.Frequencies.Count).MinBy(i => Math.Abs(Math.Log10(ac.Frequencies[i] / 1000)));
+        Assert.InRange(ac.MagnitudeDb[directives.Output!][at] - ac.MagnitudeDb[directives.Input!][at], db - 0.05, db + 0.05);
+    }
+
+    // NOTE: #457: a common-source stage on one 9 V battery, built with the edits of the editor. The bias, the values and the
+    // hand calculation are those of MosfetStageTests: the drain voltage and the gain at 1 kHz from the Level 1 square law.
+    [Theory]
+    [InlineData("nmos", "2N7000", "1meg", "300k", 5.664, 34.84)]
+    [InlineData("pmos", "BS250P", "330k", "1meg", 3.942, 33.17)]
+    public void A_placed_MOSFET_wired_as_a_common_source_stage_solves_to_the_hand_calculation(string kind, string id, string upper, string lower, double drain, double db)
+    {
+        var change = new SchematicChange(Empty, NoLayout);
+        foreach (var part in new[] { kind, "battery", "source", "resistor", "resistor", "resistor", "electrolytic" })
+            change = SchematicEdits.Place(change.Netlist, change.Layout, part);
+        foreach (var (reference, value) in new[] { ("R1", upper), ("R2", lower), ("R3", "4.7k") })
+            change = SchematicEdits.SetValue(change.Netlist, change.Layout, reference, value);
+        var parts = Parts(change.Netlist);
+        Assert.Equal(id, parts.Parts["M1"]?.Id);
+        change = Wire(change, parts, "R1", 0, "V1", 0);    // the bias divider from the battery
+        change = Wire(change, parts, "R1", 1, "M1", 1);    // to the gate
+        change = Wire(change, parts, "R2", 0, "M1", 1);    // and to ground
+        change = SchematicEdits.Ground(change.Netlist, change.Layout, parts, new PinRef("R2", 1));
+        change = Wire(change, parts, "C1", 0, "M1", 1);    // the signal through the capacitor
+        change = Wire(change, parts, "C1", 1, "V2", 0);
+        change = SchematicEdits.Ground(change.Netlist, change.Layout, parts, new PinRef("V2", 1));
+        // NOTE: A P-channel part has its source on the battery and its load to ground. An N-channel part is the other way round.
+        change = kind == "pmos" ? Wire(change, parts, "M1", 2, "V1", 0) : Wire(change, parts, "R3", 1, "V1", 0);
+        change = Wire(change, parts, "R3", 0, "M1", 0);
+        change = SchematicEdits.Ground(change.Netlist, change.Layout, parts, kind == "pmos" ? new PinRef("R3", 1) : new PinRef("M1", 2));
+        change = SchematicEdits.PlaceJack(change.Netlist, change.Layout, parts, "jack-in", new Spot(default, new PinRef("V2", 0)));
+        change = SchematicEdits.PlaceJack(change.Netlist, change.Layout, parts, "jack-out", new Spot(default, new PinRef("M1", 0)));
+
+        var result = Runner.Run(change.Netlist, new RunOptions());
+        Assert.True(!result.Diagnostics.Any(d => d.Severity == Severity.Error), string.Join("\n", result.Diagnostics.Select(d => d.Message)) + "\n" + change.Netlist);
+        var output = NetlistLoader.Load(change.Netlist).Directives.Output!;
+        Assert.InRange(result.OperatingPoint!.NodeVoltages[output], drain - 0.05, drain + 0.05);
+        var ac = result.FrequencyResponse!;
+        var at = Enumerable.Range(0, ac.Frequencies.Count).MinBy(i => Math.Abs(Math.Log10(ac.Frequencies[i] / 1000)));
+        Assert.InRange(ac.MagnitudeDb[output][at], db - 0.1, db + 0.1);
+    }
+
+    // NOTE: #457: the bulk pin of a MOSFET has no lead, so no tap can wire it. Each edit must keep it on the source node.
+    [Fact]
+    public void The_hidden_bulk_of_a_MOSFET_stays_on_its_source_when_an_edit_splits_or_copies_nodes()
+    {
+        var change = new SchematicChange(Empty, NoLayout);
+        foreach (var part in new[] { "nmos", "resistor", "resistor" }) change = SchematicEdits.Place(change.Netlist, change.Layout, part);
+        var parts = Parts(change.Netlist);
+        change = Wire(change, parts, "M1", 2, "R1", 0);
+        change = Wire(change, parts, "R1", 0, "R2", 0);
+        // NOTE: The two resistors keep the node, so the source of M1 is the pin that moves to a new one.
+        change = SchematicEdits.DeleteWire(change.Netlist, change.Layout, parts, 0);
+        Assert.DoesNotMatch(@"(?m)^M1 \S+ \S+ (\S+) [\s\S]*^R1 \1 ", change.Netlist);
+        change = SchematicEdits.Duplicate(change.Netlist, change.Layout, "M1");
+        var copy = SchematicEdits.Copy(change.Netlist, change.Layout, Parts(change.Netlist), ["M1"]);
+        change = SchematicEdits.Paste(change.Netlist, change.Layout, copy).Change;
+
+        foreach (var reference in new[] { "M1", "M2", "M3" }) Assert.Matches($@"(?m)^{reference} \S+ \S+ (n\d+) \1 M2N7000\r?$", change.Netlist);
+        var circuit = NetlistLoader.Load(change.Netlist);
+        Assert.Equal(3, SchematicRenderer.Elements(circuit, Parts(change.Netlist)).Count(e => e.Kind == "nmos"));
+        Assert.Equal(9, circuit.Circuit.OfType<IComponent>().Where(c => c.Name.StartsWith('M')).SelectMany(c => c.Nodes).Distinct().Count());
     }
 
     [Fact]

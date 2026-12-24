@@ -162,3 +162,21 @@ symbol = "diode"
 footprint = "DO-35"
 buy_url = "https://www.mouser.com/c/?q={id}"
 provenance = "1N914 datasheet, onsemi, uses the 1N4148 diode model"
+
+[[part]]
+id = "2N7000"
+kind = "nmos"
+model = "M2N7000"
+symbol = "nmos"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "2N7000 datasheet, Vishay Siliconix (document 70226), models/mosfets.lib"
+
+[[part]]
+id = "BS250P"
+kind = "pmos"
+model = "MBS250"
+symbol = "pmos"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "BS250P datasheet, Diodes Incorporated (DS33014), models/mosfets.lib, VTO and footprint UNVERIFIED"

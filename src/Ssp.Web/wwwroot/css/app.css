@@ -9,7 +9,7 @@ button:not(.palette-item, .problem-item, .project-open, .command-palette li butt
 button:is(.palette-item, .problem-item, .project-open, .command-palette li button, .block-list button):is(:hover, :active, [aria-expanded="true"]):not(:disabled), .project-list li.current .project-open, .command-palette li.active button { color: var(--ground); background: var(--ink); }
 /* NOTE: Every control shows a ring with keyboard navigation. Blazor focuses the page heading, which is not a control. */ :focus-visible { outline: calc(2 * var(--u)) solid var(--ink); outline-offset: calc(2 * var(--u)); }
 h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
-.dock-tab:focus-visible, .dock-close:focus-visible { outline-offset: -2px; } .dock-splitter:focus-visible { outline-offset: 0; }
+.dock-tab:focus-visible, .dock-close:focus-visible, .palette :focus-visible { outline-offset: -2px; } .dock-splitter:focus-visible { outline-offset: 0; }
 .schematic-pins .pin:focus-visible, .schematic-pins .part:focus-visible, .schematic-pins .knob:focus-visible { outline-offset: 1px; }
 .project-import:focus-within, .command-palette li.active button { outline: 2px solid; }
 #blazor-error-ui { display: none; position: fixed; bottom: 0; left: 0; width: 100%; padding: 0.5rem; background: var(--bg); border-top: 1px solid; }
@@ -127,14 +127,16 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .calculator-panel .input { display: flex; flex-direction: column; gap: 0.125rem; margin-bottom: 0.5rem; }
 /* NOTE: The landing title is the face drawn at whole multiples of its 17 px em, so each of its pixels stays square: 3x, and 2x on a phone. The substrate has no larger title size; aesv.io draws its large title as cells. */ .substrate .home h1 { font-size: calc(51 * var(--u)); line-height: calc(60 * var(--u)); margin-top: 0; } @media (max-width: 30rem) { .substrate .home h1 { font-size: calc(34 * var(--u)); line-height: calc(40 * var(--u)); } }
 .home-links { display: flex; flex-wrap: wrap; gap: calc(8 * var(--u)); margin-top: calc(20 * var(--u)); } .home-links a { text-decoration: none; } .home-links a::before { content: '[' / ''; margin-right: calc(4 * var(--u)); } .home-links a::after { content: ']' / ''; margin-left: calc(4 * var(--u)); } .home-links a:active { color: var(--ground); background: var(--ink); } .home-versions { margin-top: calc(60 * var(--u)); color: var(--dim); }
+/* NOTE: The link home (#464) is at the foot of a page. The editor is one screen high with no foot, so there it is at the right end of the top row. That row keeps room for it, and for a 24 px mark in the corner. */
+.by { color: var(--dim); } body:has(.editor) > .by { position: absolute; top: 0.5rem; right: calc(48 * var(--u)); margin: 0; } .editor > .run-errors, .project-bar { padding-right: calc(104 * var(--u)); }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .gallery li { display: flex; flex-direction: column; } .gallery .preview { order: -1; margin: 0 0 calc(8 * var(--u)); aspect-ratio: 4 / 3; overflow: hidden; background: var(--well); } .gallery .preview img { width: 100%; height: 100%; display: block; } .gallery .file { display: block; color: var(--dim); }
-/* NOTE: The palette is a narrow column of two at the left of the canvas. It takes no canvas height and never scrolls the page. */
+/* NOTE: The palette is a narrow column at the left of the canvas: the search box, the groups, and the parts of the open group two in a row. It takes no canvas height and never scrolls the page. */
 .schematic-editor, .schematic-editor .schematic { position: relative; }
 .schematic-editor .schematic { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .schematic-body { display: flex; gap: 1rem; align-items: stretch; }
 .schematic-body .schematic { flex: 1; min-width: 0; min-height: 18rem; height: 60vh; margin: 0; padding: 0; overflow: hidden; }
-.palette { display: grid; grid-template-columns: repeat(2, 3.5rem); grid-auto-rows: min-content; gap: 0.25rem; flex: none; overflow-y: auto; }
+.palette { display: flex; flex-direction: column; gap: 0.25rem; flex: none; overflow-y: auto; } .palette-items { display: grid; grid-template-columns: repeat(2, 3.5rem); grid-auto-rows: min-content; gap: 0.25rem; flex: none; } .palette-head, .palette-groups { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; flex: none; } .palette-find { flex: none; width: 0; min-width: 100%; } /* NOTE: The browser draws its clear mark in blue. A tap on a group clears the text. */ .palette-find::-webkit-search-cancel-button { display: none; } @media (pointer: coarse) { .palette-group { min-width: 2.75rem; } .palette-group, .palette-find { min-height: 2.75rem; } } .palette-item[hidden] { display: none; } .palette-none { margin: 0; grid-column: span 2; white-space: nowrap; }
 .palette-item { display: flex; flex-direction: column; align-items: center; padding: 0.125rem; min-width: 0; user-select: none; -webkit-user-select: none; line-height: 1.1; }
 .palette-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-symbol svg { display: block; width: 2.75rem; height: 1.5rem; }
@@ -217,10 +219,10 @@ body:has(.editor) { padding: 0; }
 /* NOTE: A finger needs 44 px. */
 @media (pointer: coarse) {
     .schematic-zoom button, .schematic-tools button, .projects-toggle, .project-name, .zoom-level, .open-netlist { min-width: 2.75rem; min-height: 2.75rem; }
-    .palette-item, .schematic-editor .problem-item { min-height: 2.75rem; } .shortcut-sheet a, .home-links a, .gallery a, label:has(.show-internal) { display: inline-flex; align-items: center; min-height: 2.75rem; } .calculator-panel select, .calculator-panel input, .calculator-panel .write { min-height: 2.75rem; box-sizing: border-box; }
+    .palette-item, .schematic-editor .problem-item { min-height: 2.75rem; } .shortcut-sheet a, .home-links a, .gallery a, .by a, label:has(.show-internal) { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; } .calculator-panel select, .calculator-panel input, .calculator-panel .write { min-height: 2.75rem; box-sizing: border-box; }
     .dock-close, .dock-tab, .dock-float-btn, .dock-float-dock, .dock-bar button { min-width: 2.75rem; min-height: 2.75rem; }
 }
-/* NOTE: On a narrow screen the schematic is the whole screen, the palette is one row, and the bottom bar opens one other panel over it. */
+/* NOTE: On a narrow screen the schematic is the whole screen, the palette is two rows, and the bottom bar opens one other panel over it. */
 @media (max-width: 48rem), (max-height: 30rem) {
     .dock-layout { height: auto; min-height: 0; }
     .dock-tabs, .dock-splitter, .dock-drop, .dock-float-bar, .dock-float-grip, .dock-float-btn { display: none !important; }
@@ -229,7 +231,7 @@ body:has(.editor) { padding: 0; }
     .dock-panel > textarea { height: 16rem; }
     .schematic-tools .export-menu.open .export-items { position: fixed; top: auto; left: 0.5rem; right: 0.5rem; bottom: 0.5rem; }
     .schematic-tools { flex-wrap: wrap; overflow-x: visible; } /* NOTE: The toolbar and the tool groups give their buttons to one wrapping row, with New first, so no row holds one button (#387). */ .schematic-tools .toolbar, .schematic-tools .tool-group { display: contents; } .schematic-tools [data-action="new"] { order: -1; } .schematic-tools .live-line, .schematic-tools .toolbar-status { order: 9; } /* NOTE: The live line takes the room left on its row, so it does not wrap to an empty row of its own (#391). */ .schematic-tools .live-line { flex: 1 1 0; min-width: 3.5em; } .schematic-tools .toolbar-status:empty { position: absolute; } /* NOTE: The marks make each word wider, so the phone row packs its controls closer and the live line keeps its place on the row (#416). */ .schematic-tools { column-gap: calc(4 * var(--u)); } .schematic-tools button { padding: 0; } /* NOTE: The cut failure text hides on a phone. "Stale" stays, and the canvas error list holds the full message (#412). */ .schematic-tools .live-failed { display: none; } /* NOTE: A panel is for reading, so the editing controls give way to the circuit (#387). */ .editor[data-sheet] .palette, .editor[data-sheet] .schematic-status, .editor[data-sheet] .start-here-button, .editor[data-sheet] .tool-group[aria-label="Tools"], .editor[data-sheet] .tool-group[aria-label="Selection"] { display: none; }
-    @media (orientation: portrait) { .schematic-body { flex-direction: column; } .palette { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 3.75rem; overflow-x: auto; overflow-y: hidden; } } /* NOTE: In landscape the palette stays a column at the left edge, so the circuit gets the height below the toolbar (#402). */
+    .palette { flex-direction: row; overflow: visible; } .palette-head, .palette-items { overflow-y: auto; } .palette-items { grid-template-columns: 3.5rem; } @media (orientation: portrait) { .schematic-body, .palette { flex-direction: column; } .palette-head { flex-direction: row; overflow: visible; } .palette-find { width: 3.75rem; min-width: 0; } .palette-groups { flex: 1; min-width: 0; flex-direction: row; overflow-x: auto; } .palette-group { flex: none; } .palette-items { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 3.75rem; overflow-x: auto; overflow-y: hidden; } } /* NOTE: In portrait the search box stays at the left of the groups, and the groups and the parts each scroll sideways (#460). In landscape the groups and the parts are two columns at the left edge, so the circuit gets the height below the toolbar (#402). */
     .block-list { width: auto; max-height: 11.5rem; }
     .block-save { left: 0.5rem; right: 0.5rem; }
     .block-save input { flex: 1; min-width: 0; }

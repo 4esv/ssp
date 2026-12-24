@@ -46,7 +46,10 @@ public static partial class SchematicEdits
         ["led"] = ("D", "LED_RED"),
         ["njf"] = ("J", "JN"),
         ["pjf"] = ("J", "JP"),
+        ["nmos"] = ("M", "M2N7000"),
+        ["pmos"] = ("M", "MBS250"),
         ["opamp5"] = ("X", "JRC4558"),
+        ["transformer"] = ("X", "transformer"),
         ["triode"] = ("X", "T12AX7"),
         ["pot"] = ("RV", "10k"),
         ["switch-1"] = ("RSW", ""),
@@ -57,6 +60,24 @@ public static partial class SchematicEdits
         ["jack-in"] = ("", ""),
         ["jack-out"] = ("", ""),
     };
+
+    // The palette group of each kind. A kind here that Kinds does not have changes nothing.
+    static readonly (string Name, string[] Kinds)[] GroupTable =
+    [
+        ("Passive", ["resistor", "capacitor", "electrolytic", "inductor", "transformer"]),
+        ("Diodes", ["diode", "zener", "schottky", "led"]),
+        ("Transistors", ["npn", "pnp", "njf", "pjf", "nmos", "pmos"]),
+        ("ICs", ["opamp5"]),
+        ("Tubes", ["triode"]),
+        ("Controls", ["pot", "switch-1", "switch-2", "switch-3"]),
+        ("Sources and jacks", ["battery", "source", "jack-in", "jack-out"]),
+    ];
+
+    /// <summary>The palette group of a kind. A kind with no group is in Other, so the palette always shows it.</summary>
+    public static string GroupOf(string kind) => GroupTable.FirstOrDefault(g => g.Kinds.Contains(kind)).Name ?? "Other";
+
+    /// <summary>The palette groups that have a kind, in palette order.</summary>
+    public static readonly IReadOnlyList<string> Groups = [.. GroupTable.Select(g => g.Name).Append("Other").Where(g => Kinds.Keys.Any(k => GroupOf(k) == g))];
 
     // The .model line that a kind needs, by model name.
     static readonly Dictionary<string, string> Models = new(StringComparer.OrdinalIgnoreCase)
@@ -69,6 +90,9 @@ public static partial class SchematicEdits
         ["DSCHOTTKY"] = ".model DSCHOTTKY D(Is=3e-7 N=1.05)",
         ["JN"] = ".model JN NJF(Beta=1.25m Vto=-2 Lambda=2m)",
         ["JP"] = ".model JP PJF(Beta=1.25m Vto=-2 Lambda=2m)",
+        // NOTE: #457: the same lines as models/mosfets.lib, which has their provenance.
+        ["M2N7000"] = ".model M2N7000 NMOS (LEVEL=1 VTO=1.96 KP=98m LAMBDA=0.0105)",
+        ["MBS250"] = ".model MBS250 PMOS (LEVEL=1 VTO=-2.06 KP=56m)",
     };
 
     // The .subckt block that a kind needs, by subcircuit name. The pins of an op-amp are inp inn out vcc vee, as in models/opamp-*.cir.
@@ -76,6 +100,14 @@ public static partial class SchematicEdits
     static readonly Dictionary<string, string> SubcircuitBlocks = new(StringComparer.OrdinalIgnoreCase)
     {
         ["JRC4558"] = OpAmpModel.Jrc4558.ToSubcircuit("JRC4558"),
+        // NOTE: #458: the same lines as models/transformer.cir. n is the turns ratio Ns/Np and lp the primary inductance.
+        ["transformer"] = """
+            .subckt transformer p1 p2 s1 s2 params: n=1 lp=10 k=0.9999
+            L1 p1 p2 {lp}
+            L2 s1 s2 {lp*n*n}
+            K1 L1 L2 {k}
+            .ends transformer
+            """,
         ["T12AX7"] = ShippedSubcircuit("triode-12ax7.cir"),
     };
 
@@ -92,8 +124,8 @@ public static partial class SchematicEdits
 
     /// <summary>
     /// Adds a part with a new reference and a new node for each pin. A battery has its minus pin on node 0 and a
-    /// transistor has its substrate on node 0. A pot adds a <c>ssp:knob</c> line, a switch a <c>ssp:switch</c> line, a diode,
-    /// LED or transistor adds its <c>.model</c> line if missing, and an op-amp or a triode its <c>.subckt</c> block if missing. The layout
+    /// transistor has its substrate on node 0. A MOSFET has its bulk on its source. A pot adds a <c>ssp:knob</c> line, a switch a <c>ssp:switch</c> line, a diode,
+    /// LED or transistor adds its <c>.model</c> line if missing, and an op-amp, a transformer or a triode its <c>.subckt</c> block if missing. The layout
     /// places the part one column to the right of the other parts. With no value the part gets the default value of its kind.
     /// </summary>
     public static SchematicChange Place(string netlist, LayoutDoc layout, string kind, string? value = null)
@@ -115,7 +147,7 @@ public static partial class SchematicEdits
         }
 
         var added = new List<string>();
-        var model = Models.ContainsKey(value) && kind is "npn" or "pnp" or "diode" or "led" or "zener" or "schottky" or "njf" or "pjf" ? value : null;
+        var model = Models.ContainsKey(value) && kind is "npn" or "pnp" or "diode" or "led" or "zener" or "schottky" or "njf" or "pjf" or "nmos" or "pmos" ? value : null;
         switch (kind)
         {
             case "npn" or "pnp":
@@ -125,9 +157,18 @@ public static partial class SchematicEdits
                 // NOTE: drain, gate, source: the SPICE order.
                 added.Add($"{reference} {Node()} {Node()} {Node()} {value}");
                 break;
+            case "nmos" or "pmos":
+                // NOTE: drain, gate, source, bulk: the SPICE order. The bulk is on the source, as in a discrete part.
+                var (drain, gate, source) = (Node(), Node(), Node());
+                added.Add($"{reference} {drain} {gate} {source} {source} {value}");
+                break;
             case "opamp5":
                 // NOTE: + input, - input, output, V+, V-: the pin order of the subcircuit.
                 added.Add($"{reference} {Node()} {Node()} {Node()} {Node()} {Node()} {value}");
+                break;
+            case "transformer":
+                // NOTE: the primary p1 p2, then the secondary s1 s2. The line has the turns ratio, so a text edit can change it.
+                added.Add($"{reference} {Node()} {Node()} {Node()} {Node()} {value} n=1");
                 break;
             case "triode":
                 // NOTE: plate, grid, cathode: the pin order of the subcircuit.
@@ -166,7 +207,7 @@ public static partial class SchematicEdits
         if (lines.Count == 0) lines.Add("* schematic");
         var end = lines.FindIndex(1, l => l.Trim().Equals(".end", StringComparison.OrdinalIgnoreCase));
         if (model is not null && !lines.Any(l => ModelLine(model).IsMatch(l))) added.Insert(0, Models[model]);
-        if (kind is "opamp5" or "triode" && SubcircuitBlocks.TryGetValue(value, out var block) && !lines.Any(l => SubcircuitName().Match(l) is { Success: true } m && Names.Equals(m.Groups[1].Value, value)))
+        if (kind is "opamp5" or "transformer" or "triode" && SubcircuitBlocks.TryGetValue(value, out var block) && !lines.Any(l => SubcircuitName().Match(l) is { Success: true } m && Names.Equals(m.Groups[1].Value, value)))
             added.InsertRange(0, Lines(block).Where(l => l.Length > 0));
         lines.InsertRange(end < 0 ? lines.Count : end, added);
 
@@ -411,14 +452,16 @@ public static partial class SchematicEdits
         return true;
     }
 
-    // The near pin joins the spot, the far pin is the next spot. A transistor is wired at its base and goes on at its collector.
+    // The near pin joins the spot, the far pin is the next spot. A transistor is wired at its base or gate and goes on at its collector or drain.
     static (int Near, int Far) Ends(string kind) => kind switch
     {
         // NOTE: A triode is wired at its grid and goes on at its plate, like a transistor.
-        "npn" or "pnp" or "triode" => (1, 0),
+        "npn" or "pnp" or "nmos" or "pmos" or "triode" => (1, 0),
         "pot" => (0, 2),
         // NOTE: An op-amp goes on from its + input and the output is the next spot.
         "opamp5" => (0, 2),
+        // NOTE: A transformer goes on from its primary p1 and the top of the secondary, s1, is the next spot.
+        "transformer" => (0, 2),
         _ => (0, 1),
     };
 
@@ -1472,9 +1515,14 @@ public static partial class SchematicEdits
         var words = Words().Split(lines[at]);
         var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
         // NOTE: Words has the separators at odd indices.
+        if (pin == 2 && BulkOnSource(words, first)) words[first + 8] = node;
         words[first + 2 * (pin + 1)] = node;
         lines[at] = string.Concat(words);
     }
+
+    // NOTE: #457: a MOSFET line is M1 drain gate source bulk model. The bulk pin has no lead to wire, so it goes where the source goes.
+    static bool BulkOnSource(string[] words, int first) =>
+        words[first].StartsWith("M", StringComparison.OrdinalIgnoreCase) && first + 8 < words.Length && Names.Equals(words[first + 6], words[first + 8]);
 
     /// <summary>
     /// Copies a part with the next free reference of its prefix and a new node for each pin. A pot or a switch copies
@@ -1510,11 +1558,13 @@ public static partial class SchematicEdits
             var words = Words().Split(lines[at]);
             var first = words[0].Length == 0 && words.Length > 2 ? 2 : 0;
             words[first] = copy + member[reference.Length..];
+            var bulk = BulkOnSource(words, first);
             // NOTE: Each pin of a single part gets its own new node, also two pins on one node.
             for (var k = 1; k <= component.Nodes.Count; k++)
             {
                 words[first + 2 * k] = members.Count == 1 ? Node(words[first + 2 * k] + "\n" + k) : Node(words[first + 2 * k]);
             }
+            if (bulk) words[first + 8] = words[first + 6];
             added.AddRange([string.Concat(words), .. lines.GetRange(at + 1, count - 1)]);
             last = Math.Max(last, at + count);
         }

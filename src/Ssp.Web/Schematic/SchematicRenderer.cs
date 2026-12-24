@@ -36,6 +36,12 @@ public sealed record DrawnText(string Text, SchematicBox Box, SchematicBox? Owne
 /// <summary>A node voltage drawn on the schematic: its node, its text, where the text starts and its box.</summary>
 public sealed record VoltageLabel(string Node, string Text, double X, double Y, SchematicBox Box);
 
+/// <summary>
+/// The marker of the input or the output jack. <paramref name="Tip"/> is where the symbol is drawn, on the pin or on a lead
+/// up or down from it, to the left or to the <paramref name="Right"/>. <paramref name="Body"/> is the box of the jack and its text.
+/// </summary>
+public sealed record JackMarker(string Label, Point Pin, Point Tip, bool Right, SchematicBox Body);
+
 /// <summary>A pin of a drawn part: its net and where it is drawn.</summary>
 public sealed record DrawnPin(string Reference, string Net, Point At);
 
@@ -294,6 +300,61 @@ public static class SchematicRenderer
     }
 
     const double VoltageFont = 10;
+
+    // The ink of a jack symbol from its tip, with 2 units of space around it: the jack and its text, past the end of its lead.
+    const double JackLead = 22, JackEnd = 48, JackTop = -24, JackBottom = 28;
+
+    /// <summary>
+    /// The markers of the input and the output net. A marker is at the first pin of its net, to the left, if it is clear there of
+    /// every part, label, symbol, pin and wire. If not, it goes to the right, to another pin of the net, or up or down on a lead
+    /// from the pin, by the shortest lead that is clear (#466). With no clear place it only keeps off the labels.
+    /// </summary>
+    public static IReadOnlyList<JackMarker> Jacks(SchematicDrawing drawing, IEnumerable<(string Net, Point At)> pins, string? input, string? output)
+    {
+        var all = pins.ToList();
+        var text = drawing.Text.Select(t => t.Box).ToList();
+        var taken = drawing.Parts.Select(p => p.Box).Concat(drawing.Marks).ToList();
+        var wires = drawing.Wires.SelectMany(w => w.Points.Zip(w.Points.Skip(1)).Select(s => (w.Net, A: s.First, B: s.Second))).ToList();
+        var leads = Enumerable.Range(0, 13).SelectMany(i => new[] { i * Symbols.Grid, -i * Symbols.Grid }).Distinct().ToList();
+        var found = new List<JackMarker>();
+        foreach (var (net, label) in new[] { (input, "IN"), (output, "OUT") })
+        {
+            // A lead of the net: from the pin to the tip, and from the tip to the jack.
+            static (Point A, Point B)[] Lead(JackMarker j) => [(j.Pin, j.Tip), (j.Tip, new Point(j.Tip.X + (j.Right ? JackLead : -JackLead), j.Tip.Y))];
+            static bool Hits(JackMarker j, SchematicBox box) => j.Body.Overlaps(box) || Lead(j).Any(l => Crosses(l.A, l.B, box));
+            bool Readable(JackMarker j) => !text.Any(b => Hits(j, b));
+            bool Clear(JackMarker j) => Readable(j) && !taken.Any(b => Hits(j, b))
+                && !wires.Any(w => Crosses(w.A, w.B, j.Body) || (w.Net != net && Lead(j).Any(l => Meet(l.A, l.B, w.A, w.B))))
+                && !all.Any(p => Meet(p.At, p.At, new Point(j.Body.X0, j.Body.Y0), new Point(j.Body.X1, j.Body.Y1)) || (p.Net != net && Lead(j).Any(l => Meet(l.A, l.B, p.At, p.At))));
+
+            var places = leads.SelectMany(lead => all.Where(p => p.Net == net).SelectMany(p => new[] { false, true }.Select(right =>
+            {
+                var tip = new Point(p.At.X, p.At.Y + lead);
+                var (x0, x1) = right ? (tip.X + JackLead, tip.X + JackEnd) : (tip.X - JackEnd, tip.X - JackLead);
+                return new JackMarker(label, p.At, tip, right, new SchematicBox(x0, tip.Y + JackTop, x1, tip.Y + JackBottom));
+            }))).ToList();
+            if ((places.FirstOrDefault(Clear) ?? places.FirstOrDefault(Readable) ?? places.FirstOrDefault()) is not { } jack) continue;
+            taken.Add(jack.Body);
+            found.Add(jack);
+        }
+        return found;
+    }
+
+    /// <summary>The SVG of a jack marker, from its tip. A marker to the right is mirrored, but its text is not.</summary>
+    public static string JackSvg(JackMarker jack)
+    {
+        var symbol = Inner(jack.Label == "IN" ? "jack-in" : "jack-out");
+        if (jack.Right)
+        {
+            symbol = symbol.Replace("<path ", "<path transform=\"scale(-1 1)\" ", StringComparison.Ordinal).Replace("x=\"-36\"", "x=\"36\"", StringComparison.Ordinal);
+        }
+        return jack.Tip == jack.Pin ? symbol : $"<path d=\"M0 0V{N(jack.Pin.Y - jack.Tip.Y)}\"/>{symbol}";
+    }
+
+    // True if the boxes of two orthogonal segments share a point, edges included. A point is a segment of length 0.
+    static bool Meet(Point a, Point b, Point c, Point d) =>
+        Math.Max(Math.Min(a.X, b.X), Math.Min(c.X, d.X)) <= Math.Min(Math.Max(a.X, b.X), Math.Max(c.X, d.X))
+        && Math.Max(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y)) <= Math.Min(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
 
     // True if the orthogonal segment goes through the inside of the box. A segment along an edge does not.
     static bool Crosses(Point a, Point b, SchematicBox box)
@@ -565,9 +626,11 @@ public static class SchematicRenderer
             ? symbol.Pins.Select(p => ((double)p.X, (double)p.Y)).ToList()
             : Enumerable.Range(0, count).Select(i => (i % 2 == 0 ? 0.0 : 60.0, 2.0 * Symbols.Grid * (i / 2))).ToList();
 
-    // The kind of a component. The part row kind comes first. Without the circuit, a BJT is npn and a JFET is njf.
+    // The kind of a component. The part row kind comes first. Without the circuit, a BJT is npn, a JFET is njf and a MOSFET is nmos.
     static string? Kind(IComponent c, PartRow? row, Circuit? circuit)
     {
+        // NOTE: #457: the MOSFET symbol hides the bulk pin. A bulk that is not on the source draws the box, so the drawing hides no net.
+        if (c is Mosfet1 or Mosfet2 or Mosfet3 && !Names.Equals(c.Nodes[2], c.Nodes[3])) return null;
         if (row is not null && Fits(Symbols.Find(row.Kind), c.Nodes.Count) is not null) return row.Kind;
         return c switch
         {
@@ -580,6 +643,9 @@ public static class SchematicRenderer
                 circuit is not null && q.Model is not null && circuit.TryGetEntity(q.Model, out var m) && m is BipolarJunctionTransistorModel bm && bm.Parameters.BipolarType < 0 ? "pnp" : "npn",
             JFET j =>
                 circuit is not null && j.Model is not null && circuit.TryGetEntity(j.Model, out var m) && m is JFETModel jm && jm.Parameters.JFETType < 0 ? "pjf" : "njf",
+            Mosfet1 or Mosfet2 or Mosfet3 =>
+                circuit is not null && c.Model is not null && circuit.TryGetEntity(c.Model, out var m) && m
+                    is Mosfet1Model { Parameters.MosfetType: < 0 } or Mosfet2Model { Parameters.MosfetType: < 0 } or Mosfet3Model { Parameters.MosfetType: < 0 } ? "pmos" : "nmos",
             VoltageSource v => v.Parameters.Waveform is not null || v.Parameters.AcMagnitude != 0 ? "source" : "battery",
             CurrentSource => "isource",
             _ => null,

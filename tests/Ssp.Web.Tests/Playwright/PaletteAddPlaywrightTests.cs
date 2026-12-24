@@ -30,7 +30,7 @@ public class PaletteAddPlaywrightTests(ITestOutputHelper output)
         foreach (var kind in new[] { "source", "diode", "battery", "npn" })
         {
             var before = await Netlist();
-            await page.Locator($".palette-item[data-kind={kind}]").ClickAsync();
+            await (await PartsPalette.Entry(page, kind)).ClickAsync();
             await page.WaitForFunctionAsync("b => document.querySelector('textarea[aria-label=Netlist]').value !== b", before, new() { Timeout = 10_000, PollingInterval = 50 });
         }
 
