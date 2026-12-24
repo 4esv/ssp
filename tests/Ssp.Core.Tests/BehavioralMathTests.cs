@@ -49,6 +49,9 @@ public class BehavioralMathTests
         ("limit(V(a),0,1)", 0.7, 0.4), ("limit(V(a),0,V(b))", 0.7, 0.4), ("uplim(V(a),1,0.1)", 1.5, 0.4), ("dnlim(V(a),0,0.1)", -0.5, 0.4),
         ("u(V(a))*V(b)+uramp(V(a))", 0.7, 0.4), ("floor(V(a))*V(b)+ceil(V(a))+round(V(a))", 1.7, 0.4),
         ("table(V(a),0,0,1,2,2,3)", 1.5, 0.4),
+        ("asinh(V(a))*V(b)", -0.7, 0.4), ("acosh(V(a))*V(b)", 1.7, 0.4), ("acosh(V(a))+V(b)", 0.7, 0.4),
+        ("cbrt(V(a)*V(b))", 0.7, 0.4), ("cbrt(V(a))", -0.7, 0.4),
+        ("buf(V(a))*V(b)+inv(V(b))*V(a)", 0.7, 0.4), ("int(V(a))*V(b)", -1.7, 0.4), ("asinh(cbrt(V(a))/V(b))", 0.7, 0.4),
     ];
 
     [Fact]
@@ -79,6 +82,21 @@ public class BehavioralMathTests
 
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
     }
+
+    // The values are from the definitions in the LTspice manual. acosh is the real part, thus 0 below 1. A number of exactly 0.5 is false.
+    [Theory]
+    [InlineData("asinh(V(a))", -0.7, -0.652666566082356)]
+    [InlineData("acosh(V(a))", 1.7, 1.12323098258874)]
+    [InlineData("acosh(V(a))", 0.5, 0)]
+    [InlineData("cbrt(V(a))", -8, -2)]
+    [InlineData("CBRT(V(a))", 0, 0)]
+    [InlineData("buf(V(a))+10*inv(V(a))", 0.6, 1)]
+    [InlineData("buf(V(a))+10*inv(V(a))", 0.5, 10)]
+    [InlineData("int(V(a))", 1.7, 1)]
+    [InlineData("int(V(a))", -1.7, -1)]
+    [InlineData("V(a)*cbrt(8)+asinh(0)", 1, 2)]
+    public void AFunctionFromOtherSpiceToolsHasItsValue(string expression, double a, double expected) =>
+        Assert.Equal(expected, Out(Source($"B1 out 0 V={{{expression}}}", a, 0.4, "a")), 1e-6);
 
     // A tube stage written with V()/V(), pwr and sgn, the usual form of a triode equation. The numbers are round and not from a datasheet.
     // V(p) is in the numerator, and the load resistor closes the loop around the derivative.
