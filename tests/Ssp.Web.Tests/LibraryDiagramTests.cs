@@ -282,8 +282,8 @@ public class LibraryDiagramTests
         }
     }
 
-    // #466: the jack markers are drawn by the editor, over the drawing. The boxes here are the ink of the marker: its text, the
-    // jack, and the lead from the pin.
+    // #466: the jack markers are drawn by the editor, over the drawing. The boxes here are the text and the jack
+    // of the marker. The lead from the pin is a line, so it may touch the edge of a text box, as a wire may.
     [Theory]
     [MemberData(nameof(Circuits))]
     public void NoJackMarkerSitsOnAText(string file, bool partsTable)
@@ -307,12 +307,16 @@ public class LibraryDiagramTests
             var half = label.TextContent.Length * 3;
             SchematicBox Ink(double near, double far, double top, double bottom) =>
                 new(at[0] + Math.Min(side * near, side * far), at[1] + top, at[0] + Math.Max(side * near, side * far), at[1] + bottom);
-            foreach (var ink in new[] { Ink(36 - half, 36 + half, -22, -12), Ink(22, 46, -5, 26), Ink(0, 22, -1, 1) })
-            {
-                wrong.AddRange(text.Where(t => t.Box.Overlaps(ink)).Select(t => $"{label.TextContent} at {at[0]},{at[1]} sits on '{t.Text}'"));
-            }
+            var ink = new[] { Ink(36 - half, 36 + half, -22, -12), Ink(22, 46, -5, 26) };
+            // NOTE: A marker away from its pin has a path "M0 0V<y>" from its tip to the pin.
+            var path = jack.QuerySelector("path")!.GetAttribute("d")!;
+            var rise = path.StartsWith("M0 0V", StringComparison.Ordinal) ? Number(path["M0 0V".Length..]) : 0;
+            var tip = new Point(at[0], at[1]);
+            var lead = new[] { new Point(at[0] + side * 22, at[1]), new Point(at[0], at[1] + rise) };
+            wrong.AddRange(text.Where(t => ink.Any(i => i.Overlaps(t.Box)) || lead.Any(end => end != tip && Crosses(tip, end, t.Box)))
+                .Select(t => $"{label.TextContent} at {at[0]},{at[1]} sits on '{t.Text}'"));
         }
-        Assert.True(wrong.Count == 0, $"{Name(file, partsTable)}: {string.Join("; ", wrong.Distinct())}.");
+        Assert.True(wrong.Count == 0, $"{Name(file, partsTable)}: {string.Join("; ", wrong)}.");
     }
 
     [Theory]
