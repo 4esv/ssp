@@ -53,6 +53,8 @@ public static partial class NetlistLoader
                 var model = new SpiceSharpReader().Read(parsed.FinalModel);
                 circuit = model.Circuit;
                 BindModels(parsed.FinalModel.Statements, circuit, subcircuitPins);
+                // NOTE: #482: the engine derives some operators and functions wrongly.
+                BehavioralMath.Correct(circuit);
                 subcircuits.AddRange(Subcircuits(parsed.FinalModel.Statements.OfType<ParsedComponent>()));
                 foreach (var error in model.ValidationResult.Errors)
                 {
