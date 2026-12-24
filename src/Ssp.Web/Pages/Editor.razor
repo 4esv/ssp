@@ -192,7 +192,11 @@
     </DockPanel>
 </DockLayout>
 
-@* NOTE: On a narrow screen the schematic is the whole screen. This bar opens one other panel over it. *@
+@* NOTE: On a narrow screen the schematic is the whole screen. This bar opens one other panel over it. The hint lies over the foot of the open panel, so it moves nothing. *@
+@if (sheet is not null && showHideHint)
+{
+    <p class="sheet-hint" role="note">Tap the tab again to hide this panel.</p>
+}
 <nav class="panel-bar" aria-label="Panels">
     @foreach (var (id, title) in SheetPanels)
     {
@@ -255,7 +259,21 @@
     // The panel that the narrow bar has open, or null.
     string? sheet;
 
-    void Sheet(string id) => sheet = sheet == id ? null : id;
+    async Task Sheet(string id)
+    {
+        if (sheet != id)
+        {
+            sheet = id;
+            return;
+        }
+
+        sheet = null;
+        if (showHideHint)
+        {
+            showHideHint = false;
+            await MarkSeen(HideSeenKey);
+        }
+    }
 
     // NOTE: The error message on the canvas has a button that opens the Netlist panel. This reuses the dock's tab opener.
     // On a phone the bottom sheet shows the panel, so the button opens that sheet too.
@@ -302,7 +320,7 @@
         else if (next == CommandPalette.PaletteMode.Sheet && showStart)
         {
             showStart = false;
-            await MarkHelpSeen();
+            await MarkSeen(HelpSeenKey);
         }
     }
 
@@ -398,7 +416,8 @@
     // project. It is saved at its first edit, so it does not overwrite the open project.
     protected override async Task OnInitializedAsync()
     {
-        await ShowHelpOnce();
+        showStart = await FirstTime(HelpSeenKey);
+        showHideHint = await FirstTime(HideSeenKey);
         await sample.Restore();
         try
         {
@@ -416,34 +435,38 @@
         }
     }
 
-    // NOTE: The first visit shows a Start here button, not the panel. Blocked storage cannot say that the panel was seen, so the button stays hidden.
-    async Task ShowHelpOnce()
+    // NOTE: The first visit shows a Start here button, not the panel. A phone shows how to hide a panel until the user has done it.
+    // Blocked storage cannot say that the user has seen them, so both stay hidden.
+    async Task<bool> FirstTime(string key)
     {
         try
         {
-            showStart = await new LocalStorage(Js).Get(HelpSeenKey) is null;
+            return await new LocalStorage(Js).Get(key) is null;
         }
         catch (Exception)
         {
-            // NOTE: Storage can be off or blocked. The editor works without the button.
+            // NOTE: Storage can be off or blocked. The editor works without the button and the hint.
+            return false;
         }
     }
 
-    async Task MarkHelpSeen()
+    async Task MarkSeen(string key)
     {
         try
         {
-            await new LocalStorage(Js).Set(HelpSeenKey, "1");
+            await new LocalStorage(Js).Set(key, "1");
         }
         catch (Exception)
         {
-            // NOTE: Storage can be off or blocked. The button then shows again at the next visit.
+            // NOTE: Storage can be off or blocked. The button or the hint then shows again at the next visit.
         }
     }
 
     bool showStart;
+    bool showHideHint;
 
     const string HelpSeenKey = "ssp.help.seen";
+    const string HideSeenKey = "ssp.hide.seen";
 
     static string? starter;
 

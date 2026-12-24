@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace Ssp.Web.Tests.Playwright;
@@ -12,6 +13,55 @@ public class DockPlaywrightTests
 
     [PlaywrightFact]
     public Task FloatDragAndDockAsTab() => FloatDragAndDockCore().WaitAsync(Limit);
+
+    [PlaywrightFact]
+    public Task EachTabLooksDraggableAndItsDockMenuMovesThePanel() => DockMenuCore().WaitAsync(Limit);
+
+    static async Task DockMenuCore()
+    {
+        var withDeps = Environment.GetEnvironmentVariable("SSP_PLAYWRIGHT_WITH_DEPS") == "1";
+        var install = withDeps ? new[] { "install", "--with-deps", "chromium" } : new[] { "install", "chromium" };
+        Assert.Equal(0, Program.Main(install));
+
+        using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync();
+        var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } });
+        await page.AddInitScriptAsync(HelpSeen.Script);
+        page.SetDefaultTimeout(30_000);
+
+        await ClipPlayerTests.Session.OpenEditor(page);
+        var tab = page.Locator(".dock-tab[data-panel=knobs]");
+        await tab.WaitForAsync(new() { Timeout = 60_000 });
+        await Assertions.Expect(tab).ToHaveCSSAsync("cursor", "grab");
+        var grip = (await tab.Locator(".dock-grip").BoundingBoxAsync())!;
+        Assert.True(grip.Width >= 6 && grip.Height >= 10, $"The grip is {grip.Width}x{grip.Height} px.");
+
+        // NOTE: By keyboard: the menu opens with the focus on Left, Escape gives the focus back, and Enter on Left docks the panel.
+        var open = page.Locator(".dock-menu-btn[data-panel=knobs]");
+        var menu = page.Locator(".dock-menu");
+        var left = menu.Locator("button", new() { HasTextString = "Left" });
+        await open.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(left).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(menu).ToHaveCountAsync(0);
+        await Assertions.Expect(open).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(left).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Enter");
+        var layout = page.Locator(".dock-layout");
+        await Assertions.Expect(layout).ToHaveAttributeAsync("data-tree", new Regex(@"^row\(0\.33 tabs\(knobs\*\), "));
+        await Assertions.Expect(tab).ToBeFocusedAsync();
+        await Assertions.Expect(menu).ToHaveCountAsync(0);
+
+        // NOTE: By mouse: a press outside the menu closes it, and With puts the panel in the group of the schematic.
+        await open.ClickAsync();
+        await tab.ClickAsync();
+        await Assertions.Expect(menu).ToHaveCountAsync(0);
+        await open.ClickAsync();
+        await menu.Locator("button", new() { HasTextString = "With Schematic" }).ClickAsync();
+        await Assertions.Expect(layout).ToHaveAttributeAsync("data-tree", new Regex(@"tabs\(schematic, knobs\*\)"));
+    }
 
     static async Task FloatDragAndDockCore()
     {
@@ -30,7 +80,8 @@ public class DockPlaywrightTests
         var tabs = page.Locator(".dock-tab");
         var before = await tabs.CountAsync();
 
-        await page.Locator(".dock-float-btn[aria-label='Float Netlist']").ClickAsync();
+        await page.Locator(".dock-menu-btn[data-panel=text]").ClickAsync();
+        await page.Locator(".dock-menu button", new() { HasTextString = "Float" }).ClickAsync();
         var bar = page.Locator(".dock-float-bar[data-panel=text]");
         await bar.WaitForAsync();
         Assert.Equal(before - 1, await tabs.CountAsync());
