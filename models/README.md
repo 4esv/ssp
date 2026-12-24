@@ -149,6 +149,7 @@ Without the directive, the loader matches the part by kind and model name.
 
 The editor palette offers kinds, not part ids: resistor, capacitor, electrolytic, inductor, diode, zener,
 schottky, led, npn, pnp, njf, pjf, pot, switch-1, switch-2, switch-3, battery, source, jack-in, jack-out.
+`SchematicEdits.GroupOf` gives the palette group of a kind. A kind with no group shows in Other.
 
 A semiconductor kind places a default model. These ids match a palette kind's default model:
 

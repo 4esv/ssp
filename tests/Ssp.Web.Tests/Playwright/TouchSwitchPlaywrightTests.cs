@@ -26,7 +26,7 @@ public partial class TouchPlaywrightTests
         }
 
         await Tap(page.Locator("button[data-action=new]"), "New");
-        await Tap(page.Locator(".palette-item[data-kind=switch-2]"), "palette SPDT");
+        await Tap(await PartsPalette.Entry(page, "switch-2"), "palette SPDT");
         await page.Locator("g.switch[data-ref=RSW1]").WaitForAsync(new() { State = WaitForSelectorState.Attached });
 
         var placed = await Netlist(page);

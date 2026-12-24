@@ -172,7 +172,7 @@ public partial class OpampTapBuildPlaywrightTests(ITestOutputHelper output)
 
         // 1. The palette has Op-amp. A tap places X1 with its five pins.
         await Tap(page.Locator("button[data-action=new]"), "New");
-        var tile = page.Locator(".palette-item[data-kind=opamp5]");
+        var tile = await PartsPalette.Entry(page, "opamp5");
         await Assertions.Expect(tile).ToContainTextAsync("Op-amp");
         await tile.ScrollIntoViewIfNeededAsync();
         if (shots is not null) await page.ScreenshotAsync(new() { Path = Path.Combine(shots, "palette-opamp-375x812.png") });
@@ -222,7 +222,7 @@ public partial class OpampTapBuildPlaywrightTests(ITestOutputHelper output)
         {
             await TapPin(reference, index, name);
             var before = await Netlist();
-            await Tap(page.Locator($".palette-item[data-kind={kind}]"), $"palette {kind}");
+            await Tap(await PartsPalette.Entry(page, kind), $"palette {kind}");
             await Changed(before, kind);
         }
         await Jack("jack-in", "X1", 0, "+ input");

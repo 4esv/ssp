@@ -124,7 +124,7 @@ public class DrawAFuzzAndPlayItTests(ITestOutputHelper output)
 
         // 1. The source, the jack in, the input capacitor, the NPN, the collector resistor and the battery.
         await Tap(page.Locator("button[data-action=new]"), "New");
-        await Tap(page.Locator(".palette-item[data-kind=source]"), "palette Source");
+        await Tap(await PartsPalette.Entry(page, "source"), "palette Source");
         await page.Locator("svg.schematic-pins circle.pin[data-ref=V1]").First.WaitForAsync();
         var sourcePins = (await Pins()).Where(p => p.Reference == "V1").OrderBy(p => p.X).ToArray();
         await TapPin(sourcePins[^1], "source right pin");

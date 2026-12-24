@@ -16,8 +16,11 @@ are at the top.
 
 ### Add a part
 
-1. Tap a part in the palette ("Add a part"). The part appears at the centre of the canvas.
-2. Tap a pin of a part on the canvas. Small "+" marks show the free directions around the pin. Tap a "+".
+1. Tap a group in the palette, such as Passive or ICs. The palette shows the parts of the group. Or type a
+   name or a key from the table below in the Find box, such as `op-amp` or `z`. Tap a group to go back.
+2. Tap a part in the palette. The part appears at the centre of the canvas. Enter in the Find box adds the
+   first part.
+3. Tap a pin of a part on the canvas. Small "+" marks show the free directions around the pin. Tap a "+".
    A menu lists the parts, Wire, Ground and Connect to a pin. The part you pick joins that pin.
 
 With a pin active, press an arrow key to choose a direction, then a letter:
@@ -32,8 +35,9 @@ With a pin active, press an arrow key to choose a direction, then a letter:
 | `z` | Zener | `w` | Wire | `g` | Ground |
 | `k` | Schottky | | | | |
 
-The palette also has switches and Blocks. A block is a ready-made stage (a gain stage, a clipper, a tone
-control) or one of your saved blocks. Pick a block, then tap an empty spot, a wire or a junction to insert it.
+The palette opens at the group you used last. It also has switches and Blocks. A block is a ready-made stage
+(a gain stage, a clipper, a tone control) or one of your saved blocks. Pick a block, then tap an empty spot, a
+wire or a junction to insert it.
 
 ### Wire two pins
 

@@ -39,6 +39,15 @@ public class SchematicPaletteGroupsTests : BunitContext
         Assert.Equal(SchematicEdits.Kinds.Keys.Order(StringComparer.Ordinal), all.Order(StringComparer.Ordinal));
     }
 
+    // NOTE: A kind has its group before the editor can place it, and a kind with no group still shows.
+    [Theory]
+    [InlineData("nmos", "Transistors")]
+    [InlineData("pmos", "Transistors")]
+    [InlineData("transformer", "Passive")]
+    [InlineData("triode", "Tubes")]
+    [InlineData("no-such-kind", "Other")]
+    public void A_kind_has_a_group(string kind, string group) => Assert.Equal(group, SchematicEdits.GroupOf(kind));
+
     [Fact]
     public void The_search_finds_a_part_by_name_or_key_and_Enter_adds_the_first()
     {

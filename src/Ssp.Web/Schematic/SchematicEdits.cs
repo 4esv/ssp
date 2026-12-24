@@ -57,6 +57,24 @@ public static partial class SchematicEdits
         ["jack-out"] = ("", ""),
     };
 
+    // The palette group of each kind. A kind here that Kinds does not have changes nothing.
+    static readonly (string Name, string[] Kinds)[] GroupTable =
+    [
+        ("Passive", ["resistor", "capacitor", "electrolytic", "inductor", "transformer"]),
+        ("Diodes", ["diode", "zener", "schottky", "led"]),
+        ("Transistors", ["npn", "pnp", "njf", "pjf", "nmos", "pmos"]),
+        ("ICs", ["opamp5"]),
+        ("Tubes", ["triode"]),
+        ("Controls", ["pot", "switch-1", "switch-2", "switch-3"]),
+        ("Sources and jacks", ["battery", "source", "jack-in", "jack-out"]),
+    ];
+
+    /// <summary>The palette group of a kind. A kind with no group is in Other, so the palette always shows it.</summary>
+    public static string GroupOf(string kind) => GroupTable.FirstOrDefault(g => g.Kinds.Contains(kind)).Name ?? "Other";
+
+    /// <summary>The palette groups that have a kind, in palette order.</summary>
+    public static readonly IReadOnlyList<string> Groups = [.. GroupTable.Select(g => g.Name).Append("Other").Where(g => Kinds.Keys.Any(k => GroupOf(k) == g))];
+
     // The .model line that a kind needs, by model name.
     static readonly Dictionary<string, string> Models = new(StringComparer.OrdinalIgnoreCase)
     {
