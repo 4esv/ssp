@@ -25,7 +25,7 @@ body {
 .dock-drop,
 .dock-menu,
 .sheet-hint,
-.dock-closed {
+.dock-bar {
     display: none !important;
 }
 

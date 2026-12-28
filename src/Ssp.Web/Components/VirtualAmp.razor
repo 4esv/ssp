@@ -23,7 +23,7 @@
             <select data-stage="@section.Name" aria-label="@section.Label" value="@picks[section.Name]" @onchange="e => Pick(section.Name, e)">
                 @foreach (var block in Blocks[section.Name])
                 {
-                    <option value="@block">@block</option>
+                    <option value="@block">@Title(block)</option>
                 }
             </select>
         </label>
@@ -37,7 +37,10 @@
     <button type="button" class="amp-try" disabled="@(error is not null)" @onclick="Try">Try</button>
     <span class="amp-sample">Sample: @Choice.Name</span>
     <p class="amp-error" role="alert">@(error is null ? null : "The chain cannot be built. " + error)</p>
-    <textarea class="amp-netlist mono" aria-label="Chain netlist" readonly rows="6">@netlist</textarea>
+    <details>
+        <summary>The chain as a netlist</summary>
+        <textarea class="amp-netlist mono" aria-label="Chain netlist" readonly rows="6">@netlist</textarea>
+    </details>
 
     <ClipPlayer @ref="player" Netlist="@netlist" Cache="Cache" ShowPicker="false" />
 </section>
@@ -157,6 +160,8 @@
             await player.Try(netlist);
         }
     }
+
+    static string Title(string block) => Ssp.Web.Library.CircuitLibrary.Blocks.FirstOrDefault(b => b.FileName == block)?.Title ?? block;
 
     static string Read(string block)
     {
