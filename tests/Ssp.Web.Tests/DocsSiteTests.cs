@@ -87,7 +87,7 @@ public sealed partial class DocsSiteTests : IDisposable
             {
                 var href = m.Groups[1].Value;
                 if (href.StartsWith("http", StringComparison.Ordinal) || href.StartsWith('#')) continue;
-                var file = href.Split('#')[0];
+                var file = href.Split('#', '?')[0];
                 // NOTE: The one .md link is the page's own Markdown copy.
                 Assert.True(!file.EndsWith(".md", StringComparison.Ordinal) || file == Path.ChangeExtension(page.Output, ".md"), $"{page.Output}: {href}");
                 if (file.EndsWith('/') || file is "" or "../editor" or "../gallery") continue; // The app at ../ is not in the output.
