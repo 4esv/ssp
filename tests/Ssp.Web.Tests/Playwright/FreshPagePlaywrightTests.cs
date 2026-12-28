@@ -78,7 +78,7 @@ public class FreshPagePlaywrightTests
                     else
                     {
                         response.ContentType = "text/html; charset=utf-8";
-                        var body = Encoding.UTF8.GetBytes(Index.Replace("<title>SSP: design and simulate guitar pedal circuits</title>", $"<title>release {Release}</title>"));
+                        var body = Encoding.UTF8.GetBytes(Index.Replace("<title>SSP: free and open source guitar pedal builder</title>", $"<title>release {Release}</title>"));
                         await response.OutputStream.WriteAsync(body);
                     }
                 }
