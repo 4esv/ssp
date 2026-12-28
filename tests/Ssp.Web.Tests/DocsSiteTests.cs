@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Ssp.DocsGen;
 
@@ -31,6 +32,15 @@ public sealed partial class DocsSiteTests : IDisposable
     // The site is for users. Decision records, internal notes and contributor files stay in the repository.
     static readonly string[] PublicSources =
         ["docs/index.md", "docs/web.md", "docs/cli.md", "docs/file-format.md", "models/README.md"];
+
+    [Fact]
+    public void Each_page_names_the_sheet_by_its_content()
+    {
+        var pages = DocsGenerator.Generate(RepoRoot(), _out);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(_out, "docs.css"))))[..10];
+
+        Assert.All(pages, p => Assert.Contains($"docs.css?v={hash}\"", File.ReadAllText(Path.Combine(_out, p.Output))));
+    }
 
     [Fact]
     public void Publishes_only_the_user_pages()
