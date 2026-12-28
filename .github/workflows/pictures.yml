@@ -1,0 +1,23 @@
+name: pictures
+on:
+  push:
+    branches: [scratch-pictures]
+permissions:
+  contents: write
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet publish src/Ssp.Web -c Release -o /tmp/pub
+      - run: |
+          mkdir -p /tmp/s && cp shots/* /tmp/s/ && cd /tmp/s && npm init -y >/dev/null && npm i playwright >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node shots.mjs /tmp/pub/wwwroot /tmp/out
+      - if: always()
+        run: |
+          cd /tmp/out && git init -q && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm pictures
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/scratch-pictures-out
