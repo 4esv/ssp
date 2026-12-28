@@ -92,6 +92,12 @@ public class EditorControlsTests : BunitContext
     public void EveryPanelSaysWhatToDoFirstBeforeRun()
     {
         var page = Render<Editor>();
+        page.Find(".dock-panels").Click();
+        foreach (var id in page.FindAll(".dock-open").Select(b => b.GetAttribute("data-panel")).ToList())
+        {
+            if (page.FindAll(".dock-panels-menu").Count == 0) page.Find(".dock-panels").Click();
+            page.Find($".dock-open[data-panel={id}]").Click();
+        }
 
         foreach (var panel in page.FindAll(".dock-panel"))
         {

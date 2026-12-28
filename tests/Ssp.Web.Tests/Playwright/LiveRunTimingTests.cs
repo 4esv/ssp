@@ -29,7 +29,7 @@ public class LiveRunTimingTests(ITestOutputHelper output)
         await page.RouteAsync(baseUrl + "editor", async route =>
             await route.FulfillAsync(new() { Response = await route.FetchAsync(new() { Url = baseUrl }) }));
         await page.GotoAsync(baseUrl + "editor#" + ShareCodec.Encode(fuzz));
-        await page.Locator("textarea[aria-label=Netlist]").WaitForAsync();
+        await page.Locator("textarea[aria-label=Netlist]").WaitForAsync(new() { State = WaitForSelectorState.Attached });
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         // NOTE: A gap between two animation frames is a time when the page did not answer. The live run starts 250 ms

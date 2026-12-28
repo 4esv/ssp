@@ -83,6 +83,8 @@ public class DcOverlayTests : BunitContext
         time.Advance(TimeSpan.FromMilliseconds(100));
         page.Find("button.run").Click();
 
+        page.Find(".dock-panels").Click();
+        page.Find(".dock-open[data-panel=dc]").Click();
         page.Find(".dock-panel[data-panel=dc] input.dc-toggle").Change(true);
 
         Assert.Equal(2, page.FindAll(".dock-panel[data-panel=dc] .dc-label").Count);

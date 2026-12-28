@@ -132,14 +132,14 @@ public class ProjectStoreTests
     [Fact]
     public async Task ProjectKeysStayApartFromTheDockLayout()
     {
-        storage.Items["ssp.dock.editor.v2"] = "dock";
+        storage.Items["ssp.dock.editor.v3"] = "dock";
         var store = Store();
         var project = ProjectStore.New("Fuzz", "R1 a 0 1k\n", null);
         await store.Save(project);
         await store.SetOpen(project.Id);
         await store.Delete(project.Id);
 
-        Assert.Equal("dock", storage.Items["ssp.dock.editor.v2"]);
-        Assert.All(storage.Items.Keys.Where(k => k != "ssp.dock.editor.v2"), k => Assert.StartsWith("ssp.project", k));
+        Assert.Equal("dock", storage.Items["ssp.dock.editor.v3"]);
+        Assert.All(storage.Items.Keys.Where(k => k != "ssp.dock.editor.v3"), k => Assert.StartsWith("ssp.project", k));
     }
 }

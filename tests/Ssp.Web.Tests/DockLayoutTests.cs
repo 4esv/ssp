@@ -9,11 +9,14 @@ namespace Ssp.Web.Tests;
 
 public class DockLayoutTests : BunitContext
 {
-    const string Key = "ssp.dock.editor.v2";
+    const string Key = "ssp.dock.editor.v3";
 
     const string DefaultTree =
-        "row(0.72 column(0.75 tabs(schematic*), 0.25 tabs(results*, plots, dc, compare, clip, monitor, amp)), " +
-        "0.28 tabs(text*, knobs, calculators))";
+        "row(0.7 tabs(schematic*), 0.3 column(0.38 tabs(clip*, knobs, text), 0.62 tabs(plots*, results))) " +
+        "closed(amp, monitor, compare, calculators, dc)";
+
+    // NOTE: The panels that a first circuit needs. The others are in the Panels menu.
+    static readonly string[] Shown = ["clip", "knobs", "plots", "results", "schematic", "text"];
 
     static readonly string[] Panels = ["amp", "calculators", "clip", "compare", "dc", "knobs", "monitor", "plots", "results", "schematic", "text"];
 
@@ -32,13 +35,40 @@ public class DockLayoutTests : BunitContext
         page.FindAll(".dock-panel").Select(p => (p.GetAttribute("data-panel")!, p.GetAttribute("style")!));
 
     [Fact]
-    public void EditorShowsEachPanelOnce()
+    public void EditorShowsTheFewPanelsOfAFirstCircuitAndOffersTheRest()
     {
         var page = Open(this, null);
 
-        Assert.Equal(Panels, page.FindAll(".dock-panel").Select(p => p.GetAttribute("data-panel")!).Order());
-        Assert.Equal(Panels, page.FindAll(".dock-tab").Select(t => t.GetAttribute("data-panel")!).Order());
+        Assert.Equal(Shown, page.FindAll(".dock-panel").Select(p => p.GetAttribute("data-panel")!).Order());
+        // NOTE: The schematic is alone in its group, so it has no tab.
+        Assert.Equal(Shown.Except(["schematic"]), page.FindAll(".dock-tab").Select(t => t.GetAttribute("data-panel")!).Order());
         Assert.Equal(DefaultTree, Tree(page));
+        Assert.Empty(page.FindAll(".dock-panels-menu"));
+
+        page.Find(".dock-panels").Click();
+
+        var offered = page.FindAll(".dock-open");
+        Assert.Equal(Panels.Except(Shown), offered.Select(b => b.GetAttribute("data-panel")!).Order());
+        Assert.All(offered, b => Assert.False(string.IsNullOrWhiteSpace(b.QuerySelector(".about")!.TextContent)));
+    }
+
+    [Fact]
+    public void ThePanelsMenuClosesWithEscapeAndWithAPressOnTheLayout()
+    {
+        var page = Open(this, null);
+        page.Find(".dock-panels").Click();
+        page.Find(".dock-bar").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(page.FindAll(".dock-panels-menu"));
+
+        page.Find(".dock-panels").Click();
+        page.Find(".dock-layout").PointerDown(new PointerEventArgs());
+        Assert.Empty(page.FindAll(".dock-panels-menu"));
+    }
+
+    static void OpenPanel(IRenderedComponent<Editor> page, string panel)
+    {
+        page.Find(".dock-panels").Click();
+        page.Find($".dock-open[data-panel={panel}]").Click();
     }
 
     [Fact]
@@ -51,7 +81,7 @@ public class DockLayoutTests : BunitContext
 
         var tree = Tree(page);
         Assert.StartsWith("row(0.33 tabs(knobs*), ", tree);
-        Assert.EndsWith(" closed(plots)", tree);
+        Assert.EndsWith(", plots)", tree);
         var saved = (string)JSInterop.Invocations["localStorage.setItem"].Last().Arguments[1]!;
 
         using var reload = new BunitContext();
@@ -66,13 +96,14 @@ public class DockLayoutTests : BunitContext
     public void ClosedPanelOpensAgain()
     {
         var page = Open(this, null);
-        page.Find(".dock-close[aria-label='Hide Compare']").Click();
         Assert.Empty(page.FindAll(".dock-panel[data-panel=compare]"));
 
-        page.Find(".dock-open[data-panel=compare]").Click();
+        OpenPanel(page, "compare");
 
         Assert.Single(page.FindAll(".dock-panel[data-panel=compare]"));
-        Assert.EndsWith(", 0.33 tabs(compare*))", Tree(page));
+        // NOTE: It opens as a tab in the last group, so the schematic keeps its room.
+        Assert.Contains("tabs(plots, results, compare*)", Tree(page));
+        Assert.Empty(page.FindAll(".dock-panels-menu"));
     }
 
     [Theory]
@@ -84,7 +115,7 @@ public class DockLayoutTests : BunitContext
         var page = Open(this, saved);
 
         Assert.Equal(DefaultTree, Tree(page));
-        Assert.Equal(Panels, page.FindAll(".dock-panel").Select(p => p.GetAttribute("data-panel")!).Order());
+        Assert.Equal(Shown, page.FindAll(".dock-panel").Select(p => p.GetAttribute("data-panel")!).Order());
         Assert.Empty(page.FindAll("ul.diagnostics li"));
     }
 
@@ -97,12 +128,12 @@ public class DockLayoutTests : BunitContext
         page.Find(".dock-close[aria-label='Hide Plots']").Click();
         Assert.NotEqual(DefaultTree, Tree(page));
 
+        page.Find(".dock-panels").Click();
         page.Find(".dock-reset").Click();
 
         Assert.Equal(DefaultTree, Tree(page));
-        Assert.Equal(Panels, page.FindAll(".dock-panel").Select(p => p.GetAttribute("data-panel")!).Order());
+        Assert.Equal(Shown, page.FindAll(".dock-panel").Select(p => p.GetAttribute("data-panel")!).Order());
         Assert.Single(JSInterop.Invocations["localStorage.removeItem"]);
-        Assert.Empty(page.FindAll(".dock-open"));
     }
 
     [Fact]
@@ -112,7 +143,7 @@ public class DockLayoutTests : BunitContext
 
         var titles = page.FindAll(".dock-panel").Select(p => p.QuerySelectorAll(".dock-panel-title").Length);
         Assert.All(titles, count => Assert.Equal(1, count));
-        Assert.Equal(Panels.Length, page.FindAll(".dock-panel-title").Count);
+        Assert.Equal(Shown.Length, page.FindAll(".dock-panel-title").Count);
     }
 
     [Fact]
@@ -121,12 +152,12 @@ public class DockLayoutTests : BunitContext
         var page = Open(this, null);
 
         // NOTE: The panel keeps the room while its group has other tabs. The room goes to the neighbour when the last tab is hidden.
-        foreach (var title in new[] { "Netlist", "Knobs", "Calculators", "Compare", "Clip" })
+        foreach (var title in new[] { "Netlist", "Knobs", "Listen", "Plots", "Results" })
         {
             page.Find($".dock-close[aria-label='Hide {title}']").Click();
         }
 
-        Assert.StartsWith("column(", Tree(page));
+        Assert.StartsWith("tabs(schematic*)", Tree(page));
         Assert.Contains("width: 100%", page.Find(".dock-panel[data-panel=schematic]").GetAttribute("style"));
     }
 
@@ -136,10 +167,10 @@ public class DockLayoutTests : BunitContext
         var page = Open(this, null);
         page.Find(".dock-close[aria-label='Hide Results']").Click();
 
-        var restore = page.Find(".dock-open[data-panel=results]");
+        page.Find(".dock-panels").Click();
+        var restore = Assert.Single(page.FindAll(".dock-open[data-panel=results]"));
         Assert.Contains("Results", restore.TextContent);
         restore.Click();
-        Assert.Empty(page.FindAll(".dock-open"));
         Assert.Single(page.FindAll(".dock-panel[data-panel=results]"));
     }
 
@@ -151,6 +182,7 @@ public class DockLayoutTests : BunitContext
         page.Find(".dock-tab[data-panel=plots]").DoubleClick();
 
         Assert.Empty(page.FindAll(".dock-panel[data-panel=plots]"));
+        page.Find(".dock-panels").Click();
         Assert.Single(page.FindAll(".dock-open[data-panel=plots]"));
     }
 
@@ -159,19 +191,19 @@ public class DockLayoutTests : BunitContext
     {
         var page = Open(this, null);
 
-        Assert.All(page.FindAll(".dock-close"), b => Assert.Equal("–", b.TextContent));
+        Assert.All(page.FindAll(".dock-close"), b => Assert.Equal("×", b.TextContent));
     }
 
     [Fact]
-    public void KeyHelpIsAButtonOnTheDockBar()
+    public void KeyHelpIsInThePanelsMenu()
     {
         var page = Open(this, null);
         Assert.Empty(page.FindAll(".dock-help"));
 
-        page.Find(".dock-bar .dock-help-toggle").Click();
+        page.Find(".dock-panels").Click();
 
         Assert.Contains("Alt+Shift+Arrow", page.Find(".dock-help").TextContent);
-        page.Find(".dock-bar .dock-help-toggle").Click();
+        page.Find(".dock-panels").Click();
         Assert.Empty(page.FindAll(".dock-help"));
     }
 
@@ -220,6 +252,7 @@ public class DockLayoutTests : BunitContext
         page.Find(".dock-float-bar .dock-close").Click();
 
         Assert.Empty(page.FindAll(".dock-float-bar"));
+        page.Find(".dock-panels").Click();
         Assert.Single(page.FindAll(".dock-open[data-panel=text]"));
     }
 
@@ -228,7 +261,7 @@ public class DockLayoutTests : BunitContext
     {
         var page = Open(this, null);
 
-        Assert.Equal(Panels.Length, page.FindAll(".dock-menu-btn").Count);
+        Assert.Equal(Shown.Length - 1, page.FindAll(".dock-menu-btn").Count);
     }
 
     // NOTE: Float is the last choice of the Dock menu of a tab.

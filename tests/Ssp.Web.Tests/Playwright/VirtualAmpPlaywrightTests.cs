@@ -12,7 +12,7 @@ public class VirtualAmpPlaywrightTests(ITestOutputHelper output)
     public async Task TryRendersAnOutputBufferForThePresetChain()
     {
         await using var session = await ClipPlayerTests.Session.Start(output);
-        await session.Page.Locator(".dock-tab[data-panel=amp]").ClickAsync();
+        await ClipPlayerTests.Session.Panel(session.Page, "amp");
 
         await session.Page.Locator(".virtual-amp .sample-select").SelectOptionAsync("__load");
         await session.Page.Locator(".virtual-amp .sample-picker input[type=file]").SetInputFilesAsync(new FilePayload

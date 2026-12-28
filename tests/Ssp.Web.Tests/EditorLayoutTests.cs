@@ -16,20 +16,20 @@ public class EditorLayoutTests : BunitContext
         var largest = rects.MaxBy(r => r.Rect.Width * r.Rect.Height);
         Assert.Equal(["schematic"], largest.Group.Panels);
         Assert.True(largest.Rect.Width >= 0.6, $"The schematic is {largest.Rect.Width:0.##} of the width.");
-        Assert.True(largest.Rect.Height >= 0.65, $"The schematic is {largest.Rect.Height:0.##} of the height.");
+        Assert.Equal(1, largest.Rect.Height, 9);
     }
 
     [Fact]
-    public void DefaultLayoutHasOneSideStripAndOneBottomStrip()
+    public void DefaultLayoutHasTheSoundOverThePlotsAtTheSide()
     {
         var rects = Editor.DefaultLayout().GroupRects().ToList();
 
         Assert.Equal(3, rects.Count);
         var schematic = rects.Single(r => r.Group.Panels.Contains("schematic")).Rect;
-        var side = rects.Single(r => r.Group.Panels.Contains("text")).Rect;
-        var bottom = rects.Single(r => r.Group.Panels.Contains("results")).Rect;
-        Assert.True(side.Left >= schematic.Left + schematic.Width - 1e-9, "The side strip is right of the schematic.");
-        Assert.True(bottom.Top >= schematic.Top + schematic.Height - 1e-9, "The bottom strip is under the schematic.");
+        var sound = rects.Single(r => r.Group.ActivePanel == "clip").Rect;
+        var plots = rects.Single(r => r.Group.ActivePanel == "plots").Rect;
+        Assert.All(new[] { sound, plots }, r => Assert.True(r.Left >= schematic.Left + schematic.Width - 1e-9, "A side panel is right of the schematic."));
+        Assert.True(plots.Top >= sound.Top + sound.Height - 1e-9, "The plots are under the sound.");
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class EditorLayoutTests : BunitContext
     }
 
     [Fact]
-    public void SavedLayoutKeyIsVersionTwo()
+    public void SavedLayoutKeyIsVersionThree()
     {
         Services.AddSingleton<TimeProvider>(new ManualTimeProvider());
         Services.AddSingleton<ISimulationHost, InProcessSimulationHost>();
@@ -63,6 +63,6 @@ public class EditorLayoutTests : BunitContext
 
         Render<Editor>();
 
-        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "localStorage.getItem" && Equals(i.Arguments[0], "ssp.dock.editor.v2"));
+        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "localStorage.getItem" && Equals(i.Arguments[0], "ssp.dock.editor.v3"));
     }
 }

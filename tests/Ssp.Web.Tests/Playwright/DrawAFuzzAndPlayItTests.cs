@@ -245,7 +245,8 @@ public class DrawAFuzzAndPlayItTests(ITestOutputHelper output)
         await page.WaitForFunctionAsync("() => window.__played.length > 0", null, new() { Timeout = 120_000, PollingInterval = 100 });
 
         // 6. The virtual amp: the pedal is in, Try plays it.
-        await Tap(page.Locator(".dock-tab[data-panel=amp]"), "Virtual amp tab");
+        await Tap(page.Locator("button.dock-panels"), "Panels");
+        await Tap(page.Locator(".dock-open[data-panel=amp]"), "Virtual amp");
         Assert.True(await page.Locator(".virtual-amp input.use-pedal").IsCheckedAsync(), "The pedal checkbox is not checked.");
         await page.EvaluateAsync("() => window.__phase = 'try'");
         var tryWatch = Stopwatch.StartNew();
