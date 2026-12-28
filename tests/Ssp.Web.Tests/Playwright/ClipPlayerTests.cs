@@ -26,6 +26,7 @@ public class ClipPlayerTests(ITestOutputHelper output)
 
         await Session.Fill(session.Page, Clipper);
         await session.Page.GetByRole(AriaRole.Button, new() { Name = "Run", Exact = true }).ClickAsync();
+        await session.Page.Locator(".dock-tab[data-panel=results]").ClickAsync();
         await Assertions.Expect(session.Page.Locator("table.voltages")).ToBeVisibleAsync(new() { Timeout = 120_000 });
         await session.Page.WaitForFunctionAsync("() => globalThis.sspClipBuffer", null, new() { Timeout = 180_000 });
 
@@ -138,7 +139,7 @@ public class ClipPlayerTests(ITestOutputHelper output)
         await Session.Fill(session.Page, "* ssp:input in\n* ssp:output out\n" + starter);
         await session.Page.Locator(".dock-tab[data-panel=clip]").ClickAsync();
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player .sample-select").SelectOptionAsync("sweep");
-        Assert.Equal("Sweep 20 Hz-20 kHz", await session.Page.Locator(".dock-panel[data-panel=clip] .sample-select option:checked").InnerTextAsync());
+        Assert.Equal("Sweep 20 Hz-20 kHz (2 s)", await session.Page.Locator(".dock-panel[data-panel=clip] .sample-select option:checked").InnerTextAsync());
 
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player button.clip-play").ClickAsync();
         try
