@@ -98,6 +98,8 @@ The host must send these headers with each response:
 These headers make the page cross-origin isolated. The browser gives `SharedArrayBuffer` only to an isolated page.
 The host configuration sets the headers. The workflow and the repository do not set them.
 
+The host sends no `Cache-Control`, so a browser keeps `index.html` for a tenth of its age. A page that comes from that store asks for the newest one, and loads again when it differs. A script in the head of `index.html` does this.
+
 ## Host boundary
 
 The UI calls `ISimulationHost` in `Ssp.Web.Hosting`. The UI does not call `Ssp.Core` directly.
