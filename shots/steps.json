@@ -1,126 +1,19 @@
 [
-{
-"name": "home",
-"path": "",
-"wait": "main.app .home",
-"full": true
-},
-{
-"name": "home-dark",
-"path": "",
-"wait": "main.app .home",
-"dark": true
-},
-{
-"name": "home-phone",
-"path": "",
-"wait": "main.app .home",
-"size": "phone",
-"full": true
-},
-{
-"name": "home-tablet",
-"path": "",
-"wait": "main.app .home",
-"size": "tablet",
-"full": true
-},
-{
-"name": "home-playing",
-"path": "",
-"wait": "main.app .home",
-"do": [
-{
-"click": "[data-sound=fuzz]"
-},
-{
-"wait": 300
-}
-]
-},
-{
-"name": "home-static",
-"path": "",
-"block": true
-},
-{
-"name": "gallery",
-"path": "gallery",
-"wait": "main.app .gallery",
-"full": true
-},
-{
-"name": "gallery-dark",
-"path": "gallery",
-"wait": "main.app .gallery",
-"dark": true
-},
-{
-"name": "gallery-phone",
-"path": "gallery",
-"wait": "main.app .gallery",
-"size": "phone",
-"full": true
-},
-{
-"name": "notfound",
-"path": "nothing-here",
-"wait": "main.app h1"
-},
-{
-"name": "editor-opening",
-"path": "editor",
-"block": true
-},
-{
-"name": "editor",
-"path": "editor#clean-boost",
-"wait": ".schematic[data-view]",
-"do": [
-{
-"wait": 2000
-}
-]
-},
-{
-"name": "editor-projects",
-"path": "editor#overdrive-808",
-"wait": ".schematic[data-view]",
-"do": [
-{
-"wait": 1000
-},
-{
-"click": ".projects-toggle"
-},
-{
-"wait": 300
-}
-]
-},
-{
-"name": "editor-phone",
-"path": "editor#clean-boost",
-"wait": ".schematic[data-view]",
-"size": "phone",
-"do": [
-{
-"wait": 2000
-}
-]
-},
-{
-"name": "docs",
-"path": "docs/index.html"
-},
-{
-"name": "docs-phone",
-"path": "docs/cli.html",
-"size": "phone"
-},
-{
-"name": "docs-cli",
-"path": "docs/cli.html",
-"full": true
-}
+{"name":"editor","path":"editor#clean-boost","wait":".schematic[data-view]","do":[{"wait":2000}]},
+{"name":"editor-first","path":"editor","wait":".schematic[data-view]","do":[{"wait":2000}]},
+{"name":"editor-run","path":"editor#overdrive-808","wait":".schematic[data-view]","do":[{"wait":1000},{"click":"button.run"},{"wait":12000}]},
+{"name":"editor-run-dark","path":"editor#clean-boost","dark":true,"wait":".schematic[data-view]","do":[{"wait":1000},{"click":"button.run"},{"wait":9000},{"click":".dock-tab[data-panel=knobs]"},{"click":".dock-tab[data-panel=results]"}]},
+{"name":"editor-panels","path":"editor#clean-boost","wait":".schematic[data-view]","do":[{"wait":1000},{"click":".dock-panels"},{"wait":300}]},
+{"name":"editor-amp","path":"editor#clean-boost","wait":".schematic[data-view]","do":[{"wait":1000},{"click":".dock-panels"},{"click":".dock-open[data-panel=amp]"},{"wait":500},{"click":".dock-menu-btn[data-panel=amp]"},{"wait":300}]},
+{"name":"editor-projects","path":"editor#clean-boost","wait":".schematic[data-view]","do":[{"wait":1000},{"click":".projects-toggle"},{"wait":300}]},
+{"name":"editor-select","path":"editor#clean-boost","wait":".schematic[data-view]","do":[{"wait":1000},{"click":"rect.part[data-ref=RC]"},{"wait":500},{"click":".export-toggle"},{"wait":300}]},
+{"name":"editor-pin","path":"editor#clean-boost","wait":".schematic[data-view]","do":[{"wait":1000},{"click":"circle.pin-hit[data-ref=C2]"},{"wait":500}]},
+{"name":"editor-tablet","path":"editor#clean-boost","size":"tablet","wait":".schematic[data-view]","do":[{"wait":1500}]},
+{"name":"editor-help","path":"editor","wait":".schematic[data-view]","do":[{"wait":1000},{"click":".start-here-button"},{"wait":300}]},
+{"name":"phone","path":"editor#clean-boost","size":"phone","wait":".schematic[data-view]","do":[{"wait":2000}]},
+{"name":"phone-run","path":"editor#clean-boost","size":"phone","wait":".schematic[data-view]","do":[{"wait":1000},{"click":"button.run"},{"wait":9000},{"click":".panel-bar [data-panel=plots]"},{"wait":500}]},
+{"name":"phone-clip","path":"editor#clean-boost","size":"phone","wait":".schematic[data-view]","do":[{"wait":1000},{"click":".panel-bar [data-panel=clip]"},{"wait":500}]},
+{"name":"docs","path":"docs/index.html"},
+{"name":"docs-cli","path":"docs/cli.html","full":true},
+{"name":"gallery","path":"gallery","wait":"main.app .gallery","full":true}
 ]
