@@ -1,31 +1,33 @@
 @page "/gallery"
 @using Ssp.Web.Library
-@using Ssp.Web.Sharing
 
-@if (!Embedded)
-{
-    <PageTitle>ssp gallery: starter pedal circuits</PageTitle>
+<PageTitle>SSP gallery: pedal circuits to open</PageTitle>
+
+<article class="gallery-page">
     <h1>Gallery</h1>
-}
-else
-{
-    <h2>Starter circuits</h2>
-}
-
-<ul class="gallery">
-    @foreach (var circuit in CircuitLibrary.All)
+    <p>Open any of these to hear it, turn its knobs or change its parts. What you change is saved as your own copy.</p>
+    @foreach (var group in CircuitNotes.All.GroupBy(n => n.Group))
     {
-        <li>
-            <a href="@("editor#" + ShareCodec.Encode(circuit.Netlist))">@circuit.Title</a>
-            <figure class="preview" aria-hidden="true">
-                <img src="@("previews/" + Path.ChangeExtension(circuit.FileName, ".svg"))" alt="" loading="lazy" />
-            </figure>
-            <span class="file">@circuit.FileName</span>
-        </li>
+        <section class="part">
+            <h2>@group.Key</h2>
+            <ul class="gallery">
+                @foreach (var note in group)
+                {
+                    var circuit = CircuitLibrary.All.Single(c => c.FileName == note.FileName);
+                    <li data-file="@circuit.FileName" class="@(Tall.Contains(circuit.FileName) ? "tall" : null)">
+                        <a href="@CircuitLibrary.Address(circuit)">
+                            <img src="@("previews/" + Path.ChangeExtension(circuit.FileName, ".svg"))" alt="" loading="lazy" />
+                            <span class="title">@circuit.Title</span>
+                        </a>
+                        <p>@note.Text</p>
+                    </li>
+                }
+            </ul>
+        </section>
     }
-</ul>
+</article>
 
 @code {
-    /// <summary>True on the home page: the list shows under a smaller heading, and the page title stays.</summary>
-    [Parameter] public bool Embedded { get; set; }
+    // NOTE: These are drawn as rows under each other. A preview whole in its place would be too small to read.
+    static readonly string[] Tall = ["distortion-rat.cir", "fuzz-muff.cir", "overdrive-808.cir"];
 }

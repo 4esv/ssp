@@ -6,7 +6,7 @@ Each document below has a Markdown copy and a plain text copy at the same addres
 
 ## Web app
 
-- [ssp home](https://ssp.aesv.io/): The landing page and the starter circuits.
+- [ssp home](https://ssp.aesv.io/): What ssp does, with sounds from five circuits and links to start from.
 - [ssp editor](https://ssp.aesv.io/editor): Draw a pedal circuit or write its netlist, then run it and read the results, the plots and the knobs.
 - [ssp gallery](https://ssp.aesv.io/gallery): Ready-made pedal circuits that open in the editor.
 

@@ -1,0 +1,102 @@
+/* NOTE: What stands round the editor: the bar over every page, the landing page, the gallery and the foot.
+   One text size. A heading is that size drawn twice as large, so each pixel of the face stays square.
+   Space and alignment group things, so there are no boxes and one rule, under the bar. */
+:root { --m: calc(16 * var(--u)); --bar: calc(40 * var(--u)); --line: calc(20 * var(--u)); }
+@media (min-width: 60rem) { :root { --m: calc(44 * var(--u)); } }
+@media (pointer: coarse) { :root { --bar: calc(45 * var(--u)); } }
+
+.bar { display: flex; align-items: stretch; justify-content: space-between; box-sizing: border-box; height: var(--bar); margin: 0 calc(-1 * var(--m)); padding: 0 var(--m); border-bottom: var(--u) solid var(--rule); }
+.bar nav { display: flex; gap: var(--line); }
+.bar a { display: flex; align-items: center; text-underline-offset: calc(4 * var(--u)); }
+.bar .bar-home { text-decoration: none; }
+body:has(.gallery) .bar a[href="gallery"] { text-decoration: none; }
+@media (pointer: coarse) { .bar a { min-width: 2.75rem; justify-content: center; } .bar .bar-home { justify-content: flex-start; } }
+
+#app, #app > main { margin: 0; padding: 0; }
+body:not(:has(.editor)) { padding: 0 var(--m); }
+/* An address inside the app opens there, so the landing page of the first paint stays out of sight. */
+.opening #app > main:not(.app) > * { display: none; }
+.opening #app > main:not(.app)::before { content: 'Opening'; display: block; padding: var(--line) 0; color: var(--dim); }
+.opening body:not(:has(main.app)) .foot { display: none; }
+
+.substrate :is(.home, .gallery-page) :is(h1, h2) { margin: 0; font-size: calc(34 * var(--u)); line-height: calc(40 * var(--u)); color: var(--ink); text-wrap: balance; }
+.home :is(h3, p, dl, dt, dd, ol, ul), .gallery-page :is(p, ul, h3), .foot p { margin: 0; padding: 0; color: inherit; }
+.home :is(p, dd), .gallery-page p { max-width: calc(440 * var(--u)); text-wrap: balance; }
+.home :is(ol, ul), .gallery { list-style: none; }
+.home img, .gallery img { display: block; max-width: 100%; }
+
+.home, .gallery-page { display: grid; gap: calc(80 * var(--u)) var(--line); margin-top: calc(60 * var(--u)); }
+.gallery-page { row-gap: calc(60 * var(--u)); } .gallery-page > h1 + p { margin-top: calc(-40 * var(--u)); }
+.home section, .gallery-page section { display: grid; gap: var(--line); align-content: start; min-width: 0; }
+.home .part, .gallery-page > * { grid-column: 1 / -1; }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--line); }
+.go { padding: calc(8 * var(--u)) calc(16 * var(--u)); background: var(--ink); color: var(--ground); text-decoration: none; }
+.go:hover { text-decoration: underline; text-decoration-color: currentColor; }
+
+/* The five sounds: one of a few on one rule, with the chosen one inked. The triangle says that a press plays. */
+.home .sounds { display: flex; flex-wrap: wrap; max-width: none; }
+.sounds button { height: calc(32 * var(--u)); padding: 0 calc(12 * var(--u)); border-bottom: var(--u) solid var(--rule); color: var(--ink); }
+.home .sounds button::before { content: '' / ''; width: calc(7 * var(--u)); height: calc(10 * var(--u)); margin-right: calc(8 * var(--u)); background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.home .sounds button::after { content: none; }
+.home .hear .sounds button.on { background: var(--ink); color: var(--ground); }
+.home .sounds button[aria-pressed="true"]::before { clip-path: none; height: calc(8 * var(--u)); }
+.wave { width: 100%; height: auto; }
+.home .about { min-height: calc(40 * var(--u)); }
+.home .about[hidden] { display: none; }
+
+.set { display: grid; gap: calc(40 * var(--u)) var(--line); }
+.set li { display: grid; gap: var(--line); align-content: start; grid-template-rows: auto auto 1fr; }
+.set img { width: 100%; height: calc(170 * var(--u)); object-fit: contain; object-position: left center; }
+#start ~ .set li { gap: 0; }
+/* A drawing keeps its own scale where it can. One that is taller than it is wide shows its top and fades out. */
+.gallery { display: grid; gap: calc(40 * var(--u)) var(--line); }
+.gallery a { display: grid; gap: calc(12 * var(--u)); text-decoration: none; }
+.gallery .title { text-decoration: underline; text-decoration-thickness: var(--u); text-underline-offset: calc(4 * var(--u)); text-decoration-color: var(--half); }
+.gallery a:hover .title { text-decoration-color: currentColor; }
+.gallery img { width: 100%; height: calc(180 * var(--u)); object-fit: contain; object-position: left bottom; }
+.gallery .tall img { object-fit: cover; object-position: left top; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.home dt { color: var(--ink); }
+.home dl { gap: 0; }
+.home dd + dt { margin-top: var(--line); }
+.home pre { max-width: calc(660 * var(--u)); box-sizing: border-box; }
+
+@media (min-width: 48rem) {
+    .home, .gallery-page { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .set, .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home dl { grid-template-columns: calc(160 * var(--u)) minmax(0, 1fr); gap: var(--line); }
+    .home dd + dt { margin-top: 0; }
+}
+/* From four columns a section's heading stands in the first, and what it owns in the other three. */
+@media (min-width: 72rem) {
+    .home, .gallery-page { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .home :is(.lead, .hear) { grid-column: span 2; }
+    .home .lead { padding-right: calc(60 * var(--u)); }
+    :is(.home, .gallery-page) .part { grid-template-columns: subgrid; }
+    :is(.home, .gallery-page) .part > h2 { grid-column: 1; grid-row: 1; }
+    :is(.home, .gallery-page) .part > :not(h2) { grid-column: 2 / -1; }
+    /* The words of a section stand on the same line as its heading. */
+    .home .part > :is(p, .set) { margin-top: calc(10 * var(--u)); } .home .part > :is(p, pre) ~ :is(p, pre) { margin-top: 0; }
+    :is(.home, .gallery-page) .part > :is(.set, .gallery) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .home .part > dl.set { grid-template-columns: subgrid; } .home dd { grid-column: 2 / -1; }
+}
+
+.foot { display: flex; flex-wrap: wrap; gap: 0 var(--line); margin-top: calc(100 * var(--u)); padding-bottom: calc(40 * var(--u)); color: var(--dim); }
+.foot p:last-child { margin-left: auto; }
+
+/* The editor is one screen high. The bar is its top row, and on a wide screen the project's name stands in it. */
+body:has(.editor) { --m: 0.5rem; }
+body:has(.editor) .bar { margin: 0; }
+body:has(.editor) > .foot { display: none; }
+body:has(.editor) .bar a[href="editor"] { text-decoration: none; }
+.editor { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); }
+@media (min-width: 60rem) and (min-height: 30.01rem) {
+    body .editor { padding-top: 0; }
+    .editor > .project-bar { position: absolute; z-index: 21; top: 0; left: calc(60 * var(--u)); right: calc(240 * var(--u)); height: var(--bar); margin: 0; }
+}
+
+/* A finger needs 44 px. */
+@media (pointer: coarse) {
+    .sounds button { height: 2.75rem; min-width: 2.75rem; }
+    .go, .ways a, .home :is(h3, .about, .more, .part > p) a, .foot a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    .go { padding-block: 0; }
+}

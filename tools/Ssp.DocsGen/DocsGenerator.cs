@@ -29,21 +29,42 @@ public static class DocsGenerator
         ("models/README.md", "models.html"),
     ];
 
-    // The tones are Axel's (aesv-ui DESIGN.md), by day and by night. The glyph is his maker's mark at the foot.
+    // The same pinned kit as index.html. It gives the face and the pixel.
+    const string Kit = "https://aesv.io/kit/0c2cd109e49ed18a2460681f875fbd1cd9d53463/kit/substrate.css";
+
+    // The tones are those of the app (aesv-ui DESIGN.md), by day and by night.
     const string Css = """
         :root { color-scheme: light dark; --ground: #ece5dc; --rule: #bfb6a9; --dim: #625d57; --ink: #241f1a; }
-        @media (prefers-color-scheme: dark) { :root { --ground: #161a1f; --rule: #383d46; --dim: #918c85; --ink: #e3ded6; } }
-        body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 50rem; margin: 0 auto; padding: 1rem; background: var(--ground); color: var(--ink); }
-        a { color: inherit; }
-        nav { font-size: 0.9rem; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule); }
-        nav a { margin-right: 0.75rem; white-space: nowrap; display: inline-block; }
-        pre { overflow-x: auto; padding: 0.5rem; background: color-mix(in srgb, var(--ink) 9%, var(--ground)); }
-        code { font-family: ui-monospace, monospace; font-size: 0.9em; }
-        footer { margin-top: 3rem; font-size: 0.9rem; opacity: 0.7; } footer a { color: inherit; }
-        table { border-collapse: collapse; }
-        th, td { border: 1px solid var(--rule); padding: 0.25rem 0.5rem; text-align: left; }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --ground: #161a1f; --rule: #383d46; --dim: #918c85; --ink: #e3ded6; } }
+        body { margin: 0; padding: 0 calc(16 * var(--u)) calc(40 * var(--u)); background: var(--ground); color: var(--ink); }
+        a { color: inherit; text-decoration-thickness: var(--u); text-underline-offset: calc(4 * var(--u)); text-decoration-color: var(--half); }
+        a:hover { text-decoration-color: currentColor; }
+        nav { display: flex; flex-wrap: wrap; gap: 0 calc(20 * var(--u)); }
+        nav a { display: inline-flex; align-items: center; min-height: calc(40 * var(--u)); white-space: nowrap; }
+        nav a[aria-current] { text-decoration: none; }
+        .bar { margin: 0 calc(-16 * var(--u)); padding: 0 calc(16 * var(--u)); border-bottom: var(--u) solid var(--rule); }
+        .bar a:first-child { margin-right: auto; text-decoration: none; }
+        .pages { margin: calc(20 * var(--u)) 0; color: var(--dim); }
+        main, footer { max-width: calc(660 * var(--u)); }
+        .substrate > main { margin: 0; }
+        .substrate main :is(h1, h2) { font-family: inherit; margin: calc(60 * var(--u)) 0 calc(20 * var(--u)); font-size: calc(34 * var(--u)); line-height: calc(40 * var(--u)); font-weight: normal; text-wrap: balance; }
+        .substrate main h1 { margin-top: 0; }
+        .substrate main :is(h3, h4) { margin: calc(40 * var(--u)) 0 0; font: inherit; color: var(--dim); }
+        main :is(p, ul, ol, table, pre) { margin: calc(20 * var(--u)) 0; }
+        main ul { padding-left: calc(20 * var(--u)); list-style: disc; } main ol { padding-left: calc(28 * var(--u)); list-style: decimal; }
+        pre { overflow-x: auto; padding: calc(10 * var(--u)); background: var(--well); }
+        code { font: inherit; } :not(pre) > code { padding: 0 calc(3 * var(--u)); background: var(--well); }
+        table { display: block; overflow-x: auto; border-collapse: collapse; }
+        th, td { padding: 0 calc(20 * var(--u)) calc(10 * var(--u)) 0; text-align: left; vertical-align: top; } th { color: var(--dim); font-weight: normal; }
         img { max-width: 100%; }
-        body::after { content: ''; display: block; margin-top: 3rem; width: 24px; height: 27px; background: var(--ink); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 9' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h2v1h-2zM3 1h3v1h-3zM2 2h1v1h-1zM5 2h2v1h-2zM1 3h2v1h-2zM6 3h1v1h-1zM1 4h2v1h-2zM6 4h2v1h-2zM1 5h4v1h-4zM6 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM1 7h2v1h-2zM6 7h2v1h-2zM0 8h3v1h-3zM5 8h3v1h-3z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+        footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 calc(20 * var(--u)); margin-top: calc(80 * var(--u)); color: var(--dim); } footer p { margin: 0; }
+        @media (pointer: coarse) { nav a { min-height: 2.75rem; } }
+        @media (min-width: 72rem) {
+            body { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 calc(20 * var(--u)); padding-inline: calc(44 * var(--u)); }
+            .bar { grid-column: 1 / -1; margin: 0 calc(-44 * var(--u)) calc(60 * var(--u)); padding: 0 calc(44 * var(--u)); }
+            .pages { flex-direction: column; margin: 0; align-self: start; position: sticky; top: calc(20 * var(--u)); } .pages a { min-height: calc(30 * var(--u)); }
+            main, footer { grid-column: 2 / -1; }
+        }
         """;
 
     // A search engine shows about 70 to 160 characters. Take the first paragraphs until they fill it.
@@ -194,9 +215,9 @@ public static class DocsGenerator
     static string Page(string title, string description, string output, IReadOnlyList<DocPage> pages, string body)
     {
         var up = string.Concat(Enumerable.Repeat("../", output.Count(c => c == '/')));
-        var nav = new StringBuilder($"<a href=\"{up}../\">Home</a>");
+        var nav = new StringBuilder();
         foreach (var p in pages)
-            nav.Append($"<a href=\"{Rel(output, p.Output)}\">{WebUtility.HtmlEncode(p.Title)}</a>");
+            nav.Append($"<a href=\"{Rel(output, p.Output)}\"{(p.Output == output ? " aria-current=\"page\"" : "")}>{WebUtility.HtmlEncode(p.Output == "index.html" ? "Start Here" : p.Title)}</a>");
         var name = Path.GetFileNameWithoutExtension(output);
         return $"""
             <!doctype html>
@@ -206,15 +227,17 @@ public static class DocsGenerator
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>{WebUtility.HtmlEncode(title)}</title>
             <meta name="description" content="{WebUtility.HtmlEncode(description)}">
+            <link rel="stylesheet" href="{Kit}" crossorigin>
             <link rel="stylesheet" href="{up}docs.css">
             </head>
-            <body>
-            <nav>{nav}</nav>
+            <body class="substrate">
+            <nav class="bar" aria-label="Site"><a href="{up}../">SSP</a><a href="{up}../editor">Editor</a><a href="{up}../gallery">Gallery</a><a href="{up}index.html" aria-current="true">Docs</a></nav>
+            <nav class="pages" aria-label="Documents">{nav}</nav>
             <main>
             {body}</main>
             <footer>
             <p>This page as <a href="{name}.md">Markdown</a> or <a href="{name}.txt">plain text</a>.</p>
-            <p><a href="https://aesv.io">by Axel</a></p>
+            <p>Made by <a href="https://aesv.io">Axel</a></p>
             </footer>
             </body>
             </html>

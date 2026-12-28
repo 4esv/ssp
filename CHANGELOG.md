@@ -18,7 +18,7 @@ The owner does these five steps for each release.
 2. Run `dotnet pack src/Ssp.Cli -c Release -o artifacts`.
 3. Tag the merge commit `v<version>`. Create a GitHub release, and attach the tool package to it.
 4. Run `scripts/check-release.sh <tag>`. The script proves that the tag, the package version and `ssp --version` agree. Run `dotnet test -c Release`. It must pass, including the schema lock.
-5. Open the live site. The footer must show `ssp <version>`.
+5. Open the live site. In the editor, press `?`. The sheet must show `ssp <version>`.
 
 ## [Unreleased]
 
