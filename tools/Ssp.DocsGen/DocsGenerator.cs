@@ -30,6 +30,7 @@ public static class DocsGenerator
     ];
 
     // The same pinned kit as index.html. It gives the face and the pixel.
+    static readonly string Version = SheetAddresses.Version(Encoding.UTF8.GetBytes(Css));
     const string Kit = "https://aesv.io/kit/0c2cd109e49ed18a2460681f875fbd1cd9d53463/kit/substrate.css";
 
     // The tones are those of the app (aesv-ui DESIGN.md), by day and by night.
@@ -228,7 +229,7 @@ public static class DocsGenerator
             <title>{WebUtility.HtmlEncode(title)}</title>
             <meta name="description" content="{WebUtility.HtmlEncode(description)}">
             <link rel="stylesheet" href="{Kit}" crossorigin>
-            <link rel="stylesheet" href="{up}docs.css">
+            <link rel="stylesheet" href="{up}docs.css?v={Version}">
             </head>
             <body class="substrate">
             <nav class="bar" aria-label="Site"><a href="{up}../">SSP</a><a href="{up}../editor">Editor</a><a href="{up}../gallery">Gallery</a><a href="{up}index.html" aria-current="true">Docs</a></nav>

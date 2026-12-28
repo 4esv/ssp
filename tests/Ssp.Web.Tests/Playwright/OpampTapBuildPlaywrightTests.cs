@@ -254,7 +254,6 @@ public partial class OpampTapBuildPlaywrightTests(ITestOutputHelper output)
         Assert.InRange(Volts(voltages.Single(v => v[0] == outNode)[1]), 4.3, 4.7);
 
         // 8. Compare: the gain from the jack in to the jack out at 1 kHz.
-        await Tap(page.Locator(".panel-bar button.more-panels"), "More panels");
         await Tap(page.Locator(".panel-bar button[data-panel=compare]"), "Compare panel");
         var panel = page.Locator(".dock-panel[data-panel=compare]");
         await panel.Locator("select.part").SelectOptionAsync(rf);
