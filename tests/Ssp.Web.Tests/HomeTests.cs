@@ -1,13 +1,63 @@
+using System.Text.RegularExpressions;
 using Bunit;
+using Ssp.DocsGen;
 using Ssp.Web.Library;
 using Ssp.Web.Pages;
 
 namespace Ssp.Web.Tests;
 
 /// <summary>The landing page says what ssp does, plays it, and each of its links and files is real.</summary>
-public class HomeTests : BunitContext
+public partial class HomeTests : BunitContext
 {
     static readonly string Wwwroot = Path.Combine(RepoPaths.Root, "src", "Ssp.Web", "wwwroot");
+
+    [Fact]
+    public void EachFirstLineSaysWhatSspIs()
+    {
+        const string What = "free and open source guitar pedal builder";
+        string Read(params string[] path) => File.ReadAllText(Path.Combine([RepoPaths.Root, .. path]));
+        var index = Read("src", "Ssp.Web", "wwwroot", "index.html");
+
+        Assert.StartsWith(What, Render<Home>().Find("h1").TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(What, Title().Match(index).Value);
+        Assert.All(Description().Matches(index), d => Assert.StartsWith(What, d.Groups[1].Value, StringComparison.OrdinalIgnoreCase));
+        foreach (var opening in new[] { Read("README.md"), Read("docs", "index.md"), Read("src", "Ssp.Web", "wwwroot", "llms.txt") })
+            Assert.Contains(What, opening.Split('\n', StringSplitOptions.RemoveEmptyEntries)[1]);
+    }
+
+    [Fact]
+    public void TheThreeWaysToBuildEachHaveAStart()
+    {
+        var ways = Render<Home>().FindAll(".ways-to-build li");
+
+        Assert.Equal(["Draw It", "Write It", "Ask an Agent"], ways.Select(w => w.QuerySelector("h3")!.TextContent));
+        Assert.Equal(["editor", "docs/index.html#install", "docs/cli.html#ssp-mcp"], ways.Select(w => w.QuerySelector("a")!.GetAttribute("href")));
+    }
+
+    [Fact]
+    public void EveryLinkIntoADocumentGoesToAHeadingThatIsThere()
+    {
+        var site = Directory.CreateTempSubdirectory("ssp-home-");
+        try
+        {
+            DocsGenerator.Generate(RepoPaths.Root, Path.Combine(site.FullName, "docs"));
+            var links = Render<Home>().FindAll("a[href^='docs/']").Select(a => a.GetAttribute("href")!.Split('#')).ToList();
+
+            Assert.NotEmpty(links);
+            Assert.All(links, l =>
+            {
+                var html = File.ReadAllText(Path.Combine(site.FullName, l[0]));
+                if (l.Length > 1) Assert.Contains($"id=\"{l[1]}\"", html);
+            });
+        }
+        finally { site.Delete(true); }
+    }
+
+    [GeneratedRegex("<title>[^<]*</title>")]
+    private static partial Regex Title();
+
+    [GeneratedRegex("(?:name|property)=\"(?:og:|twitter:)?description\" content=\"([^\"]*)\"")]
+    private static partial Regex Description();
 
     [Fact]
     public void HomeLinksToEditorAndGallery()
