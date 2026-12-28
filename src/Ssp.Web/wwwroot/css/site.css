@@ -100,7 +100,7 @@ body:has(.editor) .bar a[href="editor"] { text-decoration: none; }
 /* On a phone the name of the project stands in the bar too, in the place of the page that is open. */
 @media (max-width: 48rem) and (orientation: portrait) {
     body:has(.editor) .bar a[href="editor"], .project-state { display: none; }
-    .editor { padding: 0 0.5rem; }
+    body .editor { padding: 0 0.5rem; }
     .editor > .project-bar { position: absolute; z-index: 21; top: 0; left: 3.25rem; right: calc(8.25rem + 0.5rem); height: var(--bar); margin: 0; }
     .editor > .project-bar .project-name { flex: 1; background: none; border: 0; }
     .editor > .project-bar button { flex: none; }
