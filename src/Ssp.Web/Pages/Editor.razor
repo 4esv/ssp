@@ -152,7 +152,7 @@
             {
                 <section class="bode">
                     <h2>Frequency response</h2>
-                    @* NOTE: The output is the question. The curves of the other nodes show when asked for. *@
+                    @* NOTE: The output beside the input is the question. The curves of the other nodes show when asked for. *@
                     @if (result.OutputNode is not null)
                     {
                         <label><input type="checkbox" class="show-nodes" @bind="showNodes" /> Show every node</label>
@@ -840,11 +840,16 @@
     bool showInternal;
 
     bool showNodes;
+    (string Netlist, string Node)? input;
 
-    IReadOnlyDictionary<string, IReadOnlyList<double>> Curves(IReadOnlyDictionary<string, IReadOnlyList<double>> series) =>
-        !showNodes && result?.OutputNode is { } output && series.TryGetValue(output, out var curve)
-            ? new Dictionary<string, IReadOnlyList<double>> { [output] = curve }
-            : Shown(series);
+    // NOTE: The axis fits the curves. With the output alone, a volume knob would move the numbers and not the picture, so the input is there too.
+    IReadOnlyDictionary<string, IReadOnlyList<double>> Curves(IReadOnlyDictionary<string, IReadOnlyList<double>> series)
+    {
+        if (showNodes || result?.OutputNode is not { } output || !series.ContainsKey(output)) return Shown(series);
+        if (input?.Netlist != netlist) input = (netlist, DirectiveParser.Parse(netlist).Directives.Input ?? "in");
+        return series.Where(s => s.Key == output || s.Key.Equals(input?.Node, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(s => s.Key != output).ToDictionary(s => s.Key, s => s.Value);
+    }
 
     IReadOnlyDictionary<string, IReadOnlyList<double>> Shown(IReadOnlyDictionary<string, IReadOnlyList<double>> series) =>
         NodeView.Names(series.Keys, result?.OutputNode, showInternal).ToDictionary(n => n, n => series[n]);
