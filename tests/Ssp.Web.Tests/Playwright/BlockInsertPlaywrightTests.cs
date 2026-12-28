@@ -160,6 +160,7 @@ public class BlockInsertPlaywrightTests(ITestOutputHelper output)
         Assert.NotEqual(before, after);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Run", Exact = true }).ClickAsync();
+        await page.Locator(".dock-tab[data-panel=results]").ClickAsync();
         await Assertions.Expect(page.Locator("table.voltages tbody tr").First).ToBeVisibleAsync(new() { Timeout = 120_000 });
         var voltages = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('table.voltages tbody tr')].map(r => r.innerText.replace('\\t', ' '))");
         output.WriteLine("Node voltages: " + string.Join("; ", voltages));

@@ -30,6 +30,7 @@ public class EditorStarterPlaywrightTests
 
         await page.Locator("button.run").ClickAsync(new() { Timeout = 60_000 });
 
+        await page.Locator(".dock-tab[data-panel=results]").ClickAsync();
         await Assertions.Expect(page.Locator("table.voltages tbody tr").First).ToBeVisibleAsync(new() { Timeout = 60_000 });
     }
 }
