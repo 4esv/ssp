@@ -1,7 +1,1 @@
-[{"name":"home","path":"","full":true,"wait":"main.app .home"},
-{"name":"home-top","path":"","wait":"main.app .home"},
-{"name":"home-dark","path":"","dark":true,"wait":"main.app .home"},
-{"name":"home-tablet","path":"","size":"tablet","full":true,"wait":"main.app .home"},
-{"name":"home-phone","path":"","size":"phone","full":true,"wait":"main.app .home"},
-{"name":"home-phone-top","path":"","size":"phone","scale":2,"wait":"main.app .home"},
-{"name":"docs","path":"docs/index.html"}]
+[{"name": "home", "path": "", "full": true, "wait": "main.app .home"}, {"name": "home-top", "path": "", "wait": "main.app .home"}, {"name": "home-dark", "path": "", "dark": true, "wait": "main.app .home"}, {"name": "home-tablet", "path": "", "size": "tablet", "full": true, "wait": "main.app .home"}, {"name": "home-phone", "path": "", "size": "phone", "full": true, "wait": "main.app .home", "do": [{"eval": "[...document.querySelectorAll('.home a, .foot a')].map(a=>a.textContent+' '+Math.round(a.getBoundingClientRect().height)).join(', ')"}]}, {"name": "home-phone-top", "path": "", "size": "phone", "scale": 2, "wait": "main.app .home"}, {"name": "docs", "path": "docs/index.html"}]
