@@ -29,7 +29,6 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
 .gallery-page { row-gap: calc(60 * var(--u)); } .gallery-page > h1 + p { margin-top: calc(-40 * var(--u)); }
 .home section, .gallery-page section { display: grid; gap: var(--line); align-content: start; min-width: 0; }
 .home .part, .gallery-page > * { grid-column: 1 / -1; }
-.lead span { white-space: nowrap; }
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--line); }
 .go { padding: calc(8 * var(--u)) calc(16 * var(--u)); background: var(--ink); color: var(--ground); text-decoration: none; }
 .go:hover { text-decoration: underline; text-decoration-color: currentColor; }

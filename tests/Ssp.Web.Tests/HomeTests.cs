@@ -18,7 +18,7 @@ public partial class HomeTests : BunitContext
         string Read(params string[] path) => File.ReadAllText(Path.Combine([RepoPaths.Root, .. path]));
         var index = Read("src", "Ssp.Web", "wwwroot", "index.html");
 
-        Assert.StartsWith(What, Render<Home>().Find("h1").TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith(What, Render<Home>().Find("h1").TextContent.Replace((char)0xA0, ' '), StringComparison.OrdinalIgnoreCase);
         Assert.Contains(What, Title().Match(index).Value);
         Assert.All(Description().Matches(index), d => Assert.StartsWith(What, d.Groups[1].Value, StringComparison.OrdinalIgnoreCase));
         foreach (var opening in new[] { Read("README.md"), Read("docs", "index.md"), Read("src", "Ssp.Web", "wwwroot", "llms.txt") })
