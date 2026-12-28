@@ -100,8 +100,8 @@ The run is the same small-signal analysis as `ssp run`. It does not show clippin
 
 ### Plots, compare and knobs
 
-Plots shows the frequency response (magnitude in dB and phase), the impedance and the noise density. The
-response is that of the output node. "Show every node" adds the others. The axes
+Plots shows the frequency response (magnitude in dB and phase), the impedance and the noise density. The frequency
+response has a curve for the output and one for the input. "Show every node" adds the others. The axes
 are logarithmic in frequency.
 
 Compare plots the gain for a list of values of one part. Pick a part, type values such as `1k, 4k7, 10k`, and

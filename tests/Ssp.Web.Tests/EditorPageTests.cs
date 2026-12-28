@@ -59,13 +59,12 @@ public class EditorPageTests : BunitContext
     }
 
     [Fact]
-    public void PlotsShowTheOutputThenEachNodeAndEachLegendColourIsUnique()
+    public void PlotsShowTheOutputAndTheInputThenEachNodeAndEachLegendColourIsUnique()
     {
         var page = Run(Tl072Buffer());
 
         List<string> Legend() => page.Find("section.bode svg.line-chart").QuerySelectorAll(".legend text").Select(t => t.TextContent).ToList();
-        List<string> Curves() => page.Find("section.bode svg.line-chart").QuerySelectorAll("path.series title").Select(t => t.TextContent).ToList();
-        Assert.Equal(["out"], Curves());
+        Assert.Equal(["out", "in"], Legend());
 
         page.Find("input.show-nodes").Change(true);
 
