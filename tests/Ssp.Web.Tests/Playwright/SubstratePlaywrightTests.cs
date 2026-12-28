@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace Ssp.Web.Tests.Playwright;
 
 /// <summary>
-/// The V3 look (#416): a control is a word in brackets, the page is drawn between its two inks and in no
+/// The look: a control is a plain word, the page is drawn between its two inks and in no
 /// other colour, and a finger has 44 px to land on. The schematic keeps its drawing and a chart keeps a colour
 /// for each curve, so the ink check leaves the painted parts out.
 /// </summary>
@@ -13,29 +13,25 @@ public class SubstratePlaywrightTests
     static readonly TimeSpan Limit = TimeSpan.FromMinutes(3);
 
     [PlaywrightFact]
-    public Task Every_toolbar_control_is_a_bracket_control() => Run(async (page, _) =>
+    public Task A_toolbar_control_is_a_plain_word_and_Run_is_the_one_that_stands_out() => Run(async (page, _) =>
     {
-        var controls = await page.Locator("[role=toolbar] button:visible").AllAsync();
+        var controls = await page.Locator(".schematic-tools button:visible").AllAsync();
         Assert.True(controls.Count >= 4, $"The editor has {controls.Count} toolbar controls.");
 
+        var ground = await page.EvaluateAsync<string>("getComputedStyle(document.body).backgroundColor");
         var wrong = new List<string>();
         foreach (var control in controls)
         {
             var name = (await control.InnerTextAsync()).Trim();
-            var before = await Marks(control, "::before");
-            var after = await Marks(control, "::after");
-            if (!before.StartsWith("\"[\"", StringComparison.Ordinal)) wrong.Add($"{name} opens with {before}");
-            if (!after.StartsWith("\"]\"", StringComparison.Ordinal)) wrong.Add($"{name} closes with {after}");
-            // NOTE: The marks are drawn, not read: the alternative is empty, so a reader hears the word alone and
-            // the text content carries no bracket.
-            if (name.Contains('[') || name.Contains(']')) wrong.Add($"{name} has a bracket in its text");
+            var after = await control.EvaluateAsync<string>("e => getComputedStyle(e, '::after').content");
+            if (after is not ("none" or "normal")) wrong.Add($"{name} closes with {after}");
+            var filled = await control.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor") is var fill && fill != "rgba(0, 0, 0, 0)" && fill != ground;
+            var chosen = await control.GetAttributeAsync("aria-pressed") == "true";
+            if (filled != (chosen || name == "Run")) wrong.Add($"{name} has the background {fill}");
         }
 
         Assert.True(wrong.Count == 0, string.Join("; ", wrong));
     }).WaitAsync(Limit);
-
-    static async Task<string> Marks(ILocator control, string pseudo) =>
-        await control.EvaluateAsync<string>($"e => getComputedStyle(e, '{pseudo}').content");
 
     [PlaywrightFact]
     public Task No_colour_on_the_editor_is_off_the_two_inks() => Run(async (page, _) =>

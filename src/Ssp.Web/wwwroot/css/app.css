@@ -57,7 +57,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .dock-bar { position: relative; } .dock-panels-menu { position: absolute; z-index: 30; top: 100%; right: 0; box-sizing: border-box; width: min(26rem, calc(100vw - 1rem)); padding: 0.5rem; background: var(--bg); border: 1px solid; } .dock-panels-menu button { display: grid; grid-template-columns: 7rem 1fr; justify-content: start; width: 100%; text-align: left; } .dock-panels-menu .about, .dock-help { color: var(--dim); } .dock-panels-menu button:hover .about { color: inherit; } .dock-panels-menu p { margin: 0.5rem 0.5rem 0; } .dock-panels-menu .dock-reset { margin-top: 0.5rem; }
 .dc-nodes { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; }
 .dc-label { margin-left: 0.25rem; font-variant-numeric: tabular-nums; }
-.schematic svg { display: block; max-width: 100%; height: auto; } .schematic svg [font-family] { font-family: inherit; font-size: 13px; font-weight: normal; } .schematic-pins .net-voltage { font-size: 12px; }
+.schematic svg { display: block; max-width: 100%; height: auto; } .schematic-pins .net-voltage { font-size: 12px; }
 /* NOTE: The SVG canvas. The pin layer has the view box of the schematic, so it sits on the pins. Pins, parts and knobs take no browser pan. */
 .schematic-pins { touch-action: none; overflow: visible; }
 .schematic-pins .pin { fill: var(--bg); stroke: currentColor; stroke-width: 1.25; cursor: pointer; } .schematic-pins .pin:not(.active, .target, .problem, :hover) { r: 3px; }

@@ -15,7 +15,7 @@ public class DockPlaywrightTests
     public Task FloatDragAndDockAsTab() => FloatDragAndDockCore().WaitAsync(Limit);
 
     [PlaywrightFact]
-    public Task EachTabLooksDraggableAndItsDockMenuMovesThePanel() => DockMenuCore().WaitAsync(Limit);
+    public Task ATabDragsAndItsDockMenuMovesThePanel() => DockMenuCore().WaitAsync(Limit);
 
     static async Task DockMenuCore()
     {
@@ -33,8 +33,9 @@ public class DockPlaywrightTests
         var tab = page.Locator(".dock-tab[data-panel=knobs]");
         await tab.WaitForAsync(new() { Timeout = 60_000 });
         await Assertions.Expect(tab).ToHaveCSSAsync("cursor", "grab");
-        var grip = (await tab.Locator(".dock-grip").BoundingBoxAsync())!;
-        Assert.True(grip.Width >= 6 && grip.Height >= 10, $"The grip is {grip.Width}x{grip.Height} px.");
+        // NOTE: Only the tab that shows has the two controls, so the strip is words.
+        await Assertions.Expect(page.Locator(".dock-menu-btn[data-panel=knobs]")).ToBeHiddenAsync();
+        await tab.ClickAsync();
 
         // NOTE: By keyboard: the menu opens with the focus on Left, Escape gives the focus back, and Enter on Left docks the panel.
         var open = page.Locator(".dock-menu-btn[data-panel=knobs]");
@@ -80,6 +81,7 @@ public class DockPlaywrightTests
         var tabs = page.Locator(".dock-tab");
         var before = await tabs.CountAsync();
 
+        await page.Locator(".dock-tab[data-panel=text]").ClickAsync();
         await page.Locator(".dock-menu-btn[data-panel=text]").ClickAsync();
         await page.Locator(".dock-menu button", new() { HasTextString = "Float" }).ClickAsync();
         var bar = page.Locator(".dock-float-bar[data-panel=text]");
@@ -98,7 +100,8 @@ public class DockPlaywrightTests
         await page.Mouse.UpAsync();
 
         await Assertions.Expect(page.Locator(".dock-float-bar")).ToHaveCountAsync(0);
-        await Assertions.Expect(tabs).ToHaveCountAsync(before);
+        // NOTE: The schematic is no longer alone in its group, so it has a tab too.
+        await Assertions.Expect(tabs).ToHaveCountAsync(before + 1);
         var group = page.Locator(".dock-tabs", new() { Has = page.Locator(".dock-tab[data-panel=schematic]") });
         await Assertions.Expect(group.Locator(".dock-tab")).ToHaveCountAsync(2);
     }
@@ -120,28 +123,35 @@ public class DockPlaywrightTests
         var schematic = page.Locator(".dock-panel[data-panel=schematic]");
         var before = (await schematic.BoundingBoxAsync())!.Width;
 
-        // NOTE: The group of the netlist has five tabs, so the room stays with it until the last tab is hidden.
-        await page.Locator(".dock-close[aria-label='Hide Netlist']").ClickAsync();
+        // NOTE: The side strip has two groups, so the room stays with it until the last tab is hidden.
+        await Hide("text", "Netlist");
         await Assertions.Expect(page.Locator(".dock-panel[data-panel=text]")).ToHaveCountAsync(0);
-        await Assertions.Expect(page.Locator(".dock-open[data-panel=text]")).ToHaveTextAsync("+ Netlist");
 
+        await page.Locator("button.dock-panels").ClickAsync();
         await page.Locator(".dock-open[data-panel=text]").ClickAsync();
         await Assertions.Expect(page.Locator(".dock-panel[data-panel=text]")).ToHaveCountAsync(1);
-        await Assertions.Expect(page.Locator(".dock-open")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator(".dock-panels-menu")).ToHaveCountAsync(0);
 
-        foreach (var panel in new[] { "text", "knobs", "calculators", "compare", "clip" })
+        foreach (var (panel, title) in new[] { ("text", "Netlist"), ("knobs", "Knobs"), ("clip", "Listen"), ("plots", "Plots"), ("results", "Results") })
         {
-            await page.Locator($".dock-close[aria-label$='{(panel == "text" ? "Netlist" : char.ToUpper(panel[0]) + panel[1..])}']").ClickAsync();
+            await Hide(panel, title);
         }
 
         var after = (await schematic.BoundingBoxAsync())!.Width;
         Assert.True(after > before, $"The schematic was {before} px wide and is {after} px wide.");
         await page.ScreenshotAsync(new() { Path = Path.Combine(Path.GetTempPath(), "dock-hidden-1280.png") });
 
+        await page.Locator("button.dock-panels").ClickAsync();
         await page.Locator(".dock-open[data-panel=text]").ClickAsync();
         Assert.True((await schematic.BoundingBoxAsync())!.Width < after);
 
         await page.SetViewportSizeAsync(390, 800);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Path.GetTempPath(), "dock-390.png") });
+
+        async Task Hide(string panel, string title)
+        {
+            await page.Locator($".dock-tab[data-panel={panel}]").ClickAsync();
+            await page.Locator($".dock-close[aria-label='Hide {title}']").ClickAsync();
+        }
     }
 }

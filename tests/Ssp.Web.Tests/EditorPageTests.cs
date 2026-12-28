@@ -59,11 +59,16 @@ public class EditorPageTests : BunitContext
     }
 
     [Fact]
-    public void PlotsShowTopLevelNodesUntilTheToggleIsOnAndEachLegendColourIsUnique()
+    public void PlotsShowTheOutputThenEachNodeAndEachLegendColourIsUnique()
     {
         var page = Run(Tl072Buffer());
 
         List<string> Legend() => page.Find("section.bode svg.line-chart").QuerySelectorAll(".legend text").Select(t => t.TextContent).ToList();
+        List<string> Curves() => page.Find("section.bode svg.line-chart").QuerySelectorAll("path.series title").Select(t => t.TextContent).ToList();
+        Assert.Equal(["out"], Curves());
+
+        page.Find("input.show-nodes").Change(true);
+
         Assert.Equal(["out", "in", "vcc", "vee"], Legend());
 
         page.Find("input.show-internal").Change(true);
@@ -198,7 +203,7 @@ public class EditorPageTests : BunitContext
         // NOTE: In the default layout, the schematic is at the left and the netlist is in the strip at the right of it.
         var text = page.Find(".dock-panel[data-panel=text]");
         Assert.NotNull(text.QuerySelector("textarea"));
-        Assert.StartsWith("left: 72%;", text.GetAttribute("style"));
+        Assert.StartsWith("left: 70%;", text.GetAttribute("style"));
         var schematic = page.Find(".dock-panel[data-panel=schematic]");
         Assert.StartsWith("left: 0%;", schematic.GetAttribute("style"));
         var svg = schematic.QuerySelector(".schematic svg");
@@ -306,10 +311,11 @@ public class EditorPageTests : BunitContext
         var netlist = Fixture("divider-basic.cir").Replace("\r\n", "\n");
         var page = Typed(netlist);
         // NOTE: The calculator panel has no undo of its own. The editor history covers the write-back.
-        Assert.Empty(page.FindAll(".calculator-panel button.undo"));
-
+        page.Find(".dock-panels").Click();
+        page.Find(".dock-open[data-panel=calculators]").Click();
         page.Find("button.write").Click();
         Assert.NotEqual(netlist, Text(page));
+        Assert.Empty(page.FindAll(".calculator-panel button.undo"));
         page.Find("button.undo").Click();
 
         Assert.Equal(netlist, Text(page));
