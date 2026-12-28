@@ -27,8 +27,8 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
 
 .home, .gallery-page { display: grid; gap: calc(80 * var(--u)) var(--line); margin-top: calc(60 * var(--u)); }
 .gallery-page { row-gap: calc(60 * var(--u)); } .gallery-page > h1 + p { margin-top: calc(-40 * var(--u)); }
-.home section, .part { display: grid; gap: var(--line); align-content: start; min-width: 0; }
-.part, .gallery-page > * { grid-column: 1 / -1; }
+.home section, .gallery-page section { display: grid; gap: var(--line); align-content: start; min-width: 0; }
+.home .part, .gallery-page > * { grid-column: 1 / -1; }
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--line); }
 .go { padding: calc(8 * var(--u)) calc(16 * var(--u)); background: var(--ink); color: var(--ground); text-decoration: none; }
 .go:hover { text-decoration: underline; text-decoration-color: currentColor; }
@@ -71,12 +71,12 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
     .home, .gallery-page { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .home :is(.lead, .hear) { grid-column: span 2; }
     .home .lead { padding-right: calc(60 * var(--u)); }
-    .part { grid-template-columns: subgrid; }
-    .part > h2 { grid-column: 1; grid-row: 1; }
-    .part > :not(h2) { grid-column: 2 / -1; }
+    :is(.home, .gallery-page) .part { grid-template-columns: subgrid; }
+    :is(.home, .gallery-page) .part > h2 { grid-column: 1; grid-row: 1; }
+    :is(.home, .gallery-page) .part > :not(h2) { grid-column: 2 / -1; }
     /* The words of a section stand on the same line as its heading. */
     .home .part > :is(p, .set) { margin-top: calc(10 * var(--u)); } .home .part > :is(p, pre) ~ :is(p, pre) { margin-top: 0; }
-    .part > :is(.set, .gallery) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    :is(.home, .gallery-page) .part > :is(.set, .gallery) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .home .part > dl.set { grid-template-columns: subgrid; } .home dd { grid-column: 2 / -1; }
 }
 

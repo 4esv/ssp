@@ -40,7 +40,7 @@ public class SamplePickerTests : BunitContext
         choice = new SampleChoice(storage);
     }
 
-    // The Clip tab and the Virtual amp side by side, as the editor shows them, with one shared choice.
+    // The Listen tab and the Virtual amp side by side, as the editor shows them, with one shared choice.
     IRenderedComponent<CascadingValue<SampleChoice>> Panels(RenderCache? cache = null) =>
         Render<CascadingValue<SampleChoice>>(p => p
             .Add(c => c.Value, choice)
@@ -66,7 +66,7 @@ public class SamplePickerTests : BunitContext
         panels.InvokeAsync(() => panels.Find(selector).Change(value)).GetAwaiter().GetResult();
 
     [Fact]
-    public void TheChoiceInTheClipTabShowsInTheVirtualAmp()
+    public void TheChoiceInTheListenTabShowsInTheVirtualAmp()
     {
         var panels = Panels();
         var clip = ".clip-player .sample-select";
@@ -77,7 +77,6 @@ public class SamplePickerTests : BunitContext
         Assert.Equal("sweep", panels.Find(amp).GetAttribute("value"));
         Assert.Equal("Sample: Sweep 20 Hz-20 kHz", panels.Find(".virtual-amp .clip-source").TextContent);
         Assert.Equal("Sample: Sweep 20 Hz-20 kHz", panels.Find(".virtual-amp .amp-sample").TextContent);
-        Assert.Equal("Sample: Sweep 20 Hz-20 kHz", panels.Find(".clip-player > .clip-source").TextContent);
     }
 
     [Fact]

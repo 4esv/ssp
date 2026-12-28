@@ -36,7 +36,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 /* NOTE: Only the tab that shows has its two controls: ▾ to move the panel, × to hide it. */
 .dock-tab { cursor: grab; } .dock-tab:active { cursor: grabbing; } .dock-tab-item:not(:has([aria-selected="true"])) :is(.dock-menu-btn, .dock-close) { display: none; }
 .dock-close, .dock-menu-btn { padding: 0 0.25rem; min-width: 1.5rem; } .dock-menu { position: absolute; z-index: 10; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; padding: 0.25rem; background: var(--bg); border: 1px solid; }
-.dock-panel { position: absolute; box-sizing: border-box; overflow: auto; padding: 0.75rem 0.5rem; scrollbar-width: thin; background: var(--bg); } .dock-panel > section > h2:first-child { display: none; } /* NOTE: A plot in the dock scales to fit its panel, so the bottom dock shows the first plot whole (#343). */ .dock-panel[data-panel="plots"] { container-type: size; } .dock-panel[data-panel="plots"] h2 { margin: 0 0 0.25rem; } .dock-panel[data-panel="plots"] .line-chart { width: auto; max-width: 100%; max-height: calc(100cqh - 2.75rem); }
+.dock-panel { position: absolute; box-sizing: border-box; overflow: auto; padding: 0.75rem 0.5rem; scrollbar-width: thin; background: var(--bg); } .dock-panel > section:not(.bode, .impedance, .noise) > h2:first-child, .virtual-amp .clip-source, .virtual-amp h2, .amp-sample { display: none; } .dock-panel section > button { padding: 0; margin-right: calc(16 * var(--u)); } .dock-panel section > button:is([aria-pressed="true"], :active) { padding: 0 calc(8 * var(--u)); } .dock-panel p { margin: 0.5rem 0; } .sample-picker label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; } /* NOTE: A plot in the dock scales to fit its panel, so the bottom dock shows the first plot whole (#343). */ .dock-panel[data-panel="plots"] { container-type: size; } .dock-panel[data-panel="plots"] h2 { margin: 0 0 0.25rem; } .dock-panel[data-panel="plots"] .line-chart { width: auto; max-width: 100%; max-height: calc(100cqh - 2.75rem); }
 .dock-panel > textarea { box-sizing: border-box; width: 100%; height: 100%; resize: none; } .dock-panel-title { display: none; margin: 0 0 0.5rem; }
 .dock-splitter { position: absolute; z-index: 2; }
 .dock-splitter.row { width: 6px; transform: translateX(-3px); cursor: col-resize; } .dock-splitter.column { height: 6px; transform: translateY(-3px); cursor: row-resize; }
@@ -57,7 +57,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .dock-bar { position: relative; } .dock-panels-menu { position: absolute; z-index: 30; top: 100%; right: 0; box-sizing: border-box; width: min(26rem, calc(100vw - 1rem)); padding: 0.5rem; background: var(--bg); border: 1px solid; } .dock-panels-menu button { display: grid; grid-template-columns: 7rem 1fr; justify-content: start; width: 100%; text-align: left; } .dock-panels-menu .about, .dock-help { color: var(--dim); } .dock-panels-menu button:hover .about { color: inherit; } .dock-panels-menu p { margin: 0.5rem 0.5rem 0; } .dock-panels-menu .dock-reset { margin-top: 0.5rem; }
 .dc-nodes { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; }
 .dc-label { margin-left: 0.25rem; font-variant-numeric: tabular-nums; }
-.schematic svg { display: block; max-width: 100%; height: auto; } .schematic svg text { font-family: inherit; }
+.schematic svg { display: block; max-width: 100%; height: auto; } .schematic svg [font-family] { font-family: inherit; font-size: 13px; font-weight: normal; } .schematic-pins .net-voltage { font-size: 12px; }
 /* NOTE: The SVG canvas. The pin layer has the view box of the schematic, so it sits on the pins. Pins, parts and knobs take no browser pan. */
 .schematic-pins { touch-action: none; overflow: visible; }
 .schematic-pins .pin { fill: var(--bg); stroke: currentColor; stroke-width: 1.25; cursor: pointer; } .schematic-pins .pin:not(.active, .target, .problem, :hover) { r: 3px; }
@@ -95,7 +95,8 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .schematic-tools { display: flex; flex: none; gap: 0.25rem; align-items: center; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0.125rem; }
 .schematic-tools .tool-group { display: flex; flex: none; align-items: center; } .schematic-tools > .tool-group + .tool-group { margin-left: 0.75rem; }
 .schematic-tools .tool-group[aria-label="Parts"], .schematic-tools .tool-label { display: none; }
-.schematic-tools .toolbar { flex: none; flex-wrap: nowrap; min-width: 0; margin: 0; }
+/* NOTE: One row in the order of use: Run, the two steps back and forward, the tools, then the circuit as a whole. The group boxes stay for a reader. */
+.schematic-tools .toolbar { display: contents; } .schematic-tools .run { order: -1; } .schematic-tools > .tool-group { order: 1; } .schematic-tools > .tool-group[aria-label="Circuit"] { order: 2; } .schematic-tools .export-menu { order: 3; } .schematic-tools .start-here-button { order: 4; } .schematic-tools .toolbar-status { order: 5; }
 .schematic-tools button { flex: none; min-width: 0; white-space: nowrap; }
 .schematic-tools .live-line { order: 9; flex: 0 1 12rem; min-width: 5.5em; align-items: center; }
 .schematic-tools .toolbar-hint { white-space: nowrap; }
@@ -105,7 +106,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .schematic-tools .export-menu.open .export-items { position: absolute; z-index: 30; top: calc(100% + 0.25rem); left: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; padding: 0.25rem; background: var(--bg); border: 1px solid; }
 .schematic-tools .export-menu:not(.open) .export-items { display: contents; }
 .schematic-tools .export-menu:not(.open) .export-items > button { display: none; }
-.schematic-status { display: flex; gap: 1rem; align-items: baseline; flex: none; height: 1.5rem; overflow: hidden; white-space: nowrap; }
+.schematic-status { display: flex; gap: 1rem; align-items: center; flex: none; height: 2rem; padding: 0 calc(8 * var(--u)); overflow: hidden; white-space: nowrap; color: var(--dim); }
 .schematic-hint { flex: none; margin: 0; }
 .schematic-empty { margin: 1rem 0; }
 .schematic-blank { min-height: 12rem; }
@@ -119,7 +120,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .run-errors { margin: 0 0 0.25rem; padding-left: 1.25rem; }
 .amp-stack, .knobs { display: flex; flex-direction: column; gap: 0.5rem; }
 .amp-stage { display: flex; flex-direction: column; gap: 0.125rem; }
-.amp-stage select { width: 100%; }
+.amp-stage select { width: 100%; } .virtual-amp summary { cursor: pointer; } .amp-netlist { width: 100%; }
 .knob { display: grid; grid-template-columns: 4rem 1fr auto auto; gap: 0.5rem; align-items: center; }
 .switch { display: flex; gap: 0.5rem; align-items: center; }
 .switch .part { width: 4rem; }
@@ -176,7 +177,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .live-state.stale, .stale-mark { color: var(--dim); }
 .live-line { display: flex; gap: 0.5rem; flex: none; height: 1.5rem; min-height: 1.5rem; overflow: hidden; white-space: nowrap; }
 .live-failed { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.command-palette, .shortcut-sheet { position: fixed; top: 4rem; left: 50%; transform: translateX(-50%); width: min(32rem, calc(100vw - 2rem)); max-height: calc(100vh - 6rem); max-height: calc(100dvh - 5rem); overflow: auto; z-index: 20; padding: 0.25rem; background: var(--bg); border: 1px solid; }
+.command-palette, .shortcut-sheet { position: fixed; top: 4rem; left: 50%; transform: translateX(-50%); width: min(32rem, calc(100vw - 2rem)); max-height: calc(100vh - 6rem); max-height: calc(100dvh - 5rem); overflow: auto; z-index: 20; padding: 0.5rem; background: var(--bg); border: 1px solid; } .shortcut-sheet > :is(.start-here, .versions) { margin: 0 0.5rem; } .shortcut-sheet .versions { color: var(--dim); }
 .command-palette input { width: 100%; box-sizing: border-box; }
 .command-palette ul { list-style: none; margin: 0.25rem 0 0; padding: 0; }
 .command-palette li button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem; width: 100%; text-align: left; }

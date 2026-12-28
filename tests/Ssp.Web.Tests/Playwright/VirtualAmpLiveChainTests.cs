@@ -22,7 +22,7 @@ public class VirtualAmpLiveChainTests(ITestOutputHelper output)
     public async Task TryOnThePresetChainFinishesWithinTheLimit()
     {
         await using var session = await ClipPlayerTests.Session.Start(output);
-        await session.Page.Locator(".dock-tab[data-panel=amp]").ClickAsync();
+        await ClipPlayerTests.Session.Panel(session.Page, "amp");
 
         // NOTE: Before #225 the one-second progress timer could write "Rendering 1.0 of 1.0 s" over the final status while
         // the player loaded clip-player.js, and the status stayed so. A slow script load makes that gap sure on every machine.
@@ -63,9 +63,8 @@ public class VirtualAmpLiveChainTests(ITestOutputHelper output)
     public async Task TryOnTheDrawnFuzzPlaysThroughTheAmp()
     {
         await using var session = await ClipPlayerTests.Session.Start(output);
-        var netlist = session.Page.Locator("textarea").First;
-        await netlist.FillAsync(DrawnFuzz);
-        await session.Page.Locator(".dock-tab[data-panel=amp]").ClickAsync();
+        await ClipPlayerTests.Session.Fill(session.Page, DrawnFuzz);
+        await ClipPlayerTests.Session.Panel(session.Page, "amp");
         Assert.Contains("Xpedal", await session.Page.Locator("textarea.amp-netlist").InputValueAsync());
 
         // NOTE: The samples that the page hands to the audio output are what a user hears. Record them at start().
@@ -108,7 +107,7 @@ public class VirtualAmpLiveChainTests(ITestOutputHelper output)
     public async Task CancelOnThePresetChainStopsTheRender()
     {
         await using var session = await ClipPlayerTests.Session.Start(output);
-        await session.Page.Locator(".dock-tab[data-panel=amp]").ClickAsync();
+        await ClipPlayerTests.Session.Panel(session.Page, "amp");
 
         await session.Page.Locator(".virtual-amp button.amp-try").ClickAsync();
         await session.Page.WaitForFunctionAsync(

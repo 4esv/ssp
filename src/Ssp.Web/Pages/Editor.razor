@@ -152,8 +152,13 @@
             {
                 <section class="bode">
                     <h2>Frequency response</h2>
-                    <LineChart X="ac.Frequencies" Series="Shown(ac.MagnitudeDb)" Highlight="@result.OutputNode" LogX="true" XLabel="Frequency" XUnit="Hz" YLabel="Magnitude" YUnit="dB" />
-                    <LineChart X="ac.Frequencies" Series="Shown(ac.PhaseDegrees)" Highlight="@result.OutputNode" LogX="true" XLabel="Frequency" XUnit="Hz" YLabel="Phase" YUnit="°" />
+                    @* NOTE: The output is the question. The curves of the other nodes show when asked for. *@
+                    @if (result.OutputNode is not null)
+                    {
+                        <label><input type="checkbox" class="show-nodes" @bind="showNodes" /> Show every node</label>
+                    }
+                    <LineChart X="ac.Frequencies" Series="Curves(ac.MagnitudeDb)" Highlight="@result.OutputNode" LogX="true" XLabel="Frequency" XUnit="Hz" YLabel="Magnitude" YUnit="dB" />
+                    <LineChart X="ac.Frequencies" Series="Curves(ac.PhaseDegrees)" Highlight="@result.OutputNode" LogX="true" XLabel="Frequency" XUnit="Hz" YLabel="Phase" YUnit="°" />
                 </section>
             }
 
@@ -247,7 +252,7 @@
     public static DockModel DefaultLayout() => new(new DockSplit(SplitDirection.Row,
     [
         new DockTabs(["schematic"]),
-        new DockSplit(SplitDirection.Column, [new DockTabs(["clip", "knobs", "text"]), new DockTabs(["plots", "results"])], [0.45, 0.55]),
+        new DockSplit(SplitDirection.Column, [new DockTabs(["clip", "knobs", "text"]), new DockTabs(["plots", "results"])], [0.38, 0.62]),
     ], [0.7, 0.3]), ["amp", "monitor", "compare", "calculators", "dc"]);
 
     static readonly (string Id, string Title)[] SheetPanels =
@@ -833,6 +838,13 @@
 
     // NOTE: The top-level nodes show, the output node first. The toggle adds the nodes inside subcircuits (#341).
     bool showInternal;
+
+    bool showNodes;
+
+    IReadOnlyDictionary<string, IReadOnlyList<double>> Curves(IReadOnlyDictionary<string, IReadOnlyList<double>> series) =>
+        !showNodes && result?.OutputNode is { } output && series.TryGetValue(output, out var curve)
+            ? new Dictionary<string, IReadOnlyList<double>> { [output] = curve }
+            : Shown(series);
 
     IReadOnlyDictionary<string, IReadOnlyList<double>> Shown(IReadOnlyDictionary<string, IReadOnlyList<double>> series) =>
         NodeView.Names(series.Keys, result?.OutputNode, showInternal).ToDictionary(n => n, n => series[n]);
