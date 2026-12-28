@@ -7,16 +7,18 @@
 @implements IDisposable
 
 <section class="clip-player">
-    <h2>Clip</h2>
-    <p class="panel-hint">Play a sample through the circuit. Pick the sample, then press Play clip.</p>
+    <h2>Listen</h2>
 
     @if (ShowPicker)
     {
         <SamplePicker />
     }
-    <p class="clip-source">Sample: @Choice.Name</p>
+    else
+    {
+        <p class="clip-source">Sample: @Choice.Name</p>
+    }
 
-    <button type="button" class="clip-play" @onclick="() => Try(Netlist)" disabled="@busy">Play clip</button>
+    <button type="button" class="clip-play" @onclick="() => Try(Netlist)" disabled="@busy">Play</button>
     <button type="button" class="clip-render-again" @onclick="() => Try(Netlist, force: true)" disabled="@busy">Render again</button>
     @if (OutOfDate)
     {
@@ -45,7 +47,7 @@
 
     static readonly Assembly Resources = typeof(ClipPlayer).Assembly;
 
-    /// <summary>The netlist that the Play clip button renders the clip through.</summary>
+    /// <summary>The netlist that the Play button renders the clip through.</summary>
     [Parameter] public string Netlist { get; set; } = "";
 
     // A render that runs longer than this many seconds asks the user to cancel.

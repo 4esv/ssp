@@ -37,8 +37,8 @@
 
 <ProjectBar Store="store" Current="project" State="@saveState" Starter="@Starter()" Open="OpenProject" Rename="Rename" Export="Export" />
 
-<DockLayout @ref="dock" Default="DefaultLayout" StorageKey="ssp.dock.editor.v2">
-    <DockPanel Id="text" Title="Netlist">
+<DockLayout @ref="dock" Default="DefaultLayout" StorageKey="ssp.dock.editor.v3" Main="schematic">
+    <DockPanel Id="text" Title="Netlist" About="The circuit as text">
         <textarea class="mono" @bind="netlist" @bind:event="oninput" @bind:after="Typed" rows="16" cols="80" spellcheck="false" aria-label="Netlist"></textarea>
     </DockPanel>
 
@@ -76,19 +76,19 @@
         </SchematicEditor>
     </DockPanel>
 
-    <DockPanel Id="dc" Title="DC overlay">
+    <DockPanel Id="dc" Title="DC overlay" About="The resting voltages, by node">
         <DcOverlay OperatingPoint="@result?.OperatingPoint" Stale="@stale" />
     </DockPanel>
 
-    <DockPanel Id="knobs" Title="Knobs">
+    <DockPanel Id="knobs" Title="Knobs" About="Turn the pots and flip the switches">
         <Knobs Netlist="@netlist" NetlistChanged="Retune" />
     </DockPanel>
 
-    <DockPanel Id="calculators" Title="Calculators">
+    <DockPanel Id="calculators" Title="Calculators" About="Work out a part's value">
         <CalculatorPanel Netlist="@drawn" Layout="schematicLayout" Changed="Edit" />
     </DockPanel>
 
-    <DockPanel Id="results" Title="Results">
+    <DockPanel Id="results" Title="Results" About="Voltages and warnings">
         @if (runFailure is not null)
         {
             <p class="run-failed" role="alert">@runFailure</p>
@@ -136,7 +136,7 @@
         }
     </DockPanel>
 
-    <DockPanel Id="plots" Title="Plots">
+    <DockPanel Id="plots" Title="Plots" About="Frequency response, impedance and noise">
         @if (result is null)
         {
             <p class="panel-hint">Run to plot. Frequency response, impedance and noise show here.</p>
@@ -175,19 +175,19 @@
         }
     </DockPanel>
 
-    <DockPanel Id="compare" Title="Compare">
+    <DockPanel Id="compare" Title="Compare" About="Overlay a few values of one part">
         <Compare Netlist="@drawn" />
     </DockPanel>
 
-    <DockPanel Id="clip" Title="Clip">
+    <DockPanel Id="clip" Title="Listen" About="Play a sample through the circuit">
         <ClipPlayer @ref="clipPlayer" Netlist="@netlist" Cache="renders" />
     </DockPanel>
 
-    <DockPanel Id="monitor" Title="Monitor">
+    <DockPanel Id="monitor" Title="Monitor" About="Play your own guitar through it, live">
         <LiveMonitor Netlist="@netlist" />
     </DockPanel>
 
-    <DockPanel Id="amp" Title="Virtual amp">
+    <DockPanel Id="amp" Title="Virtual amp" About="Hear it in front of an amp and a cabinet">
         <VirtualAmp Pedal="@netlist" Cache="renders" />
     </DockPanel>
 </DockLayout>
@@ -246,14 +246,14 @@
     // NOTE: The schematic is the largest cell. The other panels are tabs in one strip at the side and one strip under it. At 1512x900 the side strip fits its tabs and the bottom strip holds one whole plot (#343).
     public static DockModel DefaultLayout() => new(new DockSplit(SplitDirection.Row,
     [
-        new DockSplit(SplitDirection.Column, [new DockTabs(["schematic"]), new DockTabs(["results", "plots", "dc", "compare", "clip", "monitor", "amp"])], [0.75, 0.25]),
-        new DockTabs(["text", "knobs", "calculators"]),
-    ], [0.72, 0.28]));
+        new DockTabs(["schematic"]),
+        new DockSplit(SplitDirection.Column, [new DockTabs(["clip", "knobs", "text"]), new DockTabs(["plots", "results"])], [0.45, 0.55]),
+    ], [0.7, 0.3]), ["amp", "monitor", "compare", "calculators", "dc"]);
 
     static readonly (string Id, string Title)[] SheetPanels =
     [
         ("text", "Netlist"), ("knobs", "Knobs"), ("results", "Results"), ("plots", "Plots"), ("calculators", "Calculators"),
-        ("dc", "DC"), ("compare", "Compare"), ("clip", "Clip"), ("monitor", "Monitor"), ("amp", "Amp"),
+        ("dc", "DC"), ("compare", "Compare"), ("clip", "Listen"), ("monitor", "Monitor"), ("amp", "Amp"),
     ];
 
     // The panel that the narrow bar has open, or null.
@@ -264,6 +264,7 @@
         if (sheet != id)
         {
             sheet = id;
+            if (dock is not null) await dock.Show(id);
             return;
         }
 
