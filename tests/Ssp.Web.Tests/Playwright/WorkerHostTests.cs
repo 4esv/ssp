@@ -53,7 +53,7 @@ public class WorkerHostTests(ITestOutputHelper output)
         page.PageError += (_, error) => output.WriteLine("page error: " + error);
         page.Worker += (_, worker) => worker.Console += (_, message) => output.WriteLine("worker console: " + message.Text);
         await page.GotoAsync(baseUrl);
-        await Assertions.Expect(page.Locator("pre")).ToContainTextAsync("SpiceSharp", new() { Timeout = 60_000 });
+        await page.Locator("main.app .home").WaitForAsync(new() { Timeout = 60_000 });
 
         await page.EvaluateAsync(StartRender, new object[] { netlist, Fs, Seconds });
         await Task.Delay(2_000);
