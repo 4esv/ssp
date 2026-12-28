@@ -96,8 +96,8 @@ body:has(.editor) .bar a[href="editor"] { text-decoration: none; }
     .editor > .dock-layout { margin-top: -0.25rem; }
 }
 
-/* The words on the drawing are in the face of the page. It is narrow, so they are a little larger. */
-.schematic svg [font-family] { font-family: inherit; font-size: 13px; font-weight: normal; }
+/* A drawing scales, and the pixels of the page's face blur off their grid. So the words on a drawing or a plot are in a plain face. */
+.schematic svg .net-voltage, .line-chart { font-family: sans-serif; }
 
 /* A finger needs 44 px. */
 @media (pointer: coarse) {

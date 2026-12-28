@@ -9,18 +9,18 @@ about each. A link opens that circuit by its name, for example <https://ssp.aesv
 
 ## The editor
 
-The editor has panels: Netlist, Schematic, Knobs, Results, Plots, Calculators, DC overlay, Compare, Clip,
-Monitor and Virtual amp. On a narrow screen the schematic fills the screen, and the panel bar at the bottom
-opens one other panel over it.
+The editor opens with the schematic at the left, and Listen, Knobs, Netlist, Plots and Results at the right.
+Press Panels at the top to open one of the others: Virtual amp, Monitor, Compare, Calculators and DC overlay.
+On a narrow screen the schematic fills the screen, and the panel bar at the bottom opens one other panel over it.
 The netlist is the source of truth. The schematic is a drawing of it. A change in the schematic changes the
 netlist, and a change in the netlist redraws the schematic. The name of the project and the Projects list
 are at the top.
 
 ### Arrange the panels
 
-On a wide screen each panel has a tab. Drag a tab to move its panel. Outlines show the places where you can
+On a wide screen each panel beside the schematic has a tab. Drag a tab to move its panel. Outlines show the places where you can
 drop it: an edge of a group, or the middle of a group for a tab beside its panels.
-You can also press ▾ on the tab. The Dock menu has these choices:
+You can also press ▾ beside the tab that shows. The Dock menu has these choices:
 
 | Choice | What it does |
 |---|---|
@@ -28,8 +28,8 @@ You can also press ▾ on the tab. The Dock menu has these choices:
 | With Schematic, With Results, and so on | Makes the panel a tab beside that panel. |
 | Float | Puts the panel in a window over the layout. |
 
-Press – on a tab to hide its panel. Press the name of a hidden panel at the top to show it again.
-Reset layout puts all panels back.
+Press × beside a tab to hide its panel. Press Panels, then its name, to show it again.
+Reset layout, in the same menu, puts each panel back.
 
 On a phone there are no groups and no edges. Tap a name in the panel bar to open that panel. Tap it again to
 hide the panel.
@@ -73,7 +73,7 @@ The Ground tool, or Ground in the menu, ties a pin to ground (node 0). A circuit
 
 A Jack in marks the input of the circuit, a Jack out the output. They write the `* ssp:input` and
 `* ssp:output` lines of the netlist. Tap a pin first, then tap Jack in or Jack out in the palette, or pick it
-in the menu of the pin. Clip, Monitor and the Virtual amp need a Jack in. The Virtual amp also needs a Jack out.
+in the menu of the pin. Listen, Monitor and the Virtual amp need a Jack in. The Virtual amp also needs a Jack out.
 The marker is at a pin of the node, where it covers no part, label or wire. If the pin has no room, a lead joins them.
 
 ### Select, move and edit
@@ -96,7 +96,7 @@ and the schematic shows the voltage on each net. An edit solves the circuit agai
 after the last change. The toolbar shows "Solving…" during the solve and "Stale" when the last edit does not
 solve. The results then stay from the last good run.
 
-The run is the same small-signal analysis as `ssp run`. It does not show clipping. Use Clip to hear it.
+The run is the same small-signal analysis as `ssp run`. It does not show clipping. Use Listen to hear it.
 
 ### Plots, compare and knobs
 
@@ -107,13 +107,13 @@ Compare plots the gain for a list of values of one part. Pick a part, type value
 press Compare. Freeze keeps a result on the plot while you change the circuit.
 Knobs shows a slider for each `* ssp:knob` line and a button group for each switch.
 
-### Play a clip
+### Listen
 
-The Clip panel renders a sample through the circuit and plays it. It is a transient analysis, like
+The Listen panel renders a sample through the circuit and plays it. It is a transient analysis, like
 `ssp render`, so a clipper clips.
 
 1. Pick a sample, or choose "Load a WAV file...".
-2. Press Play clip. Run also starts a clip when the run has no errors.
+2. Press Play. Run also starts a clip when the run has no errors.
 3. Press Render again to render again, Cancel to stop a render, and Download WAV to save the result.
 
 The clip plays through a cabinet impulse response when the sample rate fits it.
