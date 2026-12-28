@@ -11,7 +11,14 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - "Playwright.FreshPage"
+          - "Playwright.FreshPage|Playwright.HomeLink|Playwright.HomePlaywright|Playwright.Smoke|Playwright.WorkerHost"
+          - "Playwright.Block|Playwright.ClipPlayer"
+          - "Playwright.EditorStarter|Playwright.Color|Playwright.EditorLayout|Playwright.Group|Playwright.Dock|Playwright.Drag|Playwright.Gallery"
+          - "Playwright.EngineSpeed|Playwright.DrawAFuzz|Playwright.HelpClose|Playwright.LiveMonitor|Playwright.LiveRun"
+          - "Playwright.Palette|Playwright.Opamp"
+          - "Playwright.PedalFlow|Playwright.Phone|Playwright.ProjectReload|Playwright.Substrate"
+          - "Playwright.Touch|Playwright.VirtualAmp|Playwright.Zoom"
+          - "Playwright.Monkey"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
