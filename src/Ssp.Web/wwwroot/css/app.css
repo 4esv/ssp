@@ -177,7 +177,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .live-state.stale, .stale-mark { color: var(--dim); }
 .live-line { display: flex; gap: 0.5rem; flex: none; height: 1.5rem; min-height: 1.5rem; overflow: hidden; white-space: nowrap; }
 .live-failed { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.command-palette, .shortcut-sheet { position: fixed; top: 4rem; left: 50%; transform: translateX(-50%); width: min(32rem, calc(100vw - 2rem)); max-height: calc(100vh - 6rem); max-height: calc(100dvh - 5rem); overflow: auto; z-index: 20; padding: 0.5rem; background: var(--bg); border: 1px solid; } .shortcut-sheet > :is(.start-here, .versions) { margin: 0 0.5rem; } .shortcut-sheet .versions { color: var(--dim); }
+.command-palette, .shortcut-sheet { position: fixed; box-sizing: border-box; top: 4rem; left: 50%; transform: translateX(-50%); width: min(32rem, calc(100vw - 2rem)); max-height: calc(100vh - 6rem); max-height: calc(100dvh - 5rem); overflow: auto; z-index: 20; padding: 0.5rem; background: var(--bg); border: 1px solid; } .shortcut-sheet > :is(.start-here, .versions) { margin: 0 0.5rem; } .shortcut-sheet .versions { color: var(--dim); }
 .command-palette input { width: 100%; box-sizing: border-box; }
 .command-palette ul { list-style: none; margin: 0.25rem 0 0; padding: 0; }
 .command-palette li button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem; width: 100%; text-align: left; }
