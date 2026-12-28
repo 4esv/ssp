@@ -90,10 +90,11 @@ body:has(.editor) > .foot { display: none; }
 body:has(.editor) .bar a[href="editor"] { text-decoration: none; }
 .editor { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); }
 @media (min-width: 60rem) and (min-height: 30.01rem) {
+    body .editor { padding-top: 0; }
     .editor > :is(.project-bar, .dock-bar) { position: absolute; z-index: 21; top: 0; height: var(--bar); margin: 0; }
     .editor > .project-bar { left: calc(60 * var(--u)); width: calc(480 * var(--u)); }
     .editor > .dock-bar { display: flex; align-items: center; z-index: 22; right: calc(200 * var(--u)); }
-    .editor > .dock-layout { margin-top: -0.25rem; }
+    body .editor > .dock-layout { margin-top: 0.5rem; }
 }
 
 /* A drawing scales, and the pixels of the page's face blur off their grid. So the words on a drawing or a plot are in a plain face. */

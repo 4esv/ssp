@@ -18,6 +18,10 @@ public class SmokeTests
         var page = await browser.NewPageAsync();
         await page.GotoAsync(baseUrl);
 
-        await Assertions.Expect(page.Locator("pre")).ToContainTextAsync("SpiceSharp 3.2.3", new() { Timeout = 60_000 });
+        // NOTE: The shortcut sheet of the editor has the versions. The link is in the page that the app made, so the app has started.
+        await page.Locator("main.app a[href=editor]").ClickAsync(new() { Timeout = 60_000 });
+        await page.Locator("button.start-here-button").ClickAsync(new() { Timeout = 60_000 });
+
+        await Assertions.Expect(page.Locator(".shortcut-sheet .versions")).ToContainTextAsync("SpiceSharp 3.2.3");
     }
 }
