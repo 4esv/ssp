@@ -96,8 +96,16 @@ body:has(.editor) .bar a[href="editor"] { text-decoration: none; }
     .editor > .dock-layout { margin-top: -0.25rem; }
 }
 
-/* The words on the drawing are in the face of the page. It is narrow, so they are a little larger. */
-.schematic svg [font-family] { font-family: inherit; font-size: 13px; font-weight: normal; }
+/* On a phone the name of the project stands in the bar too, in the place of the page that is open. */
+@media (max-width: 48rem) and (orientation: portrait) {
+    body:has(.editor) .bar a[href="editor"], .project-state { display: none; }
+    .editor { padding: 0 0.5rem; }
+    .editor > .project-bar { position: absolute; z-index: 21; top: 0; left: 3.25rem; right: calc(8.25rem + 0.5rem); height: var(--bar); margin: 0; }
+    .editor > .project-bar .project-list { position: fixed; top: var(--bar); left: 0.5rem; right: 0.5rem; width: auto; }
+}
+
+/* A drawing scales, and the pixels of the page's face blur off their grid. So the words on a drawing or a plot are in a plain face. */
+.schematic svg .net-voltage, .line-chart { font-family: sans-serif; }
 
 /* A finger needs 44 px. */
 @media (pointer: coarse) {
