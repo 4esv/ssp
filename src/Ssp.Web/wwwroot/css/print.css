@@ -5,6 +5,8 @@ input,
 select,
 a,
 .knobs,
+.bar,
+.foot,
 .compare,
 #blazor-error-ui {
     display: none !important;

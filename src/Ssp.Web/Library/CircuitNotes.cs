@@ -1,0 +1,27 @@
+namespace Ssp.Web.Library;
+
+/// <summary>What a library circuit does, in one line for a reader who does not know the circuit, and the group that the gallery shows it in.</summary>
+public sealed record CircuitNote(string FileName, string Group, string Text);
+
+/// <summary>The gallery's order: the simplest group and the simplest circuit come first.</summary>
+public static class CircuitNotes
+{
+    /// <summary>One note for each file in <c>circuits/library/</c>.</summary>
+    public static IReadOnlyList<CircuitNote> All { get; } =
+    [
+        new("clean-boost.cir", "Boosts", "One transistor. The simplest circuit here."),
+        new("boost-mosfet-2n7000.cir", "Boosts", "One MOSFET, which loads the pickups very little."),
+        new("gain-two-stage-tl072.cir", "Boosts", "Two op-amp stages, one after the other, for a lot of clean gain."),
+        new("overdrive-808.cir", "Overdrive and Distortion", "Diodes in the op-amp's feedback clip softly, and the mids stand out."),
+        new("overdrive-mosfet-2n7000.cir", "Overdrive and Distortion", "MOSFETs do the gain and the clipping."),
+        new("clip-feedback-led-tl072.cir", "Overdrive and Distortion", "The clipping stage alone, with two red LEDs."),
+        new("distortion-rat.cir", "Overdrive and Distortion", "An op-amp turned up far, then diodes that cut the peaks flat."),
+        new("fuzz-transistor-diode.cir", "Fuzz", "One transistor and two diodes."),
+        new("fuzz-face-si.cir", "Fuzz", "Two transistors that push the wave close to a square."),
+        new("fuzz-muff.cir", "Fuzz", "Four transistors and two rounds of clipping, for a long sustain."),
+        new("octave-up-transformer.cir", "Fuzz", "A transformer and four diodes fold the wave, so it sounds an octave higher."),
+        new("tone-baxandall-active-tl072.cir", "Tone and Preamps", "Bass and treble knobs that cut and lift."),
+        new("buffer-bootstrap-tl072.cir", "Tone and Preamps", "Passes the signal on unchanged, so a long cable costs no treble."),
+        new("preamp-tube-12ax7.cir", "Tone and Preamps", "Both halves of a 12AX7 on 300 V. That voltage kills, so this one is for the simulator."),
+    ];
+}

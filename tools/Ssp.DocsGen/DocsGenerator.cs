@@ -29,7 +29,7 @@ public static class DocsGenerator
         ("models/README.md", "models.html"),
     ];
 
-    // The tones are Axel's (aesv-ui DESIGN.md), by day and by night. The glyph is his maker's mark at the foot.
+    // The tones are those of the app (aesv-ui DESIGN.md), by day and by night.
     const string Css = """
         :root { color-scheme: light dark; --ground: #ece5dc; --rule: #bfb6a9; --dim: #625d57; --ink: #241f1a; }
         @media (prefers-color-scheme: dark) { :root { --ground: #161a1f; --rule: #383d46; --dim: #918c85; --ink: #e3ded6; } }
@@ -43,7 +43,6 @@ public static class DocsGenerator
         table { border-collapse: collapse; }
         th, td { border: 1px solid var(--rule); padding: 0.25rem 0.5rem; text-align: left; }
         img { max-width: 100%; }
-        body::after { content: ''; display: block; margin-top: 3rem; width: 24px; height: 27px; background: var(--ink); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 9' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h2v1h-2zM3 1h3v1h-3zM2 2h1v1h-1zM5 2h2v1h-2zM1 3h2v1h-2zM6 3h1v1h-1zM1 4h2v1h-2zM6 4h2v1h-2zM1 5h4v1h-4zM6 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM1 7h2v1h-2zM6 7h2v1h-2zM0 8h3v1h-3zM5 8h3v1h-3z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
         """;
 
     // A search engine shows about 70 to 160 characters. Take the first paragraphs until they fill it.
@@ -214,7 +213,7 @@ public static class DocsGenerator
             {body}</main>
             <footer>
             <p>This page as <a href="{name}.md">Markdown</a> or <a href="{name}.txt">plain text</a>.</p>
-            <p><a href="https://aesv.io">by Axel</a></p>
+            <p>Made by <a href="https://aesv.io">Axel</a></p>
             </footer>
             </body>
             </html>
