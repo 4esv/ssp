@@ -22,7 +22,7 @@ public partial class HomeTests : BunitContext
         Assert.Contains(What, Title().Match(index).Value);
         Assert.All(Description().Matches(index), d => Assert.StartsWith(What, d.Groups[1].Value, StringComparison.OrdinalIgnoreCase));
         foreach (var opening in new[] { Read("README.md"), Read("docs", "index.md"), Read("src", "Ssp.Web", "wwwroot", "llms.txt") })
-            Assert.Contains(What, opening.Split('\n', StringSplitOptions.RemoveEmptyEntries)[1]);
+            Assert.Contains(What, opening.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)[1]);
     }
 
     [Fact]
