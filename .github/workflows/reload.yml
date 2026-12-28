@@ -1,0 +1,13 @@
+name: reload
+on:
+  push:
+    branches: [scratch-pictures]
+permissions:
+  contents: read
+jobs:
+  reload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir /tmp/r && cp shots/reload.mjs /tmp/r && cd /tmp/r && npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium firefox webkit >/dev/null 2>&1 && node reload.mjs
