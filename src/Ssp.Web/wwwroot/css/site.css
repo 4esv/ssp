@@ -48,6 +48,9 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
 .set li { display: grid; gap: var(--line); align-content: start; grid-template-rows: auto auto 1fr; }
 .set img { width: 100%; height: calc(170 * var(--u)); object-fit: contain; object-position: left center; }
 #start ~ .set li { gap: 0; }
+/* The three ways line up across: the words, then the picture or the commands, then the link. */
+.ways-to-build li { grid-row: span 4; grid-template-rows: subgrid; }
+.ways-to-build pre { margin: 0; align-self: start; } .ways-to-build img { height: calc(140 * var(--u)); }
 /* A drawing keeps its own scale where it can. One that is taller than it is wide shows its top and fades out. */
 .gallery { display: grid; gap: calc(40 * var(--u)) var(--line); }
 .gallery a { display: grid; gap: calc(12 * var(--u)); text-decoration: none; }
@@ -113,6 +116,8 @@ body:has(.editor) .bar a[href="editor"] { text-decoration: none; }
 /* A finger needs 44 px. */
 @media (pointer: coarse) {
     .sounds button { height: 2.75rem; min-width: 2.75rem; }
-    .go, .ways a, .home :is(h3, .about, .more, .part > p) a, .foot a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    .go, .ways a, .home :is(h3, .more, li > p) a, .foot a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    /* A link inside a sentence gets its 44 px from padding, so the lines of the sentence stay even. */
+    .home :is(.about, .part > p:not(.more)) a { padding-block: 0.8rem; }
     .go { padding-block: 0; }
 }

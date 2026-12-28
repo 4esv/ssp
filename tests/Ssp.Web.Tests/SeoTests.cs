@@ -75,8 +75,7 @@ public sealed partial class SeoTests : IDisposable
 
         Assert.InRange(title.Length, 30, 60);
         Assert.StartsWith("SSP", title);
-        Assert.Contains("pedal", title);
-        Assert.Contains("circuit", title);
+        Assert.Contains("guitar pedal builder", title);
     }
 
     [Fact]
