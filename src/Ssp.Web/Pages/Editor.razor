@@ -203,10 +203,12 @@
     <p class="sheet-hint" role="note">Tap the tab again to hide this panel.</p>
 }
 <nav class="panel-bar" aria-label="Panels">
-    @foreach (var (id, title) in SheetPanels)
+    @* NOTE: The five panels of a first circuit fit one row. More shows the others over it. *@
+    @foreach (var (id, title) in SheetPanels.Where((p, i) => i < FirstPanels || morePanels || p.Id == sheet))
     {
-        <button type="button" data-panel="@id" aria-pressed="@(sheet == id ? "true" : "false")" @onclick="() => Sheet(id)">@title</button>
+        <button type="button" data-panel="@id" aria-pressed="@(sheet == id ? "true" : "false")" @key="id" @onclick="() => Sheet(id)">@title</button>
     }
+    <button type="button" class="more-panels" aria-expanded="@(morePanels ? "true" : "false")" @onclick="() => morePanels = !morePanels">More</button>
 </nav>
 </CascadingValue>
 </CascadingValue>
@@ -257,9 +259,11 @@
 
     static readonly (string Id, string Title)[] SheetPanels =
     [
-        ("text", "Netlist"), ("knobs", "Knobs"), ("results", "Results"), ("plots", "Plots"), ("calculators", "Calculators"),
-        ("dc", "DC"), ("compare", "Compare"), ("clip", "Listen"), ("monitor", "Monitor"), ("amp", "Amp"),
+        ("clip", "Listen"), ("knobs", "Knobs"), ("plots", "Plots"), ("results", "Results"), ("text", "Netlist"),
+        ("amp", "Amp"), ("monitor", "Monitor"), ("compare", "Compare"), ("calculators", "Calculators"), ("dc", "DC"),
     ];
+    const int FirstPanels = 5;
+    bool morePanels;
 
     // The panel that the narrow bar has open, or null.
     string? sheet;
@@ -269,6 +273,7 @@
         if (sheet != id)
         {
             sheet = id;
+            morePanels = false;
             if (dock is not null) await dock.Show(id);
             return;
         }
