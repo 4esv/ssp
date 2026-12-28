@@ -17,7 +17,7 @@ public static class CircuitNotes
         new("clip-feedback-led-tl072.cir", "Overdrive and Distortion", "The clipping stage alone, with two red LEDs."),
         new("distortion-rat.cir", "Overdrive and Distortion", "An op-amp turned up far, then diodes that cut the peaks flat."),
         new("fuzz-transistor-diode.cir", "Fuzz", "One transistor and two diodes."),
-        new("fuzz-face-si.cir", "Fuzz", "Two transistors that push the wave close to a square."),
+        new("fuzz-face-si.cir", "Fuzz", "Two transistors that switch almost fully on and off."),
         new("fuzz-muff.cir", "Fuzz", "Four transistors and two rounds of clipping, for a long sustain."),
         new("octave-up-transformer.cir", "Fuzz", "A transformer and four diodes fold the wave, so it sounds an octave higher."),
         new("tone-baxandall-active-tl072.cir", "Tone and Preamps", "Bass and treble knobs that cut and lift."),

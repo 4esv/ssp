@@ -12,6 +12,7 @@
 body:has(.gallery) .bar a[href="gallery"] { text-decoration: none; }
 @media (pointer: coarse) { .bar a { min-width: 2.75rem; justify-content: center; } .bar .bar-home { justify-content: flex-start; } }
 
+#app, #app > main { margin: 0; padding: 0; }
 body:not(:has(.editor)) { padding: 0 var(--m); }
 /* An address inside the app opens there, so the landing page of the first paint stays out of sight. */
 .opening #app > main:not(.app) > * { display: none; }
@@ -52,7 +53,7 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
 .gallery a { display: grid; gap: calc(12 * var(--u)); text-decoration: none; }
 .gallery .title { text-decoration: underline; text-decoration-thickness: var(--u); text-underline-offset: calc(4 * var(--u)); text-decoration-color: var(--half); }
 .gallery a:hover .title { text-decoration-color: currentColor; }
-.gallery img { width: 100%; height: calc(220 * var(--u)); object-fit: contain; object-position: left bottom; }
+.gallery img { width: 100%; height: calc(180 * var(--u)); object-fit: contain; object-position: left bottom; }
 .gallery .tall img { object-fit: cover; object-position: left top; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .home dt { color: var(--ink); }
 .home dl { gap: 0; }

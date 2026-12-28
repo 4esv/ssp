@@ -46,7 +46,8 @@ public static class DocsGenerator
         .bar a:first-child { margin-right: auto; text-decoration: none; }
         .pages { margin: calc(20 * var(--u)) 0; color: var(--dim); }
         main, footer { max-width: calc(660 * var(--u)); }
-        .substrate main :is(h1, h2) { margin: calc(60 * var(--u)) 0 calc(20 * var(--u)); font-size: calc(34 * var(--u)); line-height: calc(40 * var(--u)); font-weight: normal; text-wrap: balance; }
+        .substrate > main { margin: 0; }
+        .substrate main :is(h1, h2) { font-family: inherit; margin: calc(60 * var(--u)) 0 calc(20 * var(--u)); font-size: calc(34 * var(--u)); line-height: calc(40 * var(--u)); font-weight: normal; text-wrap: balance; }
         .substrate main h1 { margin-top: 0; }
         .substrate main :is(h3, h4) { margin: calc(40 * var(--u)) 0 0; font: inherit; color: var(--dim); }
         main :is(p, ul, ol, table, pre) { margin: calc(20 * var(--u)) 0; }
