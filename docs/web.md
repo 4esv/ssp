@@ -32,7 +32,7 @@ Press × beside a tab to hide its panel. Press Panels, then its name, to show it
 Reset layout, in the same menu, puts each panel back.
 
 On a phone there are no groups and no edges. Tap a name in the panel bar to open that panel. Tap it again to
-hide the panel.
+hide the panel. More shows the names of the other panels.
 
 ### Add a part
 
@@ -100,7 +100,8 @@ The run is the same small-signal analysis as `ssp run`. It does not show clippin
 
 ### Plots, compare and knobs
 
-Plots shows the frequency response (magnitude in dB and phase), the impedance and the noise density. The axes
+Plots shows the frequency response (magnitude in dB and phase), the impedance and the noise density. The
+response is that of the output node. "Show every node" adds the others. The axes
 are logarithmic in frequency.
 
 Compare plots the gain for a list of values of one part. Pick a part, type values such as `1k, 4k7, 10k`, and
