@@ -48,6 +48,7 @@ public class TouchTargetsPlaywrightTests
         await page.Locator(".shortcut-sheet button", new() { HasTextString = "Close" }).TapAsync();
 
         // NOTE: #396: Calculators and Results.
+        await page.Locator(".panel-bar button.more-panels").TapAsync();
         await page.Locator(".panel-bar button[data-panel=calculators]").TapAsync();
         await page.Locator(".calculator-panel").WaitForAsync();
         await Measure("Calculator select", page.Locator("select.calculator"));
