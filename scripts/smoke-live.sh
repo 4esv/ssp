@@ -53,6 +53,14 @@ else
   [ "$code" = "200" ] || bad "$base/$js" "status $code, expected 200"
 fi
 
+# Each style sheet of the site named in the page.
+sheets="$(grep -oE 'css/[A-Za-z0-9.]+\.css\?v=[0-9a-f]+' "$page")"
+[ -n "$sheets" ] || bad "$base/" "no style sheet with its hash in the page"
+for css in $sheets; do
+  code="$(status "$base/$css")"
+  [ "$code" = "200" ] || bad "$base/$css" "status $code, expected 200"
+done
+
 # Cross-origin isolation headers.
 headers="$(curl -s -o /dev/null -D - --max-time 20 "$base/" | tr -d '\r')"
 for h in Cross-Origin-Opener-Policy Cross-Origin-Embedder-Policy; do
