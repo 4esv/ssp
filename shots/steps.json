@@ -1,17 +1,126 @@
 [
-{"name":"home","path":"","wait":"main.app .home","full":true},
-{"name":"home-dark","path":"","wait":"main.app .home","dark":true},
-{"name":"home-phone","path":"","wait":"main.app .home","size":"phone","full":true},
-{"name":"home-tablet","path":"","wait":"main.app .home","size":"tablet","full":true},
-{"name":"home-playing","path":"","wait":"main.app .home","do":[{"click":"[data-sound=fuzz]"},{"wait":300}]},
-{"name":"home-static","path":"","block":true},
-{"name":"gallery","path":"gallery","wait":"main.app .gallery","full":true},
-{"name":"gallery-dark","path":"gallery","wait":"main.app .gallery","dark":true},
-{"name":"gallery-phone","path":"gallery","wait":"main.app .gallery","size":"phone","full":true},
-{"name":"notfound","path":"nothing-here","wait":"main.app h1"},
-{"name":"editor-opening","path":"editor","block":true},
-{"name":"editor","path":"editor#clean-boost","wait":".schematic[data-view]","do":[{"wait":2000}]},
-{"name":"editor-projects","path":"editor#overdrive-808","wait":".schematic[data-view]","do":[{"wait":1000},{"click":".projects-toggle"},{"wait":300}]},
-{"name":"editor-phone","path":"editor#clean-boost","wait":".schematic[data-view]","size":"phone","do":[{"wait":2000}]},
-{"name":"docs","path":"docs/index.html"}
+{
+"name": "home",
+"path": "",
+"wait": "main.app .home",
+"full": true
+},
+{
+"name": "home-dark",
+"path": "",
+"wait": "main.app .home",
+"dark": true
+},
+{
+"name": "home-phone",
+"path": "",
+"wait": "main.app .home",
+"size": "phone",
+"full": true
+},
+{
+"name": "home-tablet",
+"path": "",
+"wait": "main.app .home",
+"size": "tablet",
+"full": true
+},
+{
+"name": "home-playing",
+"path": "",
+"wait": "main.app .home",
+"do": [
+{
+"click": "[data-sound=fuzz]"
+},
+{
+"wait": 300
+}
+]
+},
+{
+"name": "home-static",
+"path": "",
+"block": true
+},
+{
+"name": "gallery",
+"path": "gallery",
+"wait": "main.app .gallery",
+"full": true
+},
+{
+"name": "gallery-dark",
+"path": "gallery",
+"wait": "main.app .gallery",
+"dark": true
+},
+{
+"name": "gallery-phone",
+"path": "gallery",
+"wait": "main.app .gallery",
+"size": "phone",
+"full": true
+},
+{
+"name": "notfound",
+"path": "nothing-here",
+"wait": "main.app h1"
+},
+{
+"name": "editor-opening",
+"path": "editor",
+"block": true
+},
+{
+"name": "editor",
+"path": "editor#clean-boost",
+"wait": ".schematic[data-view]",
+"do": [
+{
+"wait": 2000
+}
+]
+},
+{
+"name": "editor-projects",
+"path": "editor#overdrive-808",
+"wait": ".schematic[data-view]",
+"do": [
+{
+"wait": 1000
+},
+{
+"click": ".projects-toggle"
+},
+{
+"wait": 300
+}
+]
+},
+{
+"name": "editor-phone",
+"path": "editor#clean-boost",
+"wait": ".schematic[data-view]",
+"size": "phone",
+"do": [
+{
+"wait": 2000
+}
+]
+},
+{
+"name": "docs",
+"path": "docs/index.html"
+},
+{
+"name": "docs-phone",
+"path": "docs/cli.html",
+"size": "phone"
+},
+{
+"name": "docs-cli",
+"path": "docs/cli.html",
+"full": true
+}
 ]

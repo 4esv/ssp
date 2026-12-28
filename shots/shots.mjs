@@ -25,9 +25,9 @@ await Promise.all(steps.map(async (s) => {
   try {
     if (s.block) await page.route(/_framework/, (r) => r.abort())
     await page.goto(base + s.path)
-    if (s.wait) await page.locator(s.wait).first.waitFor({ timeout: 60000 })
+    if (s.wait) await page.locator(s.wait).first().waitFor({ timeout: 60000 })
     for (const a of s.do ?? []) {
-      if (a.click) await page.locator(a.click).first.click({ timeout: 15000 })
+      if (a.click) await page.locator(a.click).first().click({ timeout: 15000 })
       if (a.key) await page.keyboard.press(a.key)
       if (a.wait) await page.waitForTimeout(a.wait)
       if (a.eval) log.push(`${s.name}: ${JSON.stringify(await page.evaluate(a.eval))}`)
