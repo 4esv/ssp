@@ -183,8 +183,9 @@ public class PedalFlowPlaywrightTests(PedalFlowPlaywrightTests.BrowserFixture fi
         await Press(page.Locator($"ul.gallery li[data-file='{pedal}.cir'] a"));
         await page.Locator(".schematic[data-view]").WaitForAsync();
         await page.Locator("rect.part").First.WaitForAsync();
+        Assert.EndsWith("editor#" + pedal, page.Url);
         var library = File.ReadAllText(Path.Combine(RepoPaths.Root, "circuits", "library", pedal + ".cir"));
-        Assert.Equal(ShareCodec.Decode(page.Url[(page.Url.IndexOf('#') + 1)..]), library);
+        await Assertions.Expect(page.Locator("textarea[aria-label=Netlist]")).ToHaveValueAsync(library);
         await AssertClean("opening from the gallery");
 
         // 2. Run.
