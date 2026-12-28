@@ -24,8 +24,9 @@ public class ClipPlayerTests(ITestOutputHelper output)
         var clip = Wav.Read(File.OpenRead(Path.Combine(RepoPaths.Root, "src", "Ssp.Web", "Audio", "clip.wav")));
         await using var session = await Session.Start(output);
 
-        await session.Page.Locator("textarea[aria-label=Netlist]").FillAsync(Clipper);
+        await Session.Fill(session.Page, Clipper);
         await session.Page.GetByRole(AriaRole.Button, new() { Name = "Run", Exact = true }).ClickAsync();
+        await session.Page.Locator(".dock-tab[data-panel=results]").ClickAsync();
         await Assertions.Expect(session.Page.Locator("table.voltages")).ToBeVisibleAsync(new() { Timeout = 120_000 });
         await session.Page.WaitForFunctionAsync("() => globalThis.sspClipBuffer", null, new() { Timeout = 180_000 });
 
@@ -38,8 +39,8 @@ public class ClipPlayerTests(ITestOutputHelper output)
     public async Task UploadedWavIsRenderedAndPlayed()
     {
         await using var session = await Session.Start(output);
-        // NOTE: The netlist and the clip are tabs of one strip, so fill the netlist before the clip tab hides it.
-        await session.Page.Locator("textarea[aria-label=Netlist]").FillAsync(Clipper);
+        // NOTE: The netlist and the player are tabs of one strip.
+        await Session.Fill(session.Page, Clipper);
         await session.Page.Locator(".dock-tab[data-panel=clip]").ClickAsync();
 
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player .sample-select").SelectOptionAsync("__load");
@@ -74,7 +75,7 @@ public class ClipPlayerTests(ITestOutputHelper output)
                 };
             }
             """);
-        await session.Page.Locator("textarea[aria-label=Netlist]").FillAsync(Clipper);
+        await Session.Fill(session.Page, Clipper);
         await session.Page.Locator(".dock-tab[data-panel=clip]").ClickAsync();
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player .sample-select").SelectOptionAsync("__load");
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player input[type=file]").SetInputFilesAsync(new FilePayload
@@ -105,8 +106,8 @@ public class ClipPlayerTests(ITestOutputHelper output)
     public async Task DownloadIsAWavFileThatWavReadAccepts()
     {
         await using var session = await Session.Start(output);
-        // NOTE: The netlist and the clip are tabs of one strip, so fill the netlist before the clip tab hides it.
-        await session.Page.Locator("textarea[aria-label=Netlist]").FillAsync(Clipper);
+        // NOTE: The netlist and the player are tabs of one strip.
+        await Session.Fill(session.Page, Clipper);
         await session.Page.Locator(".dock-tab[data-panel=clip]").ClickAsync();
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player .sample-select").SelectOptionAsync("__load");
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player input[type=file]").SetInputFilesAsync(new FilePayload
@@ -135,10 +136,10 @@ public class ClipPlayerTests(ITestOutputHelper output)
         await using var session = await Session.Start(output);
         // NOTE: The starter has no ssp:input node, and a render needs one. The test adds the two directives to the RC low-pass.
         var starter = File.ReadAllText(Path.Combine(RepoPaths.Root, "circuits", "fixtures", "rc-lowpass.cir"));
-        await session.Page.Locator("textarea[aria-label=Netlist]").FillAsync("* ssp:input in\n* ssp:output out\n" + starter);
+        await Session.Fill(session.Page, "* ssp:input in\n* ssp:output out\n" + starter);
         await session.Page.Locator(".dock-tab[data-panel=clip]").ClickAsync();
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player .sample-select").SelectOptionAsync("sweep");
-        Assert.Equal("Sample: Sweep 20 Hz-20 kHz", await session.Page.Locator(".dock-panel[data-panel=clip] .clip-source").InnerTextAsync());
+        Assert.Equal("Sweep 20 Hz-20 kHz (2 s)", await session.Page.Locator(".dock-panel[data-panel=clip] .sample-select option:checked").InnerTextAsync());
 
         await session.Page.Locator(".dock-panel[data-panel=clip] .clip-player button.clip-play").ClickAsync();
         try
@@ -199,6 +200,25 @@ public class ClipPlayerTests(ITestOutputHelper output)
             page.PageError += (_, error) => output.WriteLine("page error: " + error);
             await OpenEditor(page);
             return new Session(playwright, browser, page);
+        }
+
+        /// <summary>Shows a panel on a desktop: its tab, or its line in the Panels menu when the panel is closed.</summary>
+        public static async Task Panel(IPage page, string id)
+        {
+            var tab = page.Locator($".dock-tab[data-panel={id}]");
+            if (await tab.CountAsync() == 0)
+            {
+                await page.Locator("button.dock-panels").ClickAsync();
+                await page.Locator($".dock-open[data-panel={id}]").ClickAsync();
+            }
+            else await tab.ClickAsync();
+        }
+
+        /// <summary>Puts a netlist in the Netlist panel.</summary>
+        public static async Task Fill(IPage page, string netlist)
+        {
+            await Panel(page, "text");
+            await page.Locator("textarea[aria-label=Netlist]").FillAsync(netlist);
         }
 
         /// <summary>Opens the editor of the served site and waits for the dock layout.</summary>

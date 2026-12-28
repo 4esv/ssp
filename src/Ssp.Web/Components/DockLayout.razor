@@ -4,20 +4,23 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="dock-closed dock-bar">
-    <button type="button" class="dock-reset" @onclick="Reset">Reset layout</button>
-    <button type="button" class="dock-help-toggle" aria-expanded="@(helpShown ? "true" : "false")" aria-label="Layout help" title="Layout help" @onclick="() => helpShown = !helpShown">?</button>
-    @if (model.Closed.Count > 0)
+@* NOTE: The panels that a first circuit does not need are in this menu, each with a line that says what it is for. *@
+<div class="dock-bar" @onkeydown="PanelsKey">
+    <button type="button" class="dock-panels" aria-expanded="@(panelsShown ? "true" : "false")" title="Open a panel or reset the layout" @ref="panelsButton" @onclick="() => panelsShown = !panelsShown">Panels</button>
+    @if (panelsShown)
     {
-        <span>Hidden:</span>
-        @foreach (var panel in model.Closed)
-        {
-            <button type="button" class="dock-open" data-panel="@panel" title="Show @Title(panel)" @onclick="() => Open(panel)">+ @Title(panel)</button>
-        }
-    }
-    @if (helpShown)
-    {
-        <span class="dock-help" role="note">@KeyHelp Drag a tab, or open its ▾ menu, to move a panel. Double-click a tab, or click –, to hide a panel.</span>
+        <div class="dock-panels-menu" role="group" aria-label="Panels">
+            @foreach (var panel in model.Closed)
+            {
+                <button type="button" class="dock-open" data-panel="@panel" @onclick="() => Open(panel)"><span>@Title(panel)</span> <span class="about">@abouts.GetValueOrDefault(panel)</span></button>
+            }
+            @if (model.Closed.Count == 0)
+            {
+                <p>Each panel is open.</p>
+            }
+            <button type="button" class="dock-reset" @onclick="Reset"><span>Reset layout</span> <span class="about">Every panel back where it was</span></button>
+            <p class="dock-help">Drag a tab, or press its ▾, to move a panel. @KeyHelp</p>
+        </div>
     }
 </div>
 
@@ -29,6 +32,8 @@
 
     @foreach (var (group, rect) in model.GroupRects())
     {
+        @if (!Bare(group))
+        {
         <div class="dock-tabs" role="tablist" style="@Strip(rect)" @key="group">
             @foreach (var panel in group.Panels)
             {
@@ -37,13 +42,14 @@
                     <button type="button" role="tab" class="dock-tab" data-panel="@panel" aria-selected="@(shown ? "true" : "false")"
                             draggable="true" title="@KeyHelp" @ref="tabs[panel]"
                             @onclick="() => Show(panel)" @ondblclick="() => Close(panel)" @onkeydown="e => Key(panel, e)"
-                            @ondragstart="() => StartDrag(panel)" @ondragend="EndTabDrag"><span class="dock-grip" aria-hidden="true"></span>@Title(panel)</button>
+                            @ondragstart="() => StartDrag(panel)" @ondragend="EndTabDrag">@Title(panel)</button>
                     <button type="button" class="dock-menu-btn" data-panel="@panel" aria-expanded="@(menu == panel ? "true" : "false")" aria-label="Dock @Title(panel)" title="Dock @Title(panel)" @ref="menuButtons[panel]"
                             @onpointerdown:stopPropagation="true" @onclick="() => ToggleMenu(panel)">▾</button>
-                    <button type="button" class="dock-close" aria-label="Hide @Title(panel)" title="Hide @Title(panel)" @onclick="() => Close(panel)">–</button>
+                    <button type="button" class="dock-close" aria-label="Hide @Title(panel)" title="Hide @Title(panel)" @onclick="() => Close(panel)">×</button>
                 </span>
             }
         </div>
+        }
         <div class="dock-drop" style="@Place(rect)">
             @foreach (var zone in Zones)
             {
@@ -79,7 +85,7 @@
             <button type="button" class="dock-float-dock" aria-label="Dock @Title(panel)" title="Dock @Title(panel)"
                     @onpointerdown:stopPropagation="true" @onclick="() => Open(panel)">Dock</button>
             <button type="button" class="dock-close" aria-label="Hide @Title(panel)" title="Hide @Title(panel)"
-                    @onpointerdown:stopPropagation="true" @onclick="() => Close(panel)">–</button>
+                    @onpointerdown:stopPropagation="true" @onclick="() => Close(panel)">×</button>
         </div>
         <div class="dock-float-grip" data-panel="@panel" style="@FloatGrip(window, layer)" @key="@("grip-" + panel)" aria-hidden="true"
              @onpointerdown="e => StartFloatDrag(window, FloatMode.Resize, e)"></div>
@@ -121,11 +127,15 @@
     /// <summary>The <c>localStorage</c> key of the saved layout.</summary>
     [Parameter, EditorRequired] public string StorageKey { get; set; } = "";
 
+    /// <summary>The panel that has no tab while it is alone in its group, and that no other panel opens on. It is the work itself.</summary>
+    [Parameter] public string? Main { get; set; }
+
     /// <summary>The <see cref="DockPanel"/> components.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     DockModel model = new(null);
     readonly Dictionary<string, string> titles = [];
+    readonly Dictionary<string, string> abouts = [];
     readonly Dictionary<string, ElementReference> tabs = [];
     readonly Dictionary<string, ElementReference> menuButtons = [];
     ElementReference firstChoice;
@@ -135,7 +145,8 @@
     ElementReference element;
     IJSObjectReference? module;
     string? dragging;
-    bool helpShown;
+    bool panelsShown;
+    ElementReference panelsButton;
     string? focus;
     DockHandle? resizing;
     double pointer;
@@ -192,8 +203,9 @@
     }
 
     /// <summary>Called by each <see cref="DockPanel"/>. The tab shows the title.</summary>
-    internal void Register(string id, string title)
+    internal void Register(string id, string title, string about)
     {
+        abouts[id] = about;
         if (titles.TryGetValue(id, out var old) && old == title)
         {
             return;
@@ -210,7 +222,7 @@
         {
             if (group.Panels.Contains(id))
             {
-                return (Place(rect, Percent(rect.Top), "var(--dock-tab-height)"), group.ActivePanel == id);
+                return (Place(rect, Percent(rect.Top), Bare(group) ? "0px" : "var(--dock-tab-height)"), group.ActivePanel == id);
             }
         }
 
@@ -229,15 +241,38 @@
 
     string Title(string id) => titles.GetValueOrDefault(id, id);
 
+    // NOTE: A tab over the one panel that never closes says nothing, so its toolbar takes that row.
+    bool Bare(DockTabs group) => Main is not null && group.Panels is [var only] && only == Main;
+
+    /// <summary>Shows the panel. A closed panel opens first.</summary>
     public async Task Show(string panel)
     {
-        model.Activate(panel);
-        await Save();
+        if (model.Closed.Contains(panel))
+        {
+            await Open(panel);
+            return;
+        }
+
+        if (model.GroupOf(panel) is not null)
+        {
+            model.Activate(panel);
+            await Save();
+        }
+    }
+
+    async Task PanelsKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && panelsShown)
+        {
+            panelsShown = false;
+            await panelsButton.FocusAsync();
+        }
     }
 
     async Task Reset()
     {
         menu = null;
+        panelsShown = false;
         model = Default();
         try
         {
@@ -255,9 +290,19 @@
         await Save();
     }
 
+    // NOTE: A panel opens as a tab in the last group, so the work keeps its room.
     async Task Open(string panel)
     {
-        model.Open(panel);
+        panelsShown = false;
+        if (model.Groups.LastOrDefault(g => Main is null || !g.Panels.Contains(Main)) is { } group)
+        {
+            model.MoveToTabs(panel, group.Panels[0]);
+        }
+        else
+        {
+            model.Open(panel);
+        }
+
         focus = panel;
         await Save();
     }
@@ -284,7 +329,7 @@
     }
 
     // NOTE: The layout listens for a press only while a menu is open, so a press on the canvas draws the layout again only then.
-    EventCallback<PointerEventArgs> Outside => menu is null ? default : EventCallback.Factory.Create<PointerEventArgs>(this, () => menu = null);
+    EventCallback<PointerEventArgs> Outside => menu is null && !panelsShown ? default : EventCallback.Factory.Create<PointerEventArgs>(this, () => { menu = null; panelsShown = false; });
 
     void ToggleMenu(string panel)
     {
@@ -324,7 +369,7 @@
     async Task Float(string panel)
     {
         menu = null;
-        model.Float(panel, "schematic");
+        model.Float(panel, Main);
         await Save();
     }
 
@@ -363,7 +408,7 @@
             return;
         }
 
-        model.Float(panel, "schematic", new DockRect(x - 0.15, y, 0.3, 0.4));
+        model.Float(panel, Main, new DockRect(x - 0.15, y, 0.3, 0.4));
         await Save();
     }
 

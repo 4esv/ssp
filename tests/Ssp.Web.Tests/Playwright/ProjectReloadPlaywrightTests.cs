@@ -35,6 +35,7 @@ public class ProjectReloadPlaywrightTests
         await page.Keyboard.PressAsync("r");
         await page.WaitForTimeoutAsync(300);
         var box = await Place(r2);
+        await page.Locator(".dock-tab[data-panel=text]").ClickAsync();
         await page.Locator("textarea[aria-label=Netlist]").FocusAsync();
         await page.Keyboard.PressAsync("Control+End");
         await page.Keyboard.TypeAsync("* kept\n");

@@ -91,8 +91,24 @@ body:has(.editor) .bar a[href="editor"] { text-decoration: none; }
 .editor { height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)); }
 @media (min-width: 60rem) and (min-height: 30.01rem) {
     body .editor { padding-top: 0; }
-    .editor > .project-bar { position: absolute; z-index: 21; top: 0; left: calc(60 * var(--u)); right: calc(240 * var(--u)); height: var(--bar); margin: 0; }
+    .editor > :is(.project-bar, .dock-bar) { position: absolute; z-index: 21; top: 0; height: var(--bar); margin: 0; }
+    .editor > .project-bar { left: calc(60 * var(--u)); width: calc(480 * var(--u)); }
+    .editor > .dock-bar { display: flex; align-items: center; z-index: 22; right: calc(200 * var(--u)); }
+    body .editor > .dock-layout { margin-top: 0.5rem; }
 }
+
+/* On a phone the name of the project stands in the bar too, in the place of the page that is open. */
+@media (max-width: 48rem) and (orientation: portrait) {
+    body:has(.editor) .bar a[href="editor"], .project-state { display: none; }
+    body .editor { padding: 0 0.5rem; }
+    .editor > .project-bar { position: absolute; z-index: 21; top: 0; left: 3.25rem; right: calc(8.25rem + 0.5rem); height: var(--bar); margin: 0; }
+    .editor > .project-bar .project-name { flex: 1; background: none; border: 0; }
+    .editor > .project-bar button { flex: none; }
+    .editor > .project-bar .project-list { position: fixed; top: var(--bar); left: 0.5rem; right: 0.5rem; width: auto; }
+}
+
+/* A drawing scales, and the pixels of the page's face blur off their grid. So the words on a drawing or a plot are in a plain face. */
+.schematic svg .net-voltage, .line-chart { font-family: sans-serif; }
 
 /* A finger needs 44 px. */
 @media (pointer: coarse) {

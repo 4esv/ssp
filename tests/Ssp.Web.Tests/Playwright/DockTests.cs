@@ -28,7 +28,7 @@ public class DockTests
 
         var tab = page.Locator(".dock-tab[data-panel=knobs]");
         await tab.WaitForAsync(new() { Timeout = 60_000 });
-        var text = page.Locator(".dock-panel[data-panel=text]");
+        var text = page.Locator(".dock-panel[data-panel=clip]");
         var before = (await text.BoundingBoxAsync())!;
 
         await tab.FocusAsync();
@@ -39,8 +39,8 @@ public class DockTests
         await Assertions.Expect(tab).ToBeFocusedAsync();
         var knobs = (await page.Locator(".dock-panel[data-panel=knobs]").BoundingBoxAsync())!;
         var after = (await text.BoundingBoxAsync())!;
-        Assert.True(knobs.X < after.X, $"Knobs is at x = {knobs.X}, the netlist is at x = {after.X}.");
-        Assert.True(after.X > before.X, $"The netlist was at x = {before.X} and is at x = {after.X}.");
+        Assert.True(knobs.X < after.X, $"Knobs is at x = {knobs.X}, the player is at x = {after.X}.");
+        Assert.True(after.X > before.X, $"The player was at x = {before.X} and is at x = {after.X}.");
 
         var tree = await layout.GetAttributeAsync("data-tree");
         await page.ReloadAsync();
@@ -71,7 +71,7 @@ public class DockTests
         var tab = page.Locator(".dock-tab[data-panel=knobs]");
         await tab.WaitForAsync(new() { Timeout = 60_000 });
         var layout = page.Locator(".dock-layout");
-        await Assertions.Expect(layout).ToHaveAttributeAsync("data-tree", new Regex(@"tabs\(text\*, knobs, calculators[,)]"));
+        await Assertions.Expect(layout).ToHaveAttributeAsync("data-tree", new Regex(@"tabs\(clip\*, knobs, text\)"));
 
         // NOTE: The right zone of the schematic group docks the dragged panel as a new group.
         var target = page.Locator(".dock-panel[data-panel=schematic]");
@@ -93,6 +93,6 @@ public class DockTests
         await page.Mouse.UpAsync().WaitAsync(TimeSpan.FromSeconds(45));
 
         await Assertions.Expect(layout).ToHaveAttributeAsync("data-tree", new Regex(@"tabs\(schematic\*\), 0\.\d+ tabs\(knobs\*\)"));
-        await Assertions.Expect(layout).Not.ToHaveAttributeAsync("data-tree", new Regex(@"knobs, calculators"));
+        await Assertions.Expect(layout).Not.ToHaveAttributeAsync("data-tree", new Regex(@"knobs, text"));
     }
 }
