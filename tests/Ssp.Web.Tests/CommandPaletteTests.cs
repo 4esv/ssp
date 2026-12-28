@@ -26,6 +26,16 @@ public class CommandPaletteTests : BunitContext
     }
 
     [Fact]
+    public void TheShortcutSheetShowsTheVersions()
+    {
+        var page = Render<Editor>();
+
+        page.Find(".editor").KeyDown(new KeyboardEventArgs { Key = "?", ShiftKey = true });
+
+        Assert.Contains("SpiceSharp 3.2.3", page.Find(".shortcut-sheet .versions").TextContent);
+    }
+
+    [Fact]
     public void CtrlKOpensAndTextFiltersTheActions()
     {
         var page = Open();

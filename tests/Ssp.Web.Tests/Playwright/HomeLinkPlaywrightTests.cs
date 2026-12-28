@@ -2,14 +2,14 @@ using Microsoft.Playwright;
 
 namespace Ssp.Web.Tests.Playwright;
 
-/// <summary>Every route of the app has one dim link home, "by Axel", and it covers no control (#464).</summary>
+/// <summary>Each page but the editor has one link home, "Made by Axel", in the line at its foot. The editor has none, and no page scrolls sideways.</summary>
 [Collection(PlaywrightCollection.Name)]
 public class HomeLinkPlaywrightTests
 {
     static readonly TimeSpan Limit = TimeSpan.FromMinutes(4);
 
     [PlaywrightFact]
-    public Task Every_route_has_one_dim_link_home_that_covers_no_control() => Core().WaitAsync(Limit);
+    public Task Every_page_but_the_editor_has_one_link_home_that_covers_no_control() => Core().WaitAsync(Limit);
 
     static async Task Core()
     {
@@ -29,7 +29,7 @@ public class HomeLinkPlaywrightTests
             await page.AddInitScriptAsync(HelpSeen.Script);
 
             // NOTE: Each selector is in the page only after the app has replaced the static first paint.
-            foreach (var (route, ready) in new[] { ("", ".home-versions"), ("gallery", ".gallery"), ("editor", ".schematic[data-view]"), ("not-found", "h3") })
+            foreach (var (route, ready) in new[] { ("", "main.app .home"), ("gallery", ".gallery"), ("editor", ".schematic[data-view]"), ("not-found", "main.app h1") })
             {
                 // NOTE: The test server has no fallback to index.html, so the test serves it for the other routes.
                 if (route != "")
@@ -54,10 +54,12 @@ public class HomeLinkPlaywrightTests
     const string Check = """
         () => {
             const links = [...document.querySelectorAll('a[href="https://aesv.io"]')].filter((a) => a.getClientRects().length)
+            const wide = document.documentElement.scrollWidth > innerWidth ? ['the page scrolls sideways'] : []
+            if (location.pathname.endsWith('/editor')) return links.length ? ['a link home in the editor', ...wide] : wide
             if (links.length !== 1) return [`${links.length} links home`]
-            const out = []
+            const out = wide
             const link = links[0]
-            if (link.textContent !== 'by Axel') out.push(`the link says ${link.textContent}`)
+            if (link.parentElement.textContent !== 'Made by Axel') out.push(`the link stands in ${link.parentElement.textContent}`)
 
             const probe = document.body.appendChild(document.createElement('span'))
             probe.style.color = 'var(--dim)'
@@ -67,7 +69,6 @@ public class HomeLinkPlaywrightTests
             link.scrollIntoView()
             const a = link.getBoundingClientRect()
             if (a.left < 0 || a.right > innerWidth || a.top < 0 || a.bottom > innerHeight) out.push('the link is not in the window')
-            if (document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls sideways')
             for (const el of document.querySelectorAll('button, input, select, textarea, a, .project-state')) {
                 const b = el.getBoundingClientRect()
                 if (el === link || !b.width || !b.height) continue

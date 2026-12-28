@@ -27,7 +27,7 @@ public class HomePlaywrightTests
             await route.FulfillAsync(new() { Response = await route.FetchAsync(new() { Url = baseUrl }) }));
         await page.GotoAsync(baseUrl);
 
-        await page.Locator("a[href=editor]").ClickAsync(new() { Timeout = 60_000 });
+        await page.Locator("main.app a[href=editor]").ClickAsync(new() { Timeout = 60_000 });
 
         await Assertions.Expect(page.Locator(".dock-layout")).ToBeVisibleAsync(new() { Timeout = 60_000 });
     }

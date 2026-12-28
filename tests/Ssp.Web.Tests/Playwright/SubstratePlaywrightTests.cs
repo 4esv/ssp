@@ -104,7 +104,7 @@ public class SubstratePlaywrightTests
         foreach (var path in new[] { "editor", "" })
         {
             if (path == "") await page.GotoAsync(baseUrl);
-            await page.Locator(path == "" ? "nav.home-links a" : "button.start-here-button").First.WaitForAsync();
+            await page.Locator(path == "" ? "main.app .home" : "button.start-here-button").First.WaitForAsync();
             await page.EvaluateAsync("document.fonts.ready");
             var faces = await page.EvaluateAsync<string[]>(
                 "() => [...document.fonts].filter((f) => f.status !== 'unloaded').map((f) => f.family.replaceAll('\"', '') + ' ' + f.status)");
@@ -154,7 +154,7 @@ public class SubstratePlaywrightTests
             wrong.AddRange(await Overlaps(page, $"the editor at {width}"));
 
             await page.GotoAsync(baseUrl);
-            await page.Locator("nav.home-links a").First.WaitForAsync(new() { Timeout = 60_000 });
+            await page.Locator("main.app .home").First.WaitForAsync(new() { Timeout = 60_000 });
             wrong.AddRange(await Sideways(page, $"the home page at {width}"));
             wrong.AddRange(await Overlaps(page, $"the home page at {width}"));
         }
@@ -173,7 +173,7 @@ public class SubstratePlaywrightTests
             """
             () => {
                 const out = []
-                for (const bar of document.querySelectorAll('[role=toolbar], nav.home-links')) {
+                for (const bar of document.querySelectorAll('[role=toolbar], .bar, .home .sounds, .home .ways')) {
                     const boxes = [...bar.querySelectorAll('button, a')]
                         .filter((e) => e.getClientRects().length)
                         .map((e) => e.getBoundingClientRect())
