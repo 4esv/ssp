@@ -1,12 +1,12 @@
 # ssp
 
-> ssp designs and simulates guitar pedal circuits in the browser. It draws a schematic or reads a netlist, runs the SpiceSharp engine, and reports the gain, the response and the clipping. It has no backend and sends no circuit to a server.
+> ssp is a free and open source guitar pedal builder for the browser and the CLI. Draw a schematic, write a netlist, or connect an agent over MCP. ssp runs the circuit with the SpiceSharp engine, measures it and renders its sound. The web app has no backend and sends no circuit to a server.
 
 Each document below has a Markdown copy and a plain text copy at the same address, with `.md` or `.txt` in place of `.html`.
 
 ## Web app
 
-- [ssp home](https://ssp.aesv.io/): What ssp does, with sounds from five circuits and links to start from.
+- [ssp home](https://ssp.aesv.io/): What ssp is, the three ways to build a pedal, and circuits to start from.
 - [ssp editor](https://ssp.aesv.io/editor): Draw a pedal circuit or write its netlist, then run it and read the results, the plots and the knobs.
 - [ssp gallery](https://ssp.aesv.io/gallery): Ready-made pedal circuits that open in the editor.
 

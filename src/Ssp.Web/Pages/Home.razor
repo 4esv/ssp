@@ -1,14 +1,14 @@
 @page "/"
 
-<PageTitle>SSP: design and simulate guitar pedal circuits</PageTitle>
+<PageTitle>SSP: free and open source guitar pedal builder</PageTitle>
 
 @* NOTE: index.html holds this article too, word for word, so the page is there before the app loads (#425). js/listen.js plays the sounds in both. *@
 <article class="home">
     <section class="lead">
-        <h1>Design a guitar pedal circuit in your browser, and play through it</h1>
-        <p>SSP works out what a circuit does to a guitar's signal, so you can hear an idea before you solder it. Change a part and you hear what it did.</p>
-        <p>It's free, there's nothing to install and your circuits stay in your browser.</p>
-        <p class="ways"><a class="go" href="editor">Draw a Circuit</a> <a href="gallery">Open a Finished One</a></p>
+        <h1>Free and Open Source Guitar&nbsp;Pedal&nbsp;Builder for the Browser and the CLI</h1>
+        <p>SSP simulates the circuit inside a guitar pedal, so you can hear it before you solder it.</p>
+        <p>Draw a pedal, write it as text or ask your AI agent to build it. If this is new to you, open a finished one and turn a knob.</p>
+        <p class="ways"><a class="go" href="editor">Draw a Pedal</a> <a href="gallery">Open a Finished One</a></p>
     </section>
     <section class="hear" aria-labelledby="hear">
         <h2 id="hear">Press One to Hear It</h2>
@@ -20,13 +20,18 @@
         <p class="about" data-about="distortion" hidden>The diodes cut the peaks flat, which is harder and buzzier. <a href="editor#distortion-rat">Open This Circuit</a></p>
         <p class="about" data-about="fuzz" hidden>Two transistors switch almost fully on and off, so little of the original wave is left. <a href="editor#fuzz-face-si">Open This Circuit</a></p>
     </section>
-    <section class="part" aria-labelledby="how">
-        <h2 id="how">How It Works</h2>
-        <ol class="set">
-            <li><h3>Draw It</h3><p>Pick parts, join their pins and type their values. The same circuit is there as text, if you'd rather write it.</p><img src="previews/clean-boost.svg" width="441" height="314" alt="The schematic of a one-transistor boost" loading="lazy" /></li>
-            <li><h3>Run It</h3><p>See the voltage at every point, and a plot of which notes come out louder. If a wire is missing, it shows you where.</p><img src="demo/response.svg" width="640" height="200" alt="The frequency response of an overdrive, which is loudest in the middle" loading="lazy" /></li>
-            <li><h3>Hear It</h3><p>Play a riff or a recording of your own through it, then turn a knob and play it again.</p><img src="demo/fuzz.svg" width="640" height="200" alt="A steady note through a fuzz, which comes out as sharp pulses" loading="lazy" /></li>
-        </ol>
+    <section class="part" aria-labelledby="build">
+        <h2 id="build">Three Ways to Build</h2>
+        <ul class="set ways-to-build">
+            <li><h3>Draw It</h3><p>Pick parts, join them and press Run. There's no account and nothing to install, and your circuits stay in your browser.</p><img src="previews/clean-boost.svg" width="441" height="314" alt="The schematic of a one-transistor boost" loading="lazy" /><p><a href="editor">Open the Editor</a></p></li>
+            <li><h3>Write It</h3><p>A pedal is a text file, in the SPICE format. Run it, compare values and render sound from a terminal or a script.</p><pre>ssp run fuzz.cir
+ssp sweep fuzz.cir --set R1=1k,4k7
+ssp render fuzz.cir --in riff.wav \
+    --out fuzz.wav</pre><p><a href="docs/index.html#install" target="_top">Install the CLI</a></p></li>
+            <li><h3>Ask an Agent</h3><p>Connect your AI agent over MCP. It edits the circuit file, and SSP runs it, compares values and renders the sound.</p><pre>Make fuzz.cir less muddy in the
+low end. Then play riff.wav
+through it and save the result.</pre><p><a href="docs/cli.html#ssp-mcp" target="_top">Connect an Agent</a></p></li>
+        </ul>
     </section>
     <section class="part" aria-labelledby="start">
         <h2 id="start">Circuits to Start From</h2>
@@ -41,23 +46,20 @@
         <p class="more"><a href="gallery">All the Circuits</a></p>
     </section>
     <section class="part" aria-labelledby="inside">
-        <h2 id="inside">What's in It</h2>
+        <h2 id="inside">Features</h2>
         <dl class="set">
             <dt>Parts</dt><dd>Resistors, capacitors, diodes, LEDs, transistors, MOSFETs, op-amps, a 12AX7 tube, transformers, pots and switches.</dd>
-            <dt>Plots</dt><dd>Frequency response, impedance and noise. You can overlay a few values of one part to compare them.</dd>
+            <dt>Measurements</dt><dd>The voltage at every point, frequency response, impedance and noise. If a wire is missing, it shows you where.</dd>
             <dt>Sound</dt><dd>Guitar and bass samples, a WAV file of up to ten seconds, or whatever is plugged into your sound card.</dd>
-            <dt>Taking It With You</dt><dd>A link that holds the whole circuit, the drawing as an SVG or a PDF, and the parts list as a CSV file.</dd>
+            <dt>Export</dt><dd>A link that holds the whole circuit, the drawing as an SVG or a PDF, and the parts list as a CSV file.</dd>
         </dl>
     </section>
     <section class="part" aria-labelledby="limits">
-        <h2 id="limits">What to Expect</h2>
-        <p>It's a simulation, so a real pedal will differ a little with its parts. A clip takes a few seconds to work out, and playing live through it has a delay. The plots show the tone, and clipping is something you have to hear.</p>
+        <h2 id="limits">Limits</h2>
+        <p>It's a simulation, so a real pedal will differ a little with its parts. A clip takes a few seconds to work out, and playing live through it has a delay. The plots don't show clipping, so listen for that.</p>
     </section>
-    <section class="part" aria-labelledby="shell">
-        <h2 id="shell">From the Command Line</h2>
-        <p>The same engine is a command line tool. It reads SPICE netlists, so a circuit works in both, and it can run as an MCP server, so an AI assistant can use it too.</p>
-        <pre>ssp run overdrive-808.cir
-ssp render overdrive-808.cir --in riff.wav --out drive.wav</pre>
-        <p><a href="docs/cli.html" target="_top">Read How to Use It</a></p>
+    <section class="part" aria-labelledby="engine">
+        <h2 id="engine">The Engine</h2>
+        <p>SSP runs on <a href="https://spicesharp.github.io/SpiceSharp/">SpiceSharp</a>, an open source circuit simulator based on Berkeley's Spice 3f5. Simulators from that family are the standard in electronics.</p>
     </section>
 </article>
