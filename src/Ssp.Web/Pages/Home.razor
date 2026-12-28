@@ -13,19 +13,19 @@
     <section class="hear" aria-labelledby="hear">
         <h2 id="hear">Press One to Hear It</h2>
         <p class="sounds"><button type="button" data-sound="dry">No Pedal</button> <button type="button" data-sound="boost">Clean Boost</button> <button type="button" data-sound="overdrive">Overdrive</button> <button type="button" data-sound="distortion">Distortion</button> <button type="button" data-sound="fuzz">Fuzz</button></p>
-        <img class="wave" src="demo/overdrive.svg" width="640" height="200" alt="The wave of one guitar note, before and after the circuit" />
-        <p class="about" data-about="dry" hidden>The guitar on its own. It's the faint line behind each of the others.</p>
-        <p class="about" data-about="boost" hidden>One transistor makes the signal bigger and hardly touches its shape. <a href="editor#clean-boost">Open This Circuit</a></p>
+        <img class="wave" src="demo/overdrive.svg" width="640" height="200" alt="The wave of one steady note, before and after the circuit" />
+        <p class="about" data-about="dry" hidden>The guitar on its own. The wave is one steady note, and it's the faint line behind each of the others.</p>
+        <p class="about" data-about="boost" hidden>One transistor makes the signal bigger and keeps its shape. It also turns it upside down, which you can't hear. <a href="editor#clean-boost">Open This Circuit</a></p>
         <p class="about" data-about="overdrive">Two diodes round off the peaks, so it breaks up gently and the pick still comes through. <a href="editor#overdrive-808">Open This Circuit</a></p>
         <p class="about" data-about="distortion" hidden>The diodes cut the peaks flat, which is harder and buzzier. <a href="editor#distortion-rat">Open This Circuit</a></p>
-        <p class="about" data-about="fuzz" hidden>Two transistors push the wave close to a square, so little of the original is left. <a href="editor#fuzz-face-si">Open This Circuit</a></p>
+        <p class="about" data-about="fuzz" hidden>Two transistors switch almost fully on and off, so little of the original wave is left. <a href="editor#fuzz-face-si">Open This Circuit</a></p>
     </section>
     <section class="part" aria-labelledby="how">
         <h2 id="how">How It Works</h2>
         <ol class="set">
             <li><h3>Draw It</h3><p>Pick parts, join their pins and type their values. The same circuit is there as text, if you'd rather write it.</p><img src="previews/clean-boost.svg" width="441" height="314" alt="The schematic of a one-transistor boost" loading="lazy" /></li>
-            <li><h3>Run It</h3><p>See the voltage at every point, and a plot of which notes come out louder. If something is wired wrong, it points at it.</p><img src="demo/response.svg" width="640" height="200" alt="The frequency response of an overdrive, which is loudest in the middle" loading="lazy" /></li>
-            <li><h3>Hear It</h3><p>Play a riff or a recording of your own through it, then turn a knob and play it again.</p><img src="demo/fuzz.svg" width="640" height="200" alt="A guitar note through a fuzz, close to a square wave" loading="lazy" /></li>
+            <li><h3>Run It</h3><p>See the voltage at every point, and a plot of which notes come out louder. If a wire is missing, it shows you where.</p><img src="demo/response.svg" width="640" height="200" alt="The frequency response of an overdrive, which is loudest in the middle" loading="lazy" /></li>
+            <li><h3>Hear It</h3><p>Play a riff or a recording of your own through it, then turn a knob and play it again.</p><img src="demo/fuzz.svg" width="640" height="200" alt="A steady note through a fuzz, which comes out as sharp pulses" loading="lazy" /></li>
         </ol>
     </section>
     <section class="part" aria-labelledby="start">
@@ -36,7 +36,7 @@
             <li><h3><a href="editor#distortion-rat">Hard-Clip Distortion</a></h3><p>An op-amp turned all the way up, into diodes.</p></li>
             <li><h3><a href="editor#fuzz-face-si">Two-Transistor Fuzz</a></h3><p>Few parts, and each one changes the sound.</p></li>
             <li><h3><a href="editor#octave-up-transformer">Octave-Up Fuzz</a></h3><p>A transformer and four diodes fold the wave, so it sounds an octave higher.</p></li>
-            <li><h3><a href="editor#preamp-tube-12ax7">Tube Preamp</a></h3><p>Both halves of a 12AX7 at 300 V, which is safer to try here.</p></li>
+            <li><h3><a href="editor#preamp-tube-12ax7">Tube Preamp</a></h3><p>Both halves of a 12AX7 at 300 V. It's safer to try here.</p></li>
         </ul>
         <p class="more"><a href="gallery">All the Circuits</a></p>
     </section>

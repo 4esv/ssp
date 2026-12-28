@@ -6,7 +6,8 @@ Needs: the ssp command (default: dotnet run), ffmpeg with an MP3 encoder.
 
 Each sound is a circuit of circuits/library with its knobs as the file sets them. The input is two bundled samples,
 the riff and then the chord. The output goes through the bundled cabinet, and every sound gets the same loudness, so
-the page compares tone and not level. Each wave is the output of the circuit with no cabinet, over the input.
+the page compares tone and not level. Each wave is one steady note through the circuit with no cabinet, over the note itself.
+A real string has so many overtones that its wave hides what the circuit does.
 """
 import argparse
 import json
@@ -27,7 +28,8 @@ RATE = 44100
 LOUDNESS = 0.11  # RMS of each sound
 PEAK = 0.89
 WAVE = (640, 200)  # the view box of a wave
-WAVE_START, WAVE_SECONDS = 1.516, 0.034  # inside an A2 note of the riff
+NOTE, VOLTS = 220, 0.15  # the steady note of the waves
+CYCLES = 4
 
 
 def read(path):
@@ -65,15 +67,13 @@ def svg(width, height, body):
 
 
 def trace(samples):
-    """A window of the samples across the view box, with its largest swing at 90 percent of the height."""
+    """The last cycles of the note across the view box, with the largest swing at 90 percent of the height."""
     width, height = WAVE
-    first = round(WAVE_START * RATE)
-    part = samples[first:first + round(WAVE_SECONDS * RATE)]
+    part = samples[-round(CYCLES * RATE / NOTE) - RATE // 10:][:round(CYCLES * RATE / NOTE) + 1]
     middle = (max(part) + min(part)) / 2
     swing = (max(part) - min(part)) / 2
-    step = 4
     return path_of((i / (len(part) - 1) * width, height / 2 - (s - middle) / swing * height * 0.45)
-                   for i, s in list(enumerate(part))[::step])
+                   for i, s in list(enumerate(part))[::3])
 
 
 def response(result):
@@ -101,16 +101,18 @@ def main():
         dry = read(AUDIO / "riff.wav") + read(AUDIO / "chord.wav")
         write(work / "dry.wav", dry)
         mp3(OUT / "dry.mp3", dry, work)
-        guitar = trace(dry)
-        (OUT / "dry.svg").write_text(svg(*WAVE, f'<path stroke-width="3" d="{guitar}"/>'))
+        note = [VOLTS * math.sin(2 * math.pi * NOTE * i / RATE) for i in range(RATE)]
+        write(work / "note.wav", note)
+        plain = trace(note)
+        (OUT / "dry.svg").write_text(svg(*WAVE, f'<path stroke-width="3" d="{plain}"/>'))
         for name, circuit in CIRCUITS.items():
             netlist = ROOT / f"circuits/library/{circuit}.cir"
-            render = [*ssp, "render", netlist, "--in", work / "dry.wav", "--out", work / "out.wav"]
-            subprocess.run(render, check=True)
+            render = [*ssp, "render", netlist, "--out", work / "out.wav", "--in"]
+            subprocess.run([*render, work / "note.wav"], check=True)
             line = trace(read(work / "out.wav"))
             (OUT / f"{name}.svg").write_text(
-                svg(*WAVE, f'<path stroke-opacity="0.35" d="{guitar}"/>\n<path stroke-width="3" d="{line}"/>'))
-            subprocess.run([*render, "--ir", CABINET], check=True)
+                svg(*WAVE, f'<path stroke-opacity="0.35" d="{plain}"/>\n<path stroke-width="3" d="{line}"/>'))
+            subprocess.run([*render, work / "dry.wav", "--ir", CABINET], check=True)
             mp3(OUT / f"{name}.mp3", read(work / "out.wav"), work)
         run = subprocess.run([*ssp, "run", ROOT / "circuits/library/overdrive-808.cir", "--json"], check=True, capture_output=True, text=True)
         (OUT / "response.svg").write_text(response(json.loads(run.stdout)))

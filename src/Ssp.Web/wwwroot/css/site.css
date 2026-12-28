@@ -16,14 +16,15 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
 /* An address inside the app opens there, so the landing page of the first paint stays out of sight. */
 .opening #app > main:not(.app) > * { display: none; }
 .opening #app > main:not(.app)::before { content: 'Opening'; display: block; padding: var(--line) 0; color: var(--dim); }
+.opening body:not(:has(main.app)) .foot { display: none; }
 
 .substrate :is(.home, .gallery-page) :is(h1, h2) { margin: 0; font-size: calc(34 * var(--u)); line-height: calc(40 * var(--u)); color: var(--ink); text-wrap: balance; }
 .home :is(h3, p, dl, dt, dd, ol, ul), .gallery-page :is(p, ul, h3), .foot p { margin: 0; padding: 0; color: inherit; }
-.home :is(p, dd), .gallery-page p { max-width: calc(440 * var(--u)); text-wrap: pretty; }
+.home :is(p, dd), .gallery-page p { max-width: calc(440 * var(--u)); text-wrap: balance; }
 .home :is(ol, ul), .gallery { list-style: none; }
 .home img, .gallery img { display: block; max-width: 100%; }
 
-.home, .gallery-page { display: grid; gap: calc(100 * var(--u)) var(--line); margin-top: calc(60 * var(--u)); }
+.home, .gallery-page { display: grid; gap: calc(80 * var(--u)) var(--line); margin-top: calc(60 * var(--u)); }
 .gallery-page { row-gap: calc(60 * var(--u)); } .gallery-page > h1 + p { margin-top: calc(-40 * var(--u)); }
 .home section, .part { display: grid; gap: var(--line); align-content: start; min-width: 0; }
 .part, .gallery-page > * { grid-column: 1 / -1; }
@@ -32,7 +33,7 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
 .go:hover { text-decoration: underline; text-decoration-color: currentColor; }
 
 /* The five sounds: one of a few on one rule, with the chosen one inked. The triangle says that a press plays. */
-.sounds { display: flex; flex-wrap: wrap; max-width: none; }
+.home .sounds { display: flex; flex-wrap: wrap; max-width: none; }
 .sounds button { height: calc(32 * var(--u)); padding: 0 calc(12 * var(--u)); border-bottom: var(--u) solid var(--rule); color: var(--ink); }
 .home .sounds button::before { content: '' / ''; width: calc(7 * var(--u)); height: calc(10 * var(--u)); margin-right: calc(8 * var(--u)); background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .home .sounds button::after { content: none; }
@@ -44,7 +45,7 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
 
 .set { display: grid; gap: calc(40 * var(--u)) var(--line); }
 .set li { display: grid; gap: var(--line); align-content: start; grid-template-rows: auto auto 1fr; }
-.set img { width: 100%; height: calc(200 * var(--u)); object-fit: contain; object-position: left center; }
+.set img { width: 100%; height: calc(170 * var(--u)); object-fit: contain; object-position: left center; }
 #start ~ .set li { gap: 0; }
 /* A drawing keeps its own scale where it can. One that is taller than it is wide shows its top and fades out. */
 .gallery { display: grid; gap: calc(40 * var(--u)) var(--line); }
@@ -70,12 +71,12 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
     .home :is(.lead, .hear) { grid-column: span 2; }
     .home .lead { padding-right: calc(60 * var(--u)); }
     .part { grid-template-columns: subgrid; }
-    .part > h2 { grid-column: 1; grid-row: 1 / span 6; }
+    .part > h2 { grid-column: 1; grid-row: 1; }
     .part > :not(h2) { grid-column: 2 / -1; }
     /* The words of a section stand on the same line as its heading. */
     .home .part > :is(p, .set) { margin-top: calc(10 * var(--u)); } .home .part > :is(p, pre) ~ :is(p, pre) { margin-top: 0; }
     .part > :is(.set, .gallery) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .home .part > dl.set { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+    .home .part > dl.set { grid-template-columns: subgrid; } .home dd { grid-column: 2 / -1; }
 }
 
 .foot { display: flex; flex-wrap: wrap; gap: 0 var(--line); margin-top: calc(100 * var(--u)); padding-bottom: calc(40 * var(--u)); color: var(--dim); }

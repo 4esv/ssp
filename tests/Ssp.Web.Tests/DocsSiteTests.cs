@@ -80,12 +80,28 @@ public sealed partial class DocsSiteTests : IDisposable
                 var file = href.Split('#')[0];
                 // NOTE: The one .md link is the page's own Markdown copy.
                 Assert.True(!file.EndsWith(".md", StringComparison.Ordinal) || file == Path.ChangeExtension(page.Output, ".md"), $"{page.Output}: {href}");
-                if (file.EndsWith('/') || file == "") continue; // The app at ../ is not in the output.
+                if (file.EndsWith('/') || file is "" or "../editor" or "../gallery") continue; // The app at ../ is not in the output.
                 var target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, file));
                 Assert.True(File.Exists(target), $"{page.Output}: {href}");
             }
         }
     }
+
+    [Fact]
+    public void Each_page_has_the_bar_and_the_kit_of_the_app()
+    {
+        var kit = Kit().Match(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Ssp.Web", "wwwroot", "index.html"))).Value;
+        Assert.NotEmpty(kit);
+        foreach (var page in DocsGenerator.Generate(RepoRoot(), _out))
+        {
+            var html = File.ReadAllText(Path.Combine(_out, page.Output));
+            Assert.Contains(kit, html);
+            foreach (var href in new[] { "../", "../editor", "../gallery" }) Assert.Contains($"href=\"{href}\"", html);
+        }
+    }
+
+    [GeneratedRegex("https://aesv\\.io/kit/[^\"]+")]
+    private static partial Regex Kit();
 
     [Fact]
     public void Links_to_source_files_go_to_the_GitHub_blob_URL()
