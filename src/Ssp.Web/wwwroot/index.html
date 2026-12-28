@@ -4,6 +4,19 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- NOTE: The host sends no Cache-Control, so a browser keeps this page for a tenth of its age. A page from that store asks for
+         the newest one, and loads again when it differs. A visitor who has started to work keeps the page until the next visit. -->
+    <script>
+        (async () => {
+            if (performance.getEntriesByType('navigation')[0]?.transferSize > 0) return;
+            const tag = async cache => {
+                const { ok, headers } = await fetch(location.pathname + location.search, { cache });
+                return ok && (headers.get('etag') ?? headers.get('last-modified'));
+            };
+            const kept = await tag('force-cache'), newest = await tag('no-cache');
+            if (kept && newest && kept !== newest && !navigator.userActivation?.hasBeenActive) location.reload();
+        })().catch(() => { });
+    </script>
     <title>SSP: design and simulate guitar pedal circuits</title>
     <meta name="description" content="ssp designs and simulates guitar pedal circuits in the browser: draw a schematic or write a netlist, press Run, and read gain, response and clipping." />
     <link rel="canonical" href="https://ssp.aesv.io/" />
