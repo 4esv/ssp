@@ -23,6 +23,12 @@ public static class CircuitLibrary
 
     public static IReadOnlyList<LibraryBlock> Blocks { get; } = LoadBlocks();
 
+    /// <summary>The address of a library circuit in the editor: its file name without <c>.cir</c>, after the <c>#</c>.</summary>
+    public static string Address(LibraryCircuit circuit) => "editor#" + Path.GetFileNameWithoutExtension(circuit.FileName);
+
+    /// <summary>The library circuit with this name, which is its file name without <c>.cir</c>, or null.</summary>
+    public static LibraryCircuit? Named(string name) => All.FirstOrDefault(c => Path.GetFileNameWithoutExtension(c.FileName) == name);
+
     static List<LibraryCircuit> Load()
     {
         var assembly = typeof(CircuitLibrary).Assembly;
