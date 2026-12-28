@@ -101,6 +101,8 @@ body:has(.editor) .bar a[href="editor"] { text-decoration: none; }
     body:has(.editor) .bar a[href="editor"], .project-state { display: none; }
     .editor { padding: 0 0.5rem; }
     .editor > .project-bar { position: absolute; z-index: 21; top: 0; left: 3.25rem; right: calc(8.25rem + 0.5rem); height: var(--bar); margin: 0; }
+    .editor > .project-bar .project-name { flex: 1; background: none; border: 0; }
+    .editor > .project-bar button { flex: none; }
     .editor > .project-bar .project-list { position: fixed; top: var(--bar); left: 0.5rem; right: 0.5rem; width: auto; }
 }
 
