@@ -33,7 +33,7 @@ public class PedalFlowPlaywrightTests(PedalFlowPlaywrightTests.BrowserFixture fi
         var edited = Edited(File.ReadAllText(Path.Combine(RepoPaths.Root, "circuits", "library", pedal + ".cir")));
         // NOTE: The app loads once before the clock starts, so the time is the open of the link and not the download.
         var (warm, warmPage, _) = await Open(false, baseUrl + "gallery");
-        await warmPage.Locator("ul.gallery li").First.WaitForAsync();
+        await warmPage.Locator("main.app li img").First.WaitForAsync();
         await warm.DisposeAsync();
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -95,7 +95,7 @@ public class PedalFlowPlaywrightTests(PedalFlowPlaywrightTests.BrowserFixture fi
         var baseUrl = Environment.GetEnvironmentVariable(PlaywrightFactAttribute.BaseUrlVariable)!;
         var (context, page, _) = await Open(false, baseUrl + "gallery");
         await using var _ = context;
-        await page.Locator("ul.gallery li:has(.file:text-is('clean-boost.cir')) a").ClickAsync();
+        await page.Locator("ul.gallery li[data-file='clean-boost.cir'] a").ClickAsync();
         await page.Locator("rect.part").First.WaitForAsync();
         await page.Locator(".dock-tab[data-panel=text]").ClickAsync();
         var area = page.Locator("textarea[aria-label=Netlist]");
@@ -180,7 +180,7 @@ public class PedalFlowPlaywrightTests(PedalFlowPlaywrightTests.BrowserFixture fi
         }
 
         // 1. Open the pedal from the gallery.
-        await Press(page.Locator($"ul.gallery li:has(.file:text-is('{pedal}.cir')) a"));
+        await Press(page.Locator($"ul.gallery li[data-file='{pedal}.cir'] a"));
         await page.Locator(".schematic[data-view]").WaitForAsync();
         await page.Locator("rect.part").First.WaitForAsync();
         var library = File.ReadAllText(Path.Combine(RepoPaths.Root, "circuits", "library", pedal + ".cir"));

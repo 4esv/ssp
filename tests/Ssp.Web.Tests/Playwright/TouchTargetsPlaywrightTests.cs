@@ -70,8 +70,8 @@ public class TouchTargetsPlaywrightTests
         // NOTE: #396: the landing page.
         await page.GotoAsync(baseUrl);
         // NOTE: index.html paints the same nav before Blazor starts (#425), so wait for the gallery, which only Blazor renders.
-        await page.Locator("ul.gallery a").First.WaitForAsync(new() { Timeout = 60_000 });
-        foreach (var link in await page.Locator("nav.home-links a, ul.gallery a").AllAsync()) await Measure("Link " + await link.InnerTextAsync(), link);
+        await page.Locator("main.app .home").First.WaitForAsync(new() { Timeout = 60_000 });
+        foreach (var link in await page.Locator(".bar a, .home button, .home .ways a, .home h3 a, .foot a").AllAsync()) await Measure("Link " + await link.InnerTextAsync(), link);
 
         Assert.True(failures.Count == 0, string.Join("; ", failures));
     }

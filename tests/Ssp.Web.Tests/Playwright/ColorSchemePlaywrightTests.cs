@@ -29,10 +29,10 @@ public class ColorSchemePlaywrightTests
         await page.GotoAsync(baseUrl);
 
         // NOTE: Blazor WebAssembly boots after the first paint, so wait for a preview before reading styles.
-        await Assertions.Expect(page.Locator("figure.preview img").First).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        await Assertions.Expect(page.Locator("main.app .home li img").First).ToBeVisibleAsync(new() { Timeout = 60_000 });
 
         Assert.Equal(ground, await page.EvaluateAsync<string>("getComputedStyle(document.body).backgroundColor"));
-        var filter = await page.EvaluateAsync<string>("getComputedStyle(document.querySelector('figure.preview img')).filter");
+        var filter = await page.EvaluateAsync<string>("getComputedStyle(document.querySelector('main.app .home li img')).filter");
         Assert.Equal(previewsAreLight, filter != "none");
     }
 }

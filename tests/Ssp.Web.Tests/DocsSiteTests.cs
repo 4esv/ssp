@@ -26,7 +26,7 @@ public sealed partial class DocsSiteTests : IDisposable
     [GeneratedRegex(@"\]\(([^)]*)\)")]
     private static partial Regex MarkdownAddress();
 
-    const string HomeLink = "<a href=\"https://aesv.io\">by Axel</a>";
+    const string HomeLink = "<p>Made by <a href=\"https://aesv.io\">Axel</a></p>";
 
     // The site is for users. Decision records, internal notes and contributor files stay in the repository.
     static readonly string[] PublicSources =

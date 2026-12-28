@@ -74,7 +74,7 @@ public sealed partial class SeoTests : IDisposable
         var title = Title(Index);
 
         Assert.InRange(title.Length, 30, 60);
-        Assert.StartsWith("ssp", title);
+        Assert.StartsWith("SSP", title);
         Assert.Contains("pedal", title);
         Assert.Contains("circuit", title);
     }
@@ -286,7 +286,7 @@ public sealed partial class SeoTests : IDisposable
     [GeneratedRegex("<PageTitle>([^<]*)</PageTitle>")]
     private static partial Regex PageTitleTag();
 
-    [GeneratedRegex("<main class=\"home\">(.*?)</main>", RegexOptions.Singleline)]
+    [GeneratedRegex("<article class=\"home\">(.*?)</article>", RegexOptions.Singleline)]
     private static partial Regex MainBlock();
 
     [GeneratedRegex("\\[([^\\]]+)\\]\\(([^)]+)\\)")]

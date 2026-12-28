@@ -1,12 +1,10 @@
 using Bunit;
-using Microsoft.Extensions.DependencyInjection;
 using Ssp.Core;
 using Ssp.Core.Chains;
 using Ssp.Core.Netlist;
 using Ssp.Web.Components;
 using Ssp.Web.Library;
 using Ssp.Web.Pages;
-using Ssp.Web.Sharing;
 
 namespace Ssp.Web.Tests;
 
@@ -14,67 +12,59 @@ public class GalleryPageTests : BunitContext
 {
     static readonly string Library = Path.Combine(RepoPaths.Root, "circuits", "library");
 
+    static IEnumerable<string> Files => Directory.GetFiles(Library, "*.cir").Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal);
+
     [Fact]
-    public void GalleryListsEachLibraryFile()
+    public void GalleryListsEachLibraryFileOnceWithALineAboutIt()
     {
         var page = Render<Gallery>();
 
-        var names = page.FindAll("ul.gallery li .file").Select(e => e.TextContent.Trim()).Order(StringComparer.Ordinal);
-        var files = Directory.GetFiles(Library, "*.cir").Select(Path.GetFileName).Order(StringComparer.Ordinal);
-        Assert.NotEmpty(files);
-        Assert.Equal(files, names);
+        var entries = page.FindAll("ul.gallery li");
+        Assert.NotEmpty(Files);
+        Assert.Equal(Files, entries.Select(e => e.GetAttribute("data-file")!).Order(StringComparer.Ordinal));
+        Assert.All(entries, e => Assert.False(string.IsNullOrWhiteSpace(e.QuerySelector("p")!.TextContent)));
+        Assert.Single(page.FindAll("h1"));
     }
 
     [Fact]
-    public void EachEntryOpensCircuitByShareUrl()
+    public void EachEntryOpensItsCircuitByName()
     {
         var page = Render<Gallery>();
 
         foreach (var entry in page.FindAll("ul.gallery li"))
         {
-            var name = entry.QuerySelector(".file")!.TextContent.Trim();
+            var file = entry.GetAttribute("data-file")!;
             var href = entry.QuerySelector("a")!.GetAttribute("href")!;
-            Assert.StartsWith("editor#", href);
+            Assert.Equal("editor#" + Path.GetFileNameWithoutExtension(file), href);
             // NOTE: The page embeds the files at build time. A Windows checkout gives CRLF files.
-            var netlist = File.ReadAllText(Path.Combine(Library, name)).Replace("\r\n", "\n");
-            Assert.Equal(netlist, ShareCodec.Decode(href["editor#".Length..]).Replace("\r\n", "\n"));
+            var netlist = File.ReadAllText(Path.Combine(Library, file)).Replace("\r\n", "\n");
+            Assert.Equal(netlist, CircuitLibrary.Named(href["editor#".Length..])!.Netlist.Replace("\r\n", "\n"));
         }
     }
+
+    [Fact]
+    public void ANameThatIsNotInTheLibraryIsNoCircuit() => Assert.Null(CircuitLibrary.Named("no-such-circuit"));
 
     [Fact]
     public void EntryShowsCircuitTitle()
     {
         var page = Render<Gallery>();
 
-        var entry = page.FindAll("ul.gallery li").Single(li => li.QuerySelector(".file")!.TextContent.Trim() == "gain-two-stage-tl072.cir");
+        var entry = page.FindAll("ul.gallery li").Single(li => li.GetAttribute("data-file") == "gain-two-stage-tl072.cir");
         Assert.Equal("Two-stage gain, TL072", entry.QuerySelector("a")!.TextContent.Trim());
     }
 
     [Fact]
-    public void EveryEntryLoadsAndRendersAPreview()
+    public void EveryEntryLoadsAPreview()
     {
         var page = Render<Gallery>();
 
-        var entries = page.FindAll("ul.gallery li");
-        Assert.Equal(Directory.GetFiles(Library, "*.cir").Length, entries.Count);
-        Assert.All(entries, e =>
+        Assert.All(page.FindAll("ul.gallery li"), e =>
         {
-            var src = e.QuerySelector("figure.preview img")!.GetAttribute("src")!;
+            var src = e.QuerySelector("img")!.GetAttribute("src")!;
             var file = Path.Combine(RepoPaths.Root, "src", "Ssp.Web", "wwwroot", src);
             Assert.StartsWith("<svg", File.ReadAllText(file).TrimStart());
-            Assert.Null(e.QuerySelector("figure.preview svg"));
         });
-    }
-
-    [Fact]
-    public void HomeOffersTheStartersWithPreviews()
-    {
-        Services.AddSingleton<Ssp.Web.Hosting.ISimulationHost, Ssp.Web.Hosting.InProcessSimulationHost>();
-
-        var page = Render<Home>();
-
-        Assert.Equal(Directory.GetFiles(Library, "*.cir").Length, page.FindAll("main.home ul.gallery li figure.preview img").Count);
-        Assert.Single(page.FindAll("h1"));
     }
 
     const string Fuzz = "fuzz-transistor-diode.cir";

@@ -23,7 +23,7 @@ public class GalleryTimingTests(ITestOutputHelper output)
         page.SetDefaultTimeout(60_000);
 
         await page.GotoAsync(baseUrl);
-        await page.Locator("a[href=editor]").WaitForAsync();
+        await page.Locator("main.app .home").WaitForAsync();
         // NOTE: Wait until the home page has settled, so the click measures only the route change.
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
