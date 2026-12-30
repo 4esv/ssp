@@ -13,8 +13,33 @@
     <section class="hear" aria-labelledby="hear">
         <h2 id="hear">Press One to Hear It</h2>
         <p class="sounds"><button type="button" data-sound="dry">No Pedal</button> <button type="button" data-sound="boost">Clean Boost</button> <button type="button" data-sound="overdrive">Overdrive</button> <button type="button" data-sound="distortion">Distortion</button> <button type="button" data-sound="fuzz">Fuzz</button></p>
+        <span class="wave-tools">
+            <span role="group" aria-label="Waveform">
+                <button type="button" data-view="note" aria-pressed="true">Steady note</button>
+                <button type="button" data-view="guitar" aria-pressed="false">Guitar clip</button>
+            </span>
+            <label><input type="checkbox" data-loop /> Loop</label>
+        </span>
         <img class="wave" src="demo/overdrive.svg" width="640" height="200" alt="The wave of one steady note, before and after the circuit" />
-        <p class="about" data-about="dry" hidden>The guitar on its own. The wave is one steady note, and it's the faint line behind each of the others.</p>
+        <figure class="guitar-wave" hidden>
+            <canvas class="trace" role="img" aria-label="Guitar waveform"></canvas>
+            <span class="playhead">
+                <canvas aria-hidden="true"></canvas>
+                <input type="range" min="0" max="3000" value="0" step="1" aria-label="Playback position" disabled />
+            </span>
+            <figcaption class="wave-tools">
+                <span class="wave-key"><span>Dry</span><span data-wet>Pedal + cab</span></span>
+                <span data-time>0.000 s</span>
+                <select aria-label="Time per division">
+                    <option value="0.5">0.5 ms/div</option>
+                    <option value="1" selected>1 ms/div</option>
+                    <option value="2">2 ms/div</option>
+                    <option value="5">5 ms/div</option>
+                </select>
+            </figcaption>
+        </figure>
+        <span role="status" class="wave-status"></span>
+        <p class="about" data-about="dry" hidden>The guitar on its own. Listen for the pick at the start of each note.</p>
         <p class="about" data-about="boost" hidden>One transistor makes the signal bigger and keeps its shape. It also turns it upside down, which you can't hear. <a href="editor#clean-boost">Open This Circuit</a></p>
         <p class="about" data-about="overdrive">Two diodes round off the peaks, so it breaks up gently and the pick still comes through. <a href="editor#overdrive-808">Open This Circuit</a></p>
         <p class="about" data-about="distortion" hidden>The diodes cut the peaks flat, which is harder and buzzier. <a href="editor#distortion-rat">Open This Circuit</a></p>
