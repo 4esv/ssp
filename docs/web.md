@@ -7,6 +7,20 @@ The home page shows what the app does and plays one guitar part through four cir
 the Editor, the Gallery and the Docs from each page. The Gallery lists the circuits of the library, with one line
 about each. A link opens that circuit by its name, for example <https://ssp.aesv.io/editor#clean-boost>.
 
+## Compare the waveforms on the home page
+
+Press a sound to play it. Press it again to pause or resume. Select Loop to repeat the clip.
+
+Steady note shows how the circuit changes a single tone.
+Select Guitar clip to see the recording that you hear.
+The dashed line shows the dry guitar. The solid line shows the signal through the pedal and the cabinet.
+The recordings use different playback gains. The traces show the playback levels.
+
+Drag the playhead on the lower strip, or use the arrow keys to move it by one millisecond.
+The upper trace starts at the playhead and spans ten divisions.
+Select the time per division to see more or less of the recording.
+With reduced motion, pause or move the playhead to update the upper trace.
+
 ## The editor
 
 The editor opens with the schematic at the left, and Listen, Knobs, Netlist, Plots and Results at the right.

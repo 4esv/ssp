@@ -39,10 +39,39 @@ body:not(:has(.editor)) { padding: 0 var(--m); }
 .home .sounds button::before { content: '' / ''; width: calc(7 * var(--u)); height: calc(10 * var(--u)); margin-right: calc(8 * var(--u)); background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .home .sounds button::after { content: none; }
 .home .hear .sounds button.on { background: var(--ink); color: var(--ground); }
-.home .sounds button[aria-pressed="true"]::before { clip-path: none; height: calc(8 * var(--u)); }
+.home .sounds button[aria-pressed="true"]::before { clip-path: none; background: linear-gradient(to right, currentColor 35%, transparent 35% 65%, currentColor 65%); }
 .wave { width: 100%; height: auto; }
 .home .about { min-height: calc(40 * var(--u)); }
 .home .about[hidden] { display: none; }
+.home .hear { gap: calc(12 * var(--u)); }
+.home .wave[hidden], .wave-status:empty { display: none; }
+.home .hear button:focus-visible { outline-offset: -3px; outline-color: currentColor; }
+.wave-tools, .wave-tools label, .wave-key { display: flex; align-items: center; gap: 0.5rem; }
+.wave-tools { justify-content: space-between; flex-wrap: wrap; }
+.wave-tools :is(button, label, select) { cursor: pointer; min-height: 2rem; }
+.wave-tools button { text-decoration: none; }
+.wave-tools input { margin: 0; width: 1rem; height: 1rem; }
+.wave-tools select { background: var(--ground); border: 0; }
+.wave-key span::before { content: ''; display: inline-block; vertical-align: middle; width: 1rem; margin-right: 0.3rem; border-top: 2px solid var(--ink); }
+.wave-key:has([data-wet]:not([hidden])) span:first-child::before { border-top: 2px dashed var(--dim); }
+.guitar-wave { min-width: 0; margin: 0; }
+.guitar-wave canvas { display: block; width: 100%; }
+.guitar-wave .trace {
+    height: clamp(9rem, 14vw, 15rem);
+    background:
+        linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat,
+        linear-gradient(to right, var(--rule) 1px, transparent 1px) 0 0 / 10% 100%,
+        linear-gradient(color-mix(in srgb, var(--rule) 60%, transparent) 1px, transparent 1px) 0 0 / 100% 16.6667%;
+    box-shadow: inset -1px -1px var(--rule);
+}
+.playhead { display: block; position: relative; margin: 0.5rem 0 0.25rem; }
+.playhead canvas { height: 2.75rem; }
+.playhead input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent; cursor: ew-resize; }
+.playhead input::-webkit-slider-thumb { appearance: none; width: 3px; height: 2.75rem; background: var(--bad); box-shadow: 0 0 0 1px var(--ground); }
+.playhead input::-moz-range-thumb { width: 3px; height: 2.75rem; border-radius: 0; border: 1px solid var(--ground); background: var(--bad); }
+@media (pointer: coarse) {
+    .wave-tools :is(button, label, select) { min-height: 2.75rem; }
+}
 
 .set { display: grid; gap: calc(40 * var(--u)) var(--line); }
 .set li { display: grid; gap: var(--line); align-content: start; grid-template-rows: auto auto 1fr; }
