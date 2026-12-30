@@ -44,7 +44,19 @@ public class HomeScopePlaywrightTests
         await guitar.ClickAsync();
         await Assertions.Expect(position).ToHaveValueAsync("1251");
         Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+        var loop = panel.Locator("[data-loop]");
+        await loop.CheckAsync();
+        var paused = await trace.EvaluateAsync<string>("c => c.toDataURL()");
         await pedal.ClickAsync();
-        await page.WaitForFunctionAsync("() => document.querySelector('.hear input[type=range]').valueAsNumber > 1300");
+        await page.WaitForFunctionAsync("() => document.querySelector('.hear input[type=range]').valueAsNumber !== 1251");
+        Assert.True(await position.EvaluateAsync<int>("e => e.valueAsNumber") > 1251);
+        // Reduced motion keeps the trace still until a pause or a seek.
+        Assert.Equal(paused, await trace.EvaluateAsync<string>("c => c.toDataURL()"));
+
+        await position.FillAsync("2850");
+        await page.WaitForFunctionAsync("() => document.querySelector('.hear input[type=range]').valueAsNumber < 1500");
+        await loop.UncheckAsync();
+        await pedal.ClickAsync();
+        Assert.InRange(await position.EvaluateAsync<int>("e => e.valueAsNumber"), 1, 2999);
     }
 }
