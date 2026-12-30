@@ -1,3 +1,4 @@
+using AngleSharp.Html.Parser;
 using System.Text.RegularExpressions;
 using Bunit;
 using Ssp.DocsGen;
@@ -90,6 +91,21 @@ public partial class HomeTests : BunitContext
             Assert.True(new FileInfo(Path.Combine(Wwwroot, "demo", s + ".mp3")).Length > 10_000, $"{s}.mp3");
             Assert.StartsWith("<svg", File.ReadAllText(Path.Combine(Wwwroot, "demo", s + ".svg")).TrimStart());
         });
+    }
+
+    [Fact]
+    public void TheFirstPaintAndTheHomePageOfferTheSameTwoWaveforms()
+    {
+        using var index = new HtmlParser().ParseDocument(File.ReadAllText(Path.Combine(Wwwroot, "index.html")));
+        var home = Render<Home>();
+        foreach (var panel in new[] { index.QuerySelector(".hear")!, home.Find(".hear") })
+        {
+            Assert.NotNull(panel.QuerySelector("img.wave[src='demo/overdrive.svg']"));
+            Assert.NotNull(panel.QuerySelector("button[data-view=note][aria-pressed=true]"));
+            Assert.NotNull(panel.QuerySelector("button[data-view=guitar][aria-pressed=false]"));
+            Assert.NotNull(panel.QuerySelector("[hidden] canvas[role=img][aria-label]"));
+            Assert.NotNull(panel.QuerySelector("input[type=range][aria-label]"));
+        }
     }
 
     [Fact]
