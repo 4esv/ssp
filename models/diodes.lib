@@ -1,7 +1,11 @@
-* provenance: generic 5.1 V Zener and generic Schottky small-signal diode, typical values only, no single datasheet; values are UNVERIFIED against a manufacturer sheet
-* fit: Zener: the node sits at 5.1 V at about 4 mA reverse in SpiceSharp (BV is 4.5 because this engine puts the knee above BV; measured, not a datasheet value); Schottky: Vf about 0.28 V at 9 mA, N = 1.05
+* provenance: BZX79 series voltage regulator diodes, Philips Semiconductors product specification, 2002 Feb 27, https://www.dmf.unisalento.it/~panareo/Laboratorio4/datasheet/0900766b8073397e.pdf (types C5V1 and C9V1; table values read 2026-12-31 from a text extraction of the PDF); generic Schottky small-signal diode, typical values only, no single datasheet, UNVERIFIED against a manufacturer sheet
+* fit: Zener, forward: the sheet gives VF 0.9 V max at IF = 10 mA for all types and no typical value. IS = 2e-9 and N = 1.9 put VF at 0.76 V at 10 mA and 0.65 V at 1 mA; the 0.76 V is a design target inside the sheet limit
+* fit: Zener, reverse: VZ 5.1 V and 9.1 V at IZ = 5 mA, the test current of the sheet. BV is 0.34 V below VZ because the engine puts the knee above BV when N is not 1 (measured in ssp). The leakage is IS = 2 nA; the sheet gives 2 uA max at 2 V (5V1) and 500 nA max at 6 V (9V1)
+* fit: Zener, limit of the model: the knee is sharper than in the part. At 1 mA the model gives 5.02 V and 9.02 V. The sheet gives a differential resistance of 400 ohm at 1 mA and 40 ohm at 5 mA for the 5V1 (typical), 40 ohm and 6 ohm for the 9V1; the model gives 49 ohm and 10 ohm for both. The sheet gives the capacitance only as a maximum (300 pF and 150 pF at 0 V), so the model has none
+* fit: Schottky: Vf about 0.22 V at 1 mA and 0.28 V at 10 mA, N = 1.05
 * author: 4esv
 * license: MIT
 
-.model DZ_5V1 D(Is=1e-14 N=1.9 BV=4.5 IBV=5m)
+.model DZ_5V1 D(Is=2e-9 N=1.9 BV=4.76 IBV=5m)
+.model DZ_9V1 D(Is=2e-9 N=1.9 BV=8.76 IBV=5m)
 .model DSCHOTTKY D(Is=3e-7 N=1.05)
