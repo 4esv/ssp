@@ -475,7 +475,8 @@ public sealed class DockModel
 
         var index = group.Panels.IndexOf(panel);
         group.Panels.RemoveAt(index);
-        if (group.Active > index || group.Active >= group.Panels.Count)
+        // NOTE: When the tab that shows leaves, the tab before it shows.
+        if (group.Active >= index)
         {
             group.Active = Math.Max(0, group.Active - 1);
         }

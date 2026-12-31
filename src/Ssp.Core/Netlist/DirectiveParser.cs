@@ -1,13 +1,16 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Ssp.Core.Netlist;
 
 /// <summary>
 /// Reads the <c>* ssp:</c> comment lines of a netlist. Other SPICE tools read these lines as comments.
 /// </summary>
-public static class DirectiveParser
+public static partial class DirectiveParser
 {
-    private const string Prefix = "* ssp:";
+    // The usual form is "* ssp:input in". The space, the case and a colon after the name do not change the meaning.
+    [GeneratedRegex(@"^\*\s*ssp:\s*(?<name>[^\s:]*):?(?<rest>.*)$", RegexOptions.IgnoreCase)]
+    private static partial Regex DirectiveLine();
 
     public static DirectiveResult Parse(string netlist)
     {
@@ -17,27 +20,24 @@ public static class DirectiveParser
         var switches = new List<SwitchDirective>();
         var diagnostics = new List<Diagnostic>();
 
-        var lines = netlist.Split('\n');
+        var lines = NetlistText.LineFeeds(netlist).Split('\n');
         for (var i = 0; i < lines.Length; i++)
         {
-            var line = lines[i].Trim();
-            if (!line.StartsWith(Prefix, StringComparison.Ordinal))
+            if (DirectiveLine().Match(lines[i].Trim()) is not { Success: true } match)
             {
                 continue;
             }
 
             var number = i + 1;
-            var body = line[Prefix.Length..];
-            var words = body.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            var name = words.Length > 0 ? words[0] : "";
-            var args = words.Skip(1).ToArray();
+            var name = match.Groups["name"].Value.ToLowerInvariant();
+            var rest = match.Groups["rest"].Value.Trim();
+            var args = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
             switch (name)
             {
                 case "title":
-                    var text = body.Trim()[name.Length..].Trim();
-                    if (text.Length == 0) Warn("ssp:title needs a text.");
-                    else title = text;
+                    if (rest.Length == 0) Warn("ssp:title needs a text.");
+                    else title = rest;
                     break;
                 case "input":
                     if (args.Length == 1) input = args[0];
@@ -50,7 +50,7 @@ public static class DirectiveParser
                 case "knob":
                     if (args.Length == 3 && double.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var pos))
                         knobs.Add(new KnobDirective(args[0], args[1], pos));
-                    else Warn("ssp:knob needs <part> <taper> <pos>, where pos is a number.");
+                    else Warn("ssp:knob needs <part> <taper> <pos>, where pos is a number from 0 to 1.");
                     break;
                 case "switch":
                     if (args.Length == 2 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var at))

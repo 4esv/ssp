@@ -1,0 +1,20 @@
+* provenance: Internally Compensated Dual Low Noise Operational Amplifier, NE5532/D Rev. 2 (September 2013), onsemi, https://nonprod.docs.rs-online.com/fd56/0900766b814f43e1.pdf; NE5532 dual low-noise operational amplifiers datasheet SLOS075K (revised December 2025), Texas Instruments, https://www.ti.com/lit/gpn/ne5532; typical column, VS = +-15 V, TA = 25 C, read 2026-12-31
+* fit: open-loop gain 100 V/mV at RL >= 2 kOhm, GBW 10 MHz, slew rate 9 V/us, output swing +-13 V at RL >= 600 Ohm (2 V rail drop) (NE5532/D). Input resistance 300 kOhm is the typical value of SLOS075K; NE5532/D gives 30 kOhm typical and 300 kOhm maximum. SLOS075K gives 12 MHz and 5 V/us, so real parts differ by maker. Output resistance 10 Ohm is a typical open-loop value, not a sheet figure
+* fit: limits of the model: no input bias current (200 nA typical in SLOS075K), no input clamp diodes and no current limit (38 mA typical in SLOS075K)
+* fit: use this model with a supply on each side of signal ground, for example +4.5 V and -4.5 V. In most circuits the solver finds no operating point on one 0 V to 9 V supply
+* author: 4esv
+* license: MIT
+
+* Pins: inp inn out vcc vee. Gain 100000 V/V, GBW 1E+07 Hz, slew rate 9E+06 V/s, rail drop 2 V.
+.subckt NE5532 inp inn out vcc vee
+Rid inp inn 300000
+Bgm 0 x I={0.000143239*tanh(0.001*V(inp,inn)/0.000143239)}
+Rp x 0 1E+08
+Cc x 0 1.59155E-11
+Bclamp x 0 I={7.16197E-05*(sqrt((V(x)-V(vcc))*(V(x)-V(vcc))+0.000001)-sqrt((V(x)-V(vee))*(V(x)-V(vee))+0.000001)+V(x)-V(vcc)+V(x)-V(vee))}
+Bo o 0 V={V(x)}
+Rout o out 10
+Blo lo 0 V={V(vee)+2-0.5*(V(vee)-V(vcc)+4+sqrt((V(vee)-V(vcc)+4)*(V(vee)-V(vcc)+4)+0.000001))}
+Bout out 0 I={50*(sqrt((V(out)-V(vcc)+2)*(V(out)-V(vcc)+2)+0.000001)-sqrt((V(out)-V(lo))*(V(out)-V(lo))+0.000001)+V(out)-V(vcc)+2+V(out)-V(lo))}
+.ends NE5532
+
