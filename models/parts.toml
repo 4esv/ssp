@@ -20,6 +20,51 @@ buy_url = "https://www.mouser.com/c/?q={id}"
 provenance = "TL07xx datasheet, Texas Instruments"
 
 [[part]]
+id = "NE5532"
+kind = "opamp"
+model = "NE5532"
+symbol = "opamp-dual"
+footprint = "DIP-8"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "NE5532 datasheets, onsemi and Texas Instruments, models/opamp-ne5532.cir"
+
+[[part]]
+id = "OPA2134"
+kind = "opamp"
+model = "OPA2134"
+symbol = "opamp-dual"
+footprint = "DIP-8"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "OPA2134 datasheet, Texas Instruments, models/opamp-opa2134.cir"
+
+[[part]]
+id = "LM741"
+kind = "opamp"
+model = "LM741"
+symbol = "opamp"
+footprint = "DIP-8"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "LM741 datasheet, Texas Instruments, models/opamp-lm741.cir"
+
+[[part]]
+id = "JRC4558"
+kind = "opamp"
+model = "JRC4558"
+symbol = "opamp-dual"
+footprint = "DIP-8"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "NJM4558 datasheet, Nisshinbo Micro Devices (JRC), models/opamp-jrc4558.cir"
+
+[[part]]
+id = "LM308"
+kind = "opamp"
+model = "LM308"
+symbol = "opamp"
+footprint = "DIP-8"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "LM308 datasheet, National Semiconductor, models/opamp-lm308.cir, GBW and slew rate UNVERIFIED"
+
+[[part]]
 id = "LED-RED"
 kind = "led"
 model = "LED_RED"
