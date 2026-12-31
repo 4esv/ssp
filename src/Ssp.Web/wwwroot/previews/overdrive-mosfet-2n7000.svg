@@ -28,6 +28,8 @@
 <g data-ref="R11" transform="translate(570 270) rotate(-270)"><path d="M0 0H15L17.5 -6L22.5 6L27.5 -6L32.5 6L37.5 -6L42.5 6L45 0H60"/></g>
 <g data-ref="R12" transform="translate(610 130)"><path d="M0 0H15L17.5 -6L22.5 6L27.5 -6L32.5 6L37.5 -6L42.5 6L45 0H60"/></g>
 <g data-ref="R13" transform="translate(830 130)"><path d="M0 0H15L17.5 -6L22.5 6L27.5 -6L32.5 6L37.5 -6L42.5 6L45 0H60"/></g>
+<g data-ref="R14" transform="translate(850 270) rotate(-270)"><path d="M0 0H15L17.5 -6L22.5 6L27.5 -6L32.5 6L37.5 -6L42.5 6L45 0H60"/></g>
+<g transform="translate(850 330)"><path d="M0 0V10M-10 10H10M-6 14H6M-2 18H2"/></g>
 <g data-ref="R2" transform="translate(20 10) rotate(-270)"><path d="M0 0H15L17.5 -6L22.5 6L27.5 -6L32.5 6L37.5 -6L42.5 6L45 0H60"/></g>
 <g transform="translate(20 70)"><path d="M0 0V10M-10 10H10M-6 14H6M-2 18H2"/></g>
 <g data-ref="R3" transform="translate(130 10) rotate(-270)"><path d="M0 0H15L17.5 -6L22.5 6L27.5 -6L32.5 6L37.5 -6L42.5 6L45 0H60"/></g>
@@ -75,6 +77,7 @@
 <polyline data-net="m" points="740,220 740,280"/>
 <polyline data-net="m" points="740,250 790,250"/>
 <polyline data-net="m" points="790,220 790,280"/>
+<polyline data-net="m" points="790,270 850,270"/>
 <polyline data-net="t" points="890,130 920,130 980,130"/>
 <polyline data-net="t" points="950,160 950,130"/>
 <polyline data-net="t1" points="920,190 920,210"/>
@@ -121,6 +124,8 @@
 <text x="640" y="152">1k</text>
 <text x="860" y="118">R13</text>
 <text x="860" y="152">10k</text>
+<text x="862" y="298" text-anchor="start">R14</text>
+<text x="862" y="310" text-anchor="start">10M</text>
 <text x="32" y="38" text-anchor="start">R2</text>
 <text x="32" y="50" text-anchor="start">51k</text>
 <text x="142" y="38" text-anchor="start">R3</text>
