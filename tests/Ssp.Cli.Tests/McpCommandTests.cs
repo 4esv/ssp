@@ -300,6 +300,73 @@ public class McpCommandTests
         }
     }
 
+    [Theory]
+    [InlineData("R1 in out 10k\nR2 out 0 10k", "  peak: -20.0 -> -26.0", "  200 to 800 Hz: -23.0 -> -29.0", null)]
+    [InlineData("E1 out 0 in 0 100\nR1 out 0 10k", "  peak: -20.0 -> 0.0", null, "so the file cuts its peaks")]
+    [InlineData("R1 in x 10k\nR3 x 0 10k\nR2 out 0 10k", "  peak: -20.0 -> silent", null, "The output is silent. Call explain")]
+    public async Task RenderReportsTheLevelsBecauseAnAgentCannotListen(string parts, string peak, string? band, string? note)
+    {
+        var folder = Directory.CreateTempSubdirectory("ssp-levels-").FullName;
+        try
+        {
+            var circuit = Path.Combine(folder, "a.cir");
+            File.WriteAllText(circuit, $"* ssp:input in\n* ssp:output out\nV1 in 0 DC 0 AC 1\n{parts}\n.end\n");
+            var output = Path.Combine(folder, "out.wav");
+            await using var client = await Start();
+
+            var result = await client.CallToolAsync("render", Args(
+                ("file", circuit), ("input", Path.Combine(RepoPaths.Root, "src", "Ssp.Web", "Audio", "sine.wav")), ("output", output)));
+
+            var text = Text(result);
+            Assert.True(result.IsError != true, text);
+            Assert.StartsWith($"Wrote {output}.\nLength 1.00 s, 44100 Hz, channels 1.\n", text);
+            Assert.Contains(peak, text);
+            Assert.Contains(band ?? "", text);
+            Assert.Contains(note ?? "", text);
+            Assert.Equal(note is null, !text.Contains("The output"));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public async Task ASolverFailureInARenderIsOneMessageAndNotAStackTrace()
+    {
+        var folder = Directory.CreateTempSubdirectory("ssp-solver-").FullName;
+        try
+        {
+            await using var client = await Start();
+            await client.CallToolAsync("library", Args(("name", "opamp-tl072.cir"), ("folder", folder)));
+            var circuit = Path.Combine(folder, "a.cir");
+            // NOTE: The op-amp models find no operating point from 0 V and 9 V.
+            File.WriteAllText(circuit, """
+                * ssp:input in
+                * ssp:output out
+                .include opamp-tl072.cir
+                V1 in 0 DC 0 AC 1
+                V2 vcc 0 DC 9
+                R1 vcc p 1Meg
+                R2 p 0 1Meg
+                C1 in p 47n
+                X1 p out out vcc 0 TL072
+                R3 out 0 10k
+                .end
+                """.ReplaceLineEndings("\n"));
+
+            var result = await client.CallToolAsync("render", Args(
+                ("file", circuit), ("input", Path.Combine(RepoPaths.Root, "src", "Ssp.Web", "Audio", "sine.wav")), ("output", Path.Combine(folder, "o.wav"))));
+
+            Assert.DoesNotContain("   at ", Text(result));
+            Assert.DoesNotContain("Unhandled", Text(result));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
     static string[] ResponseNodes(string json) =>
         JsonDocument.Parse(json).RootElement.GetProperty("frequencyResponse").GetProperty("magnitudeDb")
             .EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();

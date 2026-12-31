@@ -47,8 +47,11 @@ the report, and `render` prints the message of each error.
 | `f` | 1e-15 |
 | `mil` | 25.4e-6 |
 
-A unit word after the number and the suffix is valid: `ohm`, `f`, `h`, `v`, `a`, `s` and `hz`. The netlist
-reader accepts the same words. Thus `10kohm` is 10000, and `47nF` is 47e-9.
+A unit word after the number and the suffix is valid: `ohm`, `r`, `f`, `h`, `v`, `a`, `s`, `hz`, or the full
+word, for example `farad`. The netlist reader accepts the same words. Thus `10kohm` is 10000, and `47nF` is 47e-9.
+
+The suffix can replace the decimal point. Thus `4k7` is 4700, `4R7` is 4.7 and `4u7` is 4.7e-6. Only in this
+form, a capital `M` is mega: `2M2` is 2.2e6. The signs `µ` and `Ω` are valid also.
 
 Other letters after the number are not valid. `--set R1=10x` and `--set R1=abc` give an error. In a netlist,
 letters that are not a unit give a warning and the run goes on, for example
