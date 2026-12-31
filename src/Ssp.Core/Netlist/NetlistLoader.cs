@@ -66,6 +66,11 @@ public static partial class NetlistLoader
                     BindModels(parsed.FinalModel.Statements, circuit, subcircuitPins);
                     // NOTE: #482: the engine derives some operators and functions wrongly.
                     BehavioralMath.Correct(circuit);
+                    // NOTE: #521: the engine leaves the conductance of RD and RS of a JFET model at 0 until this call, so the channel is open.
+                    foreach (var jfet in circuit.OfType<JFETModel>())
+                    {
+                        jfet.Parameters.CalculateDefaults();
+                    }
                     subcircuits.AddRange(Subcircuits(parsed.FinalModel.Statements.OfType<ParsedComponent>()));
                     if (!mistake)
                     {

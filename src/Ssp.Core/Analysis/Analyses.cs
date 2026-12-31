@@ -25,6 +25,7 @@ public static class Analyses
         var sourceExports = new Dictionary<string, RealPropertyExport>(StringComparer.Ordinal);
         var powerExports = new Dictionary<string, RealPropertyExport>(StringComparer.Ordinal);
         var mosfetExports = new Dictionary<string, RealPropertyExport[]>(StringComparer.Ordinal);
+        var jfets = new List<JFET>();
         foreach (var entity in circuit.Circuit)
         {
             if (entity is not IComponent)
@@ -35,6 +36,10 @@ public static class Analyses
             if (entity is Mosfet1 or Mosfet2 or Mosfet3)
             {
                 mosfetExports[entity.Name] = MosfetPowerExports(op, entity.Name);
+            }
+            else if (entity is JFET jfet)
+            {
+                jfets.Add(jfet);
             }
             else
             {
@@ -73,6 +78,11 @@ public static class Analyses
             {
                 powers[name] = MosfetPower(exports);
             }
+
+            foreach (var jfet in jfets)
+            {
+                powers[jfet.Name] = JfetPower(op, circuit, jfet);
+            }
         }
 
         return new OpResult(voltages, currents, powers);
@@ -86,6 +96,19 @@ public static class Analyses
         new[] { "vds", "id", "vbs", "ibs", "ibd" }.Select(p => new RealPropertyExport(op, name, p)).ToArray();
 
     static double MosfetPower(RealPropertyExport[] e) => e[0].Value * e[1].Value + e[2].Value * (e[3].Value + e[4].Value);
+
+    // NOTE: SpiceSharp gives a JFET no "p" property, so a "p" export reads 0. The values of the behavior are in the channel-polarity
+    // frame, so the products hold for N and P channel. The source takes the drain and the gate current. The behavior gives the
+    // currents of one device, and RD and RS of the model are for an area of 1.
+    static double JfetPower(OP op, LoadedCircuit circuit, JFET jfet)
+    {
+        var j = op.EntityBehaviors[jfet.Name].OfType<SpiceSharp.Components.JFETs.Biasing>().First();
+        var (area, count) = (jfet.Parameters.Area, jfet.Parameters.ParallelMultiplier);
+        var channel = ((j.Vgs - j.Vgd) * j.Cd) + (j.Vgs * j.Cg);
+        var model = jfet.Model is { } name && circuit.Circuit.TryGetEntity(name, out var entity) ? (entity as JFETModel)?.Parameters : null;
+        var series = model is null ? 0 : ((j.Cd * j.Cd * model.DrainResistance) + ((j.Cd + j.Cg) * (j.Cd + j.Cg) * model.SourceResistance)) / area;
+        return count * (channel + series);
+    }
 
     /// <summary>
     /// Computes the small-signal frequency response of a loaded circuit.
@@ -239,12 +262,30 @@ public static class Analyses
         var noise = new Noise("noise", input.Name, outNode, "0", frequencies);
         var export = new OutputNoiseDensityExport(noise);
         var density = new List<double>(frequencies.Count);
-
-        // Exports are valid only while the simulation yields, so copy the values inside the loop.
-        foreach (var _ in noise.Run(circuit.Circuit, SpiceSharp.Simulations.Noise.ExportNoise))
+        var jfets = circuit.Circuit.OfType<JFET>()
+            .Where(j => j.Model is not null && circuit.Circuit.TryGetEntity(j.Model, out var m) && m is JFETModel)
+            .Select(j => new JfetNoise(j, ((JFETModel)circuit.Circuit[j.Model]).Parameters))
+            .ToList();
+        try
         {
-            // NOTE: The engine gives the density in V²/Hz.
-            density.Add(Math.Sqrt(export.Value));
+            foreach (var jfet in jfets)
+            {
+                circuit.Circuit.Add(jfet);
+            }
+
+            // Exports are valid only while the simulation yields, so copy the values inside the loop.
+            foreach (var _ in noise.Run(circuit.Circuit, SpiceSharp.Simulations.Noise.ExportNoise))
+            {
+                // NOTE: The engine gives the density in V²/Hz.
+                density.Add(Math.Sqrt(export.Value));
+            }
+        }
+        finally
+        {
+            foreach (var jfet in jfets)
+            {
+                circuit.Circuit.Remove(jfet);
+            }
         }
 
         return new NoiseResult(frequencies, density, []);
