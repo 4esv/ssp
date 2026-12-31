@@ -146,6 +146,51 @@ buy_url = "https://www.mouser.com/c/?q={id}"
 provenance = "2N5088 datasheet, onsemi, models/bjts.lib"
 
 [[part]]
+id = "MPSA18"
+kind = "npn"
+model = "QMPSA18"
+symbol = "npn"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "MPSA18 datasheet, onsemi, models/bjts-lownoise.lib"
+
+[[part]]
+id = "BC549C"
+kind = "npn"
+model = "QBC549C"
+symbol = "npn"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "BC546 to BC550 datasheets, onsemi, models/bjts-lownoise.lib"
+
+[[part]]
+id = "MPSA13"
+kind = "npn"
+model = "MPSA13"
+symbol = "npn"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "MPSA13 datasheet, Fairchild, models/darlington-mpsa13.cir"
+
+[[part]]
+id = "2N3906"
+kind = "pnp"
+model = "Q2N3906"
+symbol = "pnp"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "2N3906 datasheet, onsemi, models/bjts-pnp.lib"
+
+[[part]]
+id = "2N404"
+kind = "pnp"
+model = "Q2N404"
+symbol = "pnp"
+footprint = "TO-5"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "2N404 datasheet, models/bjts-ge.lib, typical VBE and leakage UNVERIFIED"
+
+[[part]]
 id = "2N5458"
 kind = "njf"
 model = "J2N5458"

@@ -22,6 +22,10 @@ The name is the value after `.model` or `.subckt`.
 | File | What it is | Model or subcircuit | Pin order | Source |
 | --- | --- | --- | --- | --- |
 | `models/bjts.lib` | Two silicon NPN small-signal transistors, the 2N3904 and the 2N5088. | `Q2N3904`, `Q2N5088` | — | 2N3904 datasheet, onsemi; 2N5088 datasheet, onsemi. |
+| `models/bjts-ge.lib` | The 2N404 germanium PNP transistor, with leakage. | `Q2N404` | — | 2N404 datasheet, no maker on the sheet. The typical `VBE` and leakage are UNVERIFIED. |
+| `models/bjts-lownoise.lib` | Two high-gain, low-noise NPN transistors, the MPSA18 and the BC549C. | `QMPSA18`, `QBC549C` | — | MPSA18 datasheet, onsemi; BC546 to BC550 datasheets, onsemi. |
+| `models/bjts-pnp.lib` | The 2N3906 silicon PNP transistor. | `Q2N3906` | — | 2N3906 datasheet, onsemi. |
+| `models/darlington-mpsa13.cir` | The MPSA13 NPN Darlington transistor. | `MPSA13` | `c b e` | MPSA13 datasheet, Fairchild. |
 | `models/diodes-si.lib` | The 1N4148 silicon switching diode. The part id `1N914` uses it too. | `1N4148` | — | 1N4148 datasheet, Vishay (document 81857). |
 | `models/diodes.lib` | A 5.1 V Zener diode and a small-signal Schottky diode. | `DZ_5V1`, `DSCHOTTKY` | — | Generic values. No single datasheet. Values are UNVERIFIED. |
 | `models/jfets.lib` | An N-channel and a P-channel small-signal JFET. | `JN`, `JP` | — | Generic values. No single datasheet. Values are UNVERIFIED. |
@@ -42,6 +46,7 @@ output, the positive supply rail and the negative supply rail.
 
 The transformer uses `p1 p2` for the primary winding and `s1 s2` for the secondary winding.
 The triode uses `a g k` for the plate, the grid and the cathode. The heater has no pins.
+The Darlington uses `c b e` for the collector, the base and the emitter. Call it with an `X` line.
 The vactrol uses `a k` for the LED anode and cathode, and `p1 p2` for the photoresistor terminals.
 
 The transformer and the vactrol also take parameters:
@@ -111,6 +116,11 @@ M2 d2 g2 vcc vcc MBS250
 | `2N5458` | njf | `J2N5458` | TO-92 |
 | `2N3904` | npn | `Q2N3904` | TO-92 |
 | `2N5088` | npn | `Q2N5088` | TO-92 |
+| `MPSA18` | npn | `QMPSA18` | TO-92 |
+| `BC549C` | npn | `QBC549C` | TO-92 |
+| `MPSA13` | npn | `MPSA13` | TO-92 |
+| `2N3906` | pnp | `Q2N3906` | TO-92 |
+| `2N404` | pnp | `Q2N404` | TO-5 |
 | `TL072` | opamp | `TL072` | DIP-8 |
 | `LED-RED` | led | `LED_RED` | LED-5MM |
 | `LED-YELLOW` | led | `LED_YELLOW` | LED-5MM |
