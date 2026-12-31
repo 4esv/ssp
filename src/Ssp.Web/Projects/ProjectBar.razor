@@ -133,8 +133,9 @@
     {
         try
         {
-            using var reader = new StreamReader(e.File.OpenReadStream(MaxImport));
-            var text = await reader.ReadToEndAsync();
+            using var bytes = new MemoryStream();
+            await e.File.OpenReadStream(MaxImport).CopyToAsync(bytes);
+            var text = NetlistFile.Text(bytes.ToArray());
             open = false;
             importError = null;
             await Open.InvokeAsync(ProjectStore.New(Path.GetFileNameWithoutExtension(e.File.Name), text, null));

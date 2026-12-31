@@ -1,0 +1,8 @@
+* provenance: 2N3906 general purpose PNP transistor datasheet 2N3906/D Rev. 0 (November 2001), onsemi, https://www.brown.edu/Departments/Engineering/Courses/En162/DataSheets/2N3906-D.pdf; values read 2026-12-31 from the electrical characteristics table at TA = 25 C
+* fit: the sheet gives hFE 80 min at IC = 1 mA and 100 to 300 at IC = 10 mA (VCE = 1 V), so BF = 200 is the middle of the range. VBE(sat) is 0.65 to 0.85 V at IC = 10 mA, IB = 1 mA; IS = 1e-14 puts it at 0.72 V, and VBE at 0.655 V at 1 mA
+* fit: the output admittance is 3 to 60 umho at IC = 1 mA, VCE = 10 V. VAF = 65 puts it at 13 umho, the geometric middle (DERIVED: hoe = IC / (VAF + VCB))
+* fit: CJC = 4.5 pF and CJE = 10 pF are the sheet maxima (Cobo at VCB = 5 V, Cibo at VEB = 0.5 V), as in models/bjts.lib
+* author: 4esv
+* license: MIT
+
+.model Q2N3906 PNP (IS=1e-14 BF=200 VAF=65 CJC=4.5p CJE=10p)

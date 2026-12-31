@@ -1,6 +1,6 @@
 * ssp:title Feedback LED clipper, TL072
 * Small-signal gain: 1 + RF / RG = 1 + 100k / 4.7k = 22.3 (26.9 dB).
-* D1 and D2 (red LEDs) sit across RF. When the output swings more than about 1.95 V from ground they conduct and the gain falls to about 1.
+* D1 and D2 (red LEDs) sit across RF. Above about 1.5 V from ground they start to conduct, and the gain falls toward 1.
 * The knee is soft because the LEDs share the feedback with RF.
 * Output swing stays near +-2 V, inside the TL072 swing of +-3 V on +-4.5 V rails (1.5 V rail drop).
 * Gain-leg high-pass: 1 / (2 pi * 4.7k * 1u) = 33.9 Hz.
