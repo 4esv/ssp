@@ -17,6 +17,13 @@ public sealed record ChangeCommand(SchematicChange After) : ICommand
     public SchematicChange Apply(string netlist, LayoutDoc? layout) => After;
 }
 
+/// <summary>A knob or a switch that the Knobs panel turned. The parts and the nodes stay, so the layout stays too.</summary>
+public sealed record TuneCommand(string Netlist) : ICommand
+{
+    /// <inheritdoc />
+    public SchematicChange Apply(string netlist, LayoutDoc? layout) => new(Netlist, layout!);
+}
+
 /// <summary>The undo and redo history of the netlist and the layout.</summary>
 public sealed class CommandStack
 {
