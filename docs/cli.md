@@ -135,7 +135,7 @@ ssp render <file> --in <in.wav> --out <out.wav> [--oversample N] [--ir <ir.wav>]
 |---|---|
 | `<file>` | The netlist to render through. |
 | `--in` | Required. The input WAV file. |
-| `--out` | Required. The output WAV file. The folder must exist. |
+| `--out` | Required. The output WAV file. The folder must exist. The render replaces a file with that name, also the input file. The netlist and the `--ir` file give an error. |
 | `--oversample N` | The number of solver steps for each sample. The default is 1. The value must be 1 or more. A higher value is slower and follows fast edges more closely. |
 | `--ir <ir.wav>` | An impulse response, for example a speaker cabinet. The output is convolved with its first channel. It must have the same sample rate as the input. |
 
