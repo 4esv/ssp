@@ -197,6 +197,13 @@ rotation = 270
 flip = false
 
 [[part]]
+ref = "R14"
+x = 850.0
+y = 270.0
+rotation = 270
+flip = false
+
+[[part]]
 ref = "R13"
 x = 830.0
 y = 130.0
@@ -342,6 +349,10 @@ points = [[740.0, 250.0], [790.0, 250.0]]
 [[wire]]
 net = "m"
 points = [[790.0, 220.0], [790.0, 280.0]]
+
+[[wire]]
+net = "m"
+points = [[790.0, 270.0], [850.0, 270.0]]
 
 [[wire]]
 net = "t"

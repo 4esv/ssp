@@ -84,6 +84,35 @@ public class RenderRobustnessTests
         Assert.Equal(first, second);
     }
 
+    // At 2.47 s the step fell to the smallest step of the solver, 1.1e-14 s, and stayed there. The current of a capacitor is
+    // its charge difference divided by the step, so the rounding of the charge was larger than the solver tolerance. Order 2
+    // keeps that error from step to step, so no larger step converged and the render did not end.
+    [Fact]
+    public void ARenderLeavesTheSmallestStepOfTheSolver()
+    {
+        static double[] Read(string name)
+        {
+            using var stream = File.OpenRead(Path.Combine(RepoPaths.Root, "src", "Ssp.Web", "Audio", name));
+            return Wav.Read(stream).Channels[0];
+        }
+
+        double[] input = [.. Read("clip.wav"), .. Read("riff.wav")];
+        var statistics = new RenderStatistics();
+        double[] output = [];
+        var render = new Thread(() => output = Analyses.Render(NetlistLoader.Load(Fixtures.Read("clipper-bjt-si.cir")), input, 44100, 1, statistics: statistics))
+        {
+            IsBackground = true,
+        };
+
+        render.Start();
+        var ended = render.Join(TimeSpan.FromSeconds(60));
+
+        Assert.True(ended, $"The render did not end after {statistics.Steps} steps for {input.Length} samples.");
+        Assert.Equal(input.Length, output.Length);
+        Assert.True(statistics.VariableSteps);
+        Assert.True(statistics.Steps <= 4 * input.Length, $"The render took {statistics.Steps} steps for {input.Length} samples.");
+    }
+
     // Above 0.1 V in, B1 sinks 2 mA out of 'out' at 0 V and above, and sources 2 mA below 0 V. The 1k load cannot balance
     // a jump across zero, so no voltage at 'out' solves the circuit and no step size helps.
     const string NoSolution = """

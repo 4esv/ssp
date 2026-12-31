@@ -1,0 +1,211 @@
+# Hand layout of tone-stack-tl072.cir: the buffer, the network with Treble above Bass above Mid, the make-up stage, then the volume.
+
+[[part]]
+ref = "V1"
+x = 0.0
+y = 160.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C1"
+x = 30.0
+y = 160.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R1"
+x = 120.0
+y = 190.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "X1"
+x = 170.0
+y = 150.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "VCC"
+x = 210.0
+y = 120.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "VEE"
+x = 210.0
+y = 180.0
+rotation = 0
+flip = true
+
+[[part]]
+ref = "C2"
+x = 330.0
+y = 50.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R2"
+x = 330.0
+y = 150.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "C3"
+x = 430.0
+y = 150.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "C4"
+x = 430.0
+y = 260.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV1_1"
+x = 520.0
+y = 60.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "RV2_1"
+x = 520.0
+y = 180.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "RV3_1"
+x = 520.0
+y = 290.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "X2"
+x = 640.0
+y = 120.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R3"
+x = 650.0
+y = -40.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R4"
+x = 580.0
+y = -30.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C5"
+x = 780.0
+y = 120.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV4_1"
+x = 870.0
+y = 120.0
+rotation = 270
+flip = false
+
+[[wire]]
+net = "in"
+points = [[0.0, 160.0], [30.0, 160.0]]
+
+[[wire]]
+net = "a"
+points = [[90.0, 160.0], [170.0, 160.0]]
+
+[[wire]]
+net = "a"
+points = [[120.0, 160.0], [120.0, 190.0]]
+
+[[wire]]
+net = "b"
+points = [[170.0, 140.0], [150.0, 140.0], [150.0, 60.0], [270.0, 60.0], [270.0, 150.0]]
+
+[[wire]]
+net = "b"
+points = [[250.0, 150.0], [330.0, 150.0]]
+
+[[wire]]
+net = "b"
+points = [[300.0, 150.0], [300.0, 50.0], [330.0, 50.0]]
+
+[[wire]]
+net = "t"
+points = [[390.0, 50.0], [520.0, 50.0], [520.0, 60.0]]
+
+[[wire]]
+net = "y"
+points = [[390.0, 150.0], [430.0, 150.0]]
+
+[[wire]]
+net = "y"
+points = [[410.0, 150.0], [410.0, 260.0], [430.0, 260.0]]
+
+[[wire]]
+net = "l"
+points = [[490.0, 150.0], [520.0, 150.0]]
+
+[[wire]]
+net = "l"
+points = [[520.0, 120.0], [520.0, 180.0]]
+
+[[wire]]
+net = "l"
+points = [[550.0, 210.0], [550.0, 165.0], [520.0, 165.0]]
+
+[[wire]]
+net = "m"
+points = [[490.0, 260.0], [520.0, 260.0]]
+
+[[wire]]
+net = "m"
+points = [[520.0, 240.0], [520.0, 290.0]]
+
+[[wire]]
+net = "m"
+points = [[550.0, 320.0], [550.0, 275.0], [520.0, 275.0]]
+
+[[wire]]
+net = "w"
+points = [[550.0, 90.0], [550.0, 130.0], [640.0, 130.0]]
+
+[[wire]]
+net = "f"
+points = [[640.0, 110.0], [620.0, 110.0], [620.0, -40.0]]
+
+[[wire]]
+net = "f"
+points = [[580.0, -30.0], [580.0, -40.0], [650.0, -40.0]]
+
+[[wire]]
+net = "o"
+points = [[710.0, -40.0], [750.0, -40.0], [750.0, 120.0]]
+
+[[wire]]
+net = "o"
+points = [[720.0, 120.0], [780.0, 120.0]]
+
+[[wire]]
+net = "v"
+points = [[840.0, 120.0], [870.0, 120.0]]

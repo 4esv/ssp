@@ -10,8 +10,8 @@
 * Clip: M3 and M4 are in series, source to source. In each direction one is a diode-connected MOSFET, about 2.0 V, and the
 *   other conducts through its body diode, about 0.6 V. The clip level is 2.6 V, four times that of a silicon pair. The square law of the
 *   MOSFET and the 1k of R12 round the knee, and the stage before it bends the peaks first. That is the soft, open sound.
-* C10 and C11 stand for the gate capacitance of M3 and M4, which the model does not have. Without them the node between the two
-*   sources floats when both are off, and the solver can stop.
+* C10 and C11 stand for the gate capacitance of M3 and M4, and R14 stands for their leakage. The model has neither. Without them the
+*   node between the two sources floats when both are off, and the solver can stop. In a real build, leave out C10, C11 and R14.
 * Tone: R13 and C8 are a low-pass, and RV2 in series with C8 lets the top through. Tone at 1 is bright.
 * Try: Drive at 0 is a clean boost. A short across M4 gives an uneven clip with more even harmonics.
 * ssp:input in
@@ -59,6 +59,7 @@ M3 q2 q2 m m M2N7000
 M4 0 0 m m M2N7000
 C10 q2 m 100p
 C11 m 0 100p
+R14 m 0 10Meg
 
 R13 q2 t 10k
 RV2_1 t t 25k
