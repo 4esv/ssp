@@ -99,8 +99,21 @@ public class KnownNonlinearCircuitsTests
         return x;
     }
 
-    static double[] Render(string netlist, double[] input, int oversample) =>
-        Analyses.Render(NetlistLoader.Load(netlist), input, Fs, oversample);
+    static double[] Render(string netlist, double[] input) => Analyses.Render(NetlistLoader.Load(netlist), input, Fs, 1);
+
+    // Renders the line through the input samples with more than one solver step for each sample.
+    static double[] RenderSteps(string netlist, double[] input, int steps)
+    {
+        var line = new double[((input.Length - 1) * steps) + 1];
+        for (var i = 0; i < line.Length; i++)
+        {
+            var k = Math.Min(i / steps, input.Length - 2);
+            line[i] = input[k] + ((input[k + 1] - input[k]) * (i - (k * steps)) / steps);
+        }
+
+        var output = Analyses.Render(NetlistLoader.Load(netlist), line, Fs * steps, 1);
+        return input.Select((_, i) => output[i * steps]).ToArray();
+    }
 
     static double Rms(IEnumerable<double> x) => Math.Sqrt(x.Average(v => v * v));
 
@@ -152,13 +165,13 @@ public class KnownNonlinearCircuitsTests
     }
 
     // The error of the trapezoidal step is largest on the edge where the diodes start to conduct.
-    // Measured at 9 V: RMS 0.63 % and largest 11 % at oversample 1, and RMS 0.02 % and largest 0.2 % at oversample 8.
+    // Measured at 9 V: RMS 0.63 % and largest 11 % with one step for each sample, and RMS 0.02 % and largest 0.2 % with 8.
     [Theory]
     [InlineData(0.1, 1, 0.002, 0.02)]
     [InlineData(1, 1, 0.002, 0.04)]
     [InlineData(9, 1, 0.01, 0.15)]
     [InlineData(9, 8, 0.0005, 0.004)]
-    public void DiodePairToGround(double level, int oversample, double rms, double max)
+    public void DiodePairToGround(double level, int steps, double rms, double max)
     {
         const double R = 2200;
         var input = Sine(level, 1000);
@@ -166,7 +179,7 @@ public class KnownNonlinearCircuitsTests
             (u, v) => ((u - v) / R) - Current(v) + Current(-v),
             (_, v) => (-1 / R) - Conductance(v) - Conductance(-v));
 
-        var actual = Render(Head + Diode + "R1 in out 2.2k\nC1 out 0 10n\nD1 out 0 DX\nD2 0 out DX\n.END\n", input, oversample);
+        var actual = RenderSteps(Head + Diode + "R1 in out 2.2k\nC1 out 0 10n\nD1 out 0 DX\nD2 0 out DX\n.END\n", input, steps);
 
         AssertClose(expected, actual, rms, max);
     }
@@ -181,7 +194,7 @@ public class KnownNonlinearCircuitsTests
         var input = Sine(level, 1000);
         var expected = Solve(input, 22e-9, 32, (u, v) => Current(u - v) - (v / R), (u, v) => -Conductance(u - v) - (1 / R));
 
-        var actual = Render(Head + Diode + "D1 in out DX\nR1 out 0 10k\nC1 out 0 22n\n.END\n", input, 1);
+        var actual = Render(Head + Diode + "D1 in out DX\nR1 out 0 10k\nC1 out 0 22n\n.END\n", input);
 
         AssertClose(expected, actual, 0.005, 0.01);
     }
@@ -207,7 +220,7 @@ public class KnownNonlinearCircuitsTests
             _ => Triode(),
         };
 
-        var tail = Render(netlist, Sine(level, 1300), 1)[^(5 * Period)..];
+        var tail = Render(netlist, Sine(level, 1300))[^(5 * Period)..];
 
         // The limit is 1 % of the fundamental, or -40 dB.
         var limit = 0.01 * expected[2];
@@ -237,7 +250,7 @@ public class KnownNonlinearCircuitsTests
     [InlineData(FuzzPair)]
     public void SilenceInGivesSilenceOut(string netlist)
     {
-        var output = Render(netlist, new double[Fs / 20], 1);
+        var output = Render(netlist, new double[Fs / 20]);
 
         Assert.True(output.Max(Math.Abs) < 1e-9, $"The largest output is {output.Max(Math.Abs)} V.");
     }
@@ -247,11 +260,11 @@ public class KnownNonlinearCircuitsTests
     [Theory]
     [InlineData(1)]
     [InlineData(4)]
-    public void AnLcRingHasTheFrequencyAndTheDecayOfTheTrapezoidalRule(int oversample)
+    public void AnLcRingHasTheFrequencyAndTheDecayOfTheTrapezoidalRule(int steps)
     {
         var input = Enumerable.Range(0, 4410).Select(i => i == 0 ? 0.0 : 1.0).ToArray();
 
-        var ring = Render(Head + "R1 in a 10\nL1 a out 100m\nC1 out 0 100n\n.END\n", input, oversample)
+        var ring = RenderSteps(Head + "R1 in a 10\nL1 a out 100m\nC1 out 0 100n\n.END\n", input, steps)
             .Skip(10).Select(v => v - 1).ToArray();
 
         // A damped sine obeys y[n] = p * y[n-1] + q * y[n-2], with p = 2 * r * cos(w) and q = -r^2.
@@ -273,7 +286,7 @@ public class KnownNonlinearCircuitsTests
         var decay = -Math.Log(r) * Fs;
 
         double alpha = 10 / (2 * 0.1), w0 = Math.Sqrt((1 / (0.1 * 100e-9)) - (alpha * alpha));
-        double rate = 2.0 * Fs * oversample;
+        double rate = 2.0 * Fs * steps;
         Assert.Equal(rate * Math.Atan(w0 / rate) / (2 * Math.PI), frequency, 0.05);
         Assert.InRange(decay, 0.98 * alpha, 1.001 * alpha);
     }
