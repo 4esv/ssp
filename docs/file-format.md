@@ -45,6 +45,18 @@ C1 out 0 10n
 .end
 ```
 
+## Values
+
+The value of a part is a number, an optional scale suffix and an optional unit, for example `10k`, `100nF` or
+`4k7`. [cli.md](cli.md) has the suffixes and the units. Do not put a space before the suffix.
+
+| Text | ssp reads | Diagnostic |
+|---|---|---|
+| `1M` | 0.001. In SPICE, `M` and `m` are milli. | A warning for a resistor or a capacitor. Write `1meg` for 1 megohm. |
+| `1F` | 1e-15. In SPICE, `F` and `f` are femto. | A warning for a capacitor. Write `1u` for 1 microfarad. |
+| `10x` | 1e7, as the SPICE reader does. | A warning that names the letters. |
+| `4,7k` or `10 k` | Nothing. | An error that gives the text to write. |
+
 ## Expressions
 
 A behavioral source (`B`) takes its value from an expression, for example `B1 out 0 V={tanh(2*V(in))}`.
