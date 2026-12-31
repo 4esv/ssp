@@ -56,15 +56,15 @@ public static class Report
 
         if (result.FrequencyResponse is { } ac)
         {
-            if (result.OutputNode is { } output && ac.MagnitudeDb.TryGetValue(output, out var outputDb) && Peak(outputDb) is { } peak)
+            if (ac.Shape is { } shape)
             {
-                yield return $"Node {output} peaks at {Db(outputDb[peak])} at {Si(ac.Frequencies[peak], "Hz")}.";
-                var corners = Crossings(ac.Frequencies, outputDb, outputDb[peak] - 3.0).ToList();
-                if (corners.Count == 0)
+                var output = result.OutputNode;
+                yield return $"Node {output} peaks at {Db(shape.PeakDb)} at {Si(shape.PeakHz, "Hz")}.";
+                if (shape.CornersHz.Count == 0)
                 {
                     yield return $"Node {output} stays within 3 dB of its peak in the sweep.";
                 }
-                foreach (var hz in corners)
+                foreach (var hz in shape.CornersHz)
                 {
                     yield return $"Node {output} is 3 dB below its peak at {Si(hz, "Hz")}.";
                 }
@@ -80,37 +80,6 @@ public static class Report
             {
                 yield return $"Node {node} falls 3 dB below its {Si(ac.Frequencies[0], "Hz")} level at {Si(hz, "Hz")}.";
             }
-        }
-    }
-
-    /// <summary>The index of the highest finite level, or null if there is none.</summary>
-    static int? Peak(IReadOnlyList<double> db)
-    {
-        int? best = null;
-        for (var i = 0; i < db.Count; i++)
-        {
-            if (double.IsFinite(db[i]) && (best is null || db[i] > db[best.Value]))
-            {
-                best = i;
-            }
-        }
-        return best;
-    }
-
-    /// <summary>Each frequency where the level crosses the target. Log interpolation between points.</summary>
-    static IEnumerable<double> Crossings(IReadOnlyList<double> frequencies, IReadOnlyList<double> db, double target)
-    {
-        for (var i = 1; i < db.Count; i++)
-        {
-            var (a, b) = (db[i - 1], db[i]);
-            if (!double.IsFinite(a) || !double.IsFinite(b) || (a > target) == (b > target))
-            {
-                continue;
-            }
-
-            var t = (a - target) / (a - b);
-            var logHz = Math.Log10(frequencies[i - 1]) + t * (Math.Log10(frequencies[i]) - Math.Log10(frequencies[i - 1]));
-            yield return Math.Pow(10, logHz);
         }
     }
 
@@ -192,7 +161,7 @@ public static class Report
                 continue;
             }
 
-            var target = db[0] - 3.0;
+            var target = db[0] - ResponseShape.HalfPowerDb;
             for (var i = 1; i < db.Count; i++)
             {
                 if (db[i] <= target)

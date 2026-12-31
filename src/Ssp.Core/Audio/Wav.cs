@@ -46,7 +46,7 @@ public static class Wav
             {
                 if (!haveFormat) throw new InvalidDataException("WAV data chunk comes before the fmt chunk.");
                 CheckSupported(tag, bits, channels);
-                return Decode(br.ReadBytes((int)Math.Min(size, int.MaxValue)), rate, channels, bits / 8);
+                return Decode(ReadUpTo(stream, size), rate, channels, bits / 8);
             }
             else
             {
@@ -125,6 +125,21 @@ public static class Wav
             }
         }
         return new WavData(rate, data);
+    }
+
+    // NOTE: A tool that writes to a pipe does not know the length, and writes a size of 0xFFFFFFFF or 0x7FFFF000.
+    // BinaryReader.ReadBytes reserves the full count first. This reads blocks, up to the size or the end of the stream.
+    static byte[] ReadUpTo(Stream stream, uint size)
+    {
+        var data = new MemoryStream();
+        var block = new byte[81_920];
+        long left = size;
+        while (left > 0 && stream.Read(block, 0, (int)Math.Min(left, block.Length)) is > 0 and var read)
+        {
+            data.Write(block, 0, read);
+            left -= read;
+        }
+        return data.ToArray();
     }
 
     static string ReadId(BinaryReader br) => Encoding.ASCII.GetString(br.ReadBytes(4));

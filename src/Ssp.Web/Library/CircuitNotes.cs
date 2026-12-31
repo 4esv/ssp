@@ -11,6 +11,8 @@ public static class CircuitNotes
     [
         new("clean-boost.cir", "Boosts", "One transistor. The simplest circuit here."),
         new("boost-mosfet-2n7000.cir", "Boosts", "One MOSFET, which loads the pickups very little."),
+        new("boost-jfet.cir", "Boosts", "One JFET, with a soft bend when you push it."),
+        new("boost-treble-2n5088.cir", "Boosts", "A switch picks a small, medium or large input capacitor: less bass or all of it."),
         new("gain-two-stage-tl072.cir", "Boosts", "Two op-amp stages, one after the other, for a lot of clean gain."),
         new("overdrive-808.cir", "Overdrive and Distortion", "Diodes in the op-amp's feedback clip softly, and the mids stand out."),
         new("overdrive-mosfet-2n7000.cir", "Overdrive and Distortion", "MOSFETs do the gain and the clipping."),
@@ -20,6 +22,9 @@ public static class CircuitNotes
         new("fuzz-face-si.cir", "Fuzz", "Two transistors that switch almost fully on and off."),
         new("fuzz-muff.cir", "Fuzz", "Four transistors and two rounds of clipping, for a long sustain."),
         new("octave-up-transformer.cir", "Fuzz", "A transformer and four diodes fold the wave, so it sounds an octave higher."),
+        new("tone-cut-passive.cir", "Tone and Preamps", "Bass cut, treble cut and volume. No battery and no active part."),
+        new("tone-stack-tl072.cir", "Tone and Preamps", "Bass, mid and treble as many amplifiers have them, with the lost level put back."),
+        new("filter-wah-tl072.cir", "Tone and Preamps", "A wah that stays where you set it: a knob moves one narrow peak."),
         new("tone-baxandall-active-tl072.cir", "Tone and Preamps", "Bass and treble knobs that cut and lift."),
         new("buffer-bootstrap-tl072.cir", "Tone and Preamps", "Passes the signal on unchanged, so a long cable costs no treble."),
         new("preamp-tube-12ax7.cir", "Tone and Preamps", "Both halves of a 12AX7 on 300 V. That voltage kills, so this one is for the simulator."),

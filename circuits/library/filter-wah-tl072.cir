@@ -1,0 +1,63 @@
+* ssp:title Fixed wah with a frequency knob, TL072
+* source: original design in this repo, calculated from the transfer function of the filter
+* author: 4esv
+* license: MIT
+* A wah pedal that stays in one place. The filter lifts a narrow band and cuts the rest, and the knob moves the band.
+* Buffer: X1 has a gain of 1. The guitar sees R1, 1M, and the filter gets a strong source.
+* Filter: X2 with R2, R4, C2 and C3 is a band-pass with two feedback paths. With C = C2 = C3 = 4.7n:
+*   Gain at the centre: R4 / (2 * R2) = 220k / 94k = 2.3, 7.4 dB. Width: 1 / (pi * R4 * C) = 308 Hz.
+*   Centre: 1 / (2 pi * C * sqrt(R4 * Rp)), where Rp is R2 in parallel with R3 and RV1.
+* The Frequency knob is only in Rp, so it moves the band and leaves the gain and the width alone. RV1 at 0 gives 403 Hz and at 1
+*   it gives 2.1 kHz.
+* Supply: the 9 V rail is modelled as VCC = +4.5 V and VEE = -4.5 V around signal ground. Ground stands for the 4.5 V reference
+*   of power-9v.cir. The op-amp models in models/ do not find a DC operating point on a 0 V to 9 V single supply.
+* Try: turn RV1 until a note stands out, then put a fuzz before or after this circuit.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 revlog 0.5
+* ssp:knob RV2 log 1
+* provenance: TL07xx low-noise JFET-input operational amplifiers datasheet SLOS080W (revised July 2025), Texas Instruments, https://www.ti.com/lit/ds/symlink/tl072.pdf; values read from the datasheet, typical column, VS = +-15 V, TA = 25 C
+* fit: open-loop gain 200 V/mV (p15), GBW 5.25 MHz for D and P packages (3 MHz for NS and PS packages) (p15), slew rate 20 V/us at RL = 2 kOhm, CL = 100 pF (p16), output swing +-13.5 V at RL = 10 kOhm (1.5 V rail drop) (p15), input resistance 1e12 Ohm (p15); output resistance 200 Ohm is a typical value, not a sheet figure
+
+* Pins: inp inn out vcc vee. Gain 200000 V/V, GBW 5.25E+06 Hz, slew rate 2E+07 V/s, rail drop 1.5 V.
+.subckt TL072 inp inn out vcc vee
+Rid inp inn 1E+12
+Bgm 0 x I={0.00121261*tanh(0.002*V(inp,inn)/0.00121261)}
+Rp x 0 1E+08
+Cc x 0 6.06305E-11
+Bclamp x 0 I={0.000606305*(sqrt((V(x)-V(vcc))*(V(x)-V(vcc))+0.000001)-sqrt((V(x)-V(vee))*(V(x)-V(vee))+0.000001)+V(x)-V(vcc)+V(x)-V(vee))}
+Bo o 0 V={V(x)}
+Rout o out 200
+Blo lo 0 V={V(vee)+1.5-0.5*(V(vee)-V(vcc)+3+sqrt((V(vee)-V(vcc)+3)*(V(vee)-V(vcc)+3)+0.000001))}
+Bout out 0 I={50*(sqrt((V(out)-V(vcc)+1.5)*(V(out)-V(vcc)+1.5)+0.000001)-sqrt((V(out)-V(lo))*(V(out)-V(lo))+0.000001)+V(out)-V(vcc)+1.5+V(out)-V(lo))}
+.ends TL072
+
+* The guitar.
+V1 in 0 DC 0 AC 1
+* The two halves of the 9 V supply.
+VCC vcc 0 DC 4.5
+VEE vee 0 DC -4.5
+* C1 keeps direct current out, and R1 holds the input of X1 at the middle of the supply.
+C1 in a 100n
+R1 a 0 1Meg
+* X1 is the buffer. Its output follows its input.
+X1 a b b vcc vee TL072
+* R2 feeds the filter. A lower value gives more gain.
+R2 b m 47k
+* RV1 is the Frequency knob, a variable resistor. R3 is what is left of it at the top end.
+R3 m r 1.2k
+RV1_1 r 0 50k
+RV1_2 0 0 50k
+* C2 and C3 set the frequency range. Keep the two equal.
+C2 m o 4.7n
+C3 m n 4.7n
+* R4 sets the width of the band. A higher value gives a narrower band and more gain.
+R4 n o 220k
+* X2 is the amplifier in the filter.
+X2 0 n o vcc vee TL072
+* C4 passes the signal on.
+C4 o v 1u
+* RV2 is the volume.
+RV2_1 v out 50k
+RV2_2 out 0 50k
+.END
