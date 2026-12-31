@@ -19,7 +19,7 @@ public sealed partial class FirstPedalTests : BunitContext
     [GeneratedRegex("## Draw your first pedal\n(?<steps>.*?)```spice\n(?<netlist>.*?)```", RegexOptions.Singleline)]
     private static partial Regex Walk();
 
-    static Match Doc() => Walk().Match(File.ReadAllText(Path.Combine(RepoPaths.Root, "docs", "web.md")));
+    static Match Doc() => Walk().Match(File.ReadAllText(Path.Combine(RepoPaths.Root, "docs", "web.md")).ReplaceLineEndings("\n"));
 
     static string[] Lines(string netlist) =>
         [.. netlist.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l != ".end")];

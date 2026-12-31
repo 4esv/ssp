@@ -14,7 +14,7 @@ namespace Ssp.Web.Tests;
 /// <summary>docs/web.md says what the editor does. Each table of it is compared with the editor, so a change of one changes both.</summary>
 public sealed partial class WebDocTests : BunitContext
 {
-    static readonly string Doc = File.ReadAllText(Path.Combine(RepoPaths.Root, "docs", "web.md"));
+    static readonly string Doc = File.ReadAllText(Path.Combine(RepoPaths.Root, "docs", "web.md")).ReplaceLineEndings("\n");
 
     [GeneratedRegex(@"\[([^\]]*)\]\([^)]*\)")]
     private static partial Regex Link();
