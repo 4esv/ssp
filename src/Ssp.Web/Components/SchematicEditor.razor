@@ -38,7 +38,7 @@
             }
         </div>
         <div class="tool-group" role="group" aria-label="Circuit">
-            <button type="button" class="tool" data-action="new" title="Start an empty circuit. Undo brings the old one back." @onclick="NewCircuit">New</button>
+            <button type="button" class="tool" data-action="new" title="Start an empty sheet. The old circuit stays in Projects, and Undo brings it back." @onclick="NewCircuit">New</button>
         </div>
     </div>
     @* NOTE: The hint and the first steps share one line, so they take no height from the canvas. *@
@@ -91,7 +91,7 @@
     }
     @if (undo is { } undoable)
     {
-        <p class="delete-status" role="status">Deleted @undoable.Name. <button type="button" @onclick="Undo">Undo</button></p>
+        <p class="delete-status" role="status">@undoable.Text <button type="button" @onclick="Undo">Undo</button></p>
     }
     <div class="schematic-body">
     <div class="palette" role="group" aria-label="Parts palette">
@@ -419,6 +419,9 @@
     /// <summary>Called when the user asks to open the Netlist panel.</summary>
     [Parameter] public EventCallback OpenNetlist { get; set; }
 
+    /// <summary>Called before the New button empties the sheet, so the page can keep the open project.</summary>
+    [Parameter] public EventCallback NewSheet { get; set; }
+
     static string ErrorText(Diagnostic d) =>
         (d.Line is int line ? $"The netlist has an error on line {line}." : "The netlist has an error.") + " Fix it in the Netlist panel. " + d.Message;
 
@@ -482,7 +485,7 @@
     // NOTE: The state before the last delete, kept for UndoSeconds. Any other edit drops it.
     const int UndoSeconds = 8;
     const double ActionPixels = 44, ActionGap = 8, LabelPixels = 28, FingerPixels = 12;
-    (string Name, SchematicChange Before)? undo;
+    (string Text, SchematicChange Before)? undo;
     CancellationTokenSource? undoTimer;
     Tool? tool = Tool.Wire;
 
@@ -1070,8 +1073,9 @@
         var before = new SchematicChange(netlist, layout);
         selected = null;
         group.Clear();
+        await NewSheet.InvokeAsync();
         await Apply(new SchematicChange("", new LayoutDoc([], [])));
-        undo = ("circuit", before);
+        undo = ("New sheet.", before);
         undoTimer = new CancellationTokenSource();
         _ = ExpireUndo(undoTimer.Token);
     }
@@ -1656,7 +1660,7 @@
         selected = null;
         group.Clear();
         await Apply(change);
-        undo = (name, before);
+        undo = ($"Deleted {name}.", before);
         undoTimer = new CancellationTokenSource();
         _ = ExpireUndo(undoTimer.Token);
     }
