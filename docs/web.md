@@ -30,6 +30,7 @@ You can also press ▾ beside the tab that shows. The Dock menu has these choice
 
 Press × beside a tab to hide its panel. Press Panels, then its name, to show it again.
 Reset layout, in the same menu, puts each panel back.
+Press Help in the toolbar to see the first steps, these steps for the panels, and the keys.
 
 On a phone there are no groups and no edges. Tap a name in the panel bar to open that panel. Tap it again to
 hide the panel. More shows the names of the other panels.

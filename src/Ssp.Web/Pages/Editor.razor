@@ -66,10 +66,7 @@
                         }
                     </span>
                     <span class="toolbar-status" role="status">@toolbarStatus</span>
-                    @if (showStart)
-                    {
-                        <button type="button" class="start-here-button" @onclick="() => Refocus(CommandPalette.PaletteMode.Sheet)">Start here</button>
-                    }
+                    <button type="button" class="help-button@(showStart ? " start-here-button" : "")" title="The first steps, the panels and the keys (?)" @onclick="() => Refocus(CommandPalette.PaletteMode.Sheet)">@(showStart ? "Start here" : "Help")</button>
                     <span class="toolbar-hint">Search actions: Ctrl+K or Cmd+K. Shortcuts: ?</span>
                 </div>
             </Actions>
@@ -447,8 +444,8 @@
         }
     }
 
-    // NOTE: The first visit shows a Start here button, not the panel. A phone shows how to hide a panel until the user has done it.
-    // Blocked storage cannot say that the user has seen them, so both stay hidden.
+    // NOTE: On the first visit the help button says Start here, and later it says Help. A phone shows how to hide a panel until the user has done it.
+    // Blocked storage cannot say that the user has seen them, so the button says Help and the hint stays hidden.
     async Task<bool> FirstTime(string key)
     {
         try
@@ -457,7 +454,7 @@
         }
         catch (Exception)
         {
-            // NOTE: Storage can be off or blocked. The editor works without the button and the hint.
+            // NOTE: Storage can be off or blocked. The editor works without the hint.
             return false;
         }
     }
@@ -470,7 +467,7 @@
         }
         catch (Exception)
         {
-            // NOTE: Storage can be off or blocked. The button or the hint then shows again at the next visit.
+            // NOTE: Storage can be off or blocked. The hint then shows again at the next visit.
         }
     }
 
