@@ -1,0 +1,50 @@
+* ssp:title Treble booster with a range switch
+* source: original design in this repo, calculated from the transistor model below
+* author: 4esv
+* license: MIT
+* One transistor with a very small input capacitor. The capacitor holds the bass back, so the treble gets more gain than the bass.
+* Bias: R1 and R2 put the base near 1.5 V. The emitter is 0.6 V lower, at 0.94 V, and R4 with R5 (2.48k) sets 0.38 mA.
+*   The collector is at 9 - 10k * 0.38 mA = 5.2 V.
+* Gain: C5 shorts R5 for the signal, so the emitter has R4 and the 68 ohm of the transistor, 748 ohm. The load is R3 and the
+*   Volume pot in parallel, 9.1k. Gain: 9.1k / 748 = 12, 22 dB.
+* Range: the base side is about 68k, and the chosen capacitor makes a high-pass with it at 1 / (2 pi * 68k * C).
+*   Throw 1, 2.2n: 1070 Hz, treble. Throw 2, 10n: 235 Hz, treble and mids. Throw 3, 100n: 23 Hz, the full range.
+* Try: put it in front of an overdrive. The bass stays small, so the clipping stays clear.
+* ssp:input in
+* ssp:output out
+* ssp:switch RSW1 1
+* ssp:knob RV1 log 0.7
+* ssp:part Q1 2N5088
+* provenance: the .model line is a copy of the one in models/bjts.lib, which names the datasheet and the fit.
+.model Q2N5088 NPN (IS=8e-14 BF=500 CJC=4p CJE=10p)
+
+* The guitar.
+V1 in 0 DC 0 AC 1
+* The battery.
+VCC vcc 0 DC 9
+* RSW1 picks one input capacitor. ssp draws a switch as one resistor for each throw.
+RSW1_1 in a1 1m
+RSW1_2 in a2 1G
+RSW1_3 in a3 1G
+* The smaller the capacitor, the less bass comes in.
+C1 a1 b 2.2n
+C2 a2 b 10n
+C3 a3 b 100n
+* R1 and R2 divide the 9 V and hold the base at 1.5 V.
+R1 vcc b 470k
+R2 b 0 100k
+* Q1 is the amplifier: collector, base, emitter.
+Q1 c b e Q2N5088
+* R3 turns the current of Q1 into the output voltage.
+R3 vcc c 10k
+* R4 sets the gain. A lower value gives more.
+R4 e e1 680
+* R5 sets the current, and C5 takes it out of the way of the signal.
+R5 e1 0 1.8k
+C5 e1 0 22u
+* C4 passes the signal on and keeps the 5.2 V of the collector in.
+C4 c v 1u
+* RV1 is the volume.
+RV1_1 v out 50k
+RV1_2 out 0 50k
+.END

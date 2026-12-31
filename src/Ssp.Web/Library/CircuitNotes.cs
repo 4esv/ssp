@@ -11,6 +11,8 @@ public static class CircuitNotes
     [
         new("clean-boost.cir", "Boosts", "One transistor. The simplest circuit here."),
         new("boost-mosfet-2n7000.cir", "Boosts", "One MOSFET, which loads the pickups very little."),
+        new("boost-jfet.cir", "Boosts", "One JFET, with a soft bend when you push it."),
+        new("boost-treble-2n5088.cir", "Boosts", "A switch picks a small, medium or large input capacitor: less bass or all of it."),
         new("gain-two-stage-tl072.cir", "Boosts", "Two op-amp stages, one after the other, for a lot of clean gain."),
         new("overdrive-808.cir", "Overdrive and Distortion", "Diodes in the op-amp's feedback clip softly, and the mids stand out."),
         new("overdrive-mosfet-2n7000.cir", "Overdrive and Distortion", "MOSFETs do the gain and the clipping."),
