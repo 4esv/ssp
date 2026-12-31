@@ -20,6 +20,7 @@ public static partial class NetlistLoader
         var circuit = new Circuit();
         var subcircuits = new List<SubcircuitInstance>();
         var subcircuitPins = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+        IReadOnlyDictionary<string, string> nodeNames = new Dictionary<string, string>();
         var relativeIncludeLines = RelativeIncludeLines(netlist);
         try
         {
@@ -46,6 +47,7 @@ public static partial class NetlistLoader
             if (diagnostics.Count == 0)
             {
                 NetlistValues.Rewrite(parsed.FinalModel.Statements);
+                nodeNames = NetlistNodes.Rewrite(parsed.FinalModel.Statements);
                 diagnostics.AddRange(NetlistChecks.Run(parsed.FinalModel.Statements));
             }
 
@@ -81,7 +83,18 @@ public static partial class NetlistLoader
         var directives = DirectiveParser.Parse(netlist);
         diagnostics.AddRange(directives.Diagnostics);
 
-        return new LoadedCircuit(circuit, nodes, diagnostics, directives.Directives, subcircuits, subcircuitPins);
+        return new LoadedCircuit(circuit, nodes, diagnostics, WithNodeNames(directives.Directives, nodeNames), subcircuits, subcircuitPins);
+    }
+
+    // The directives name a node in any case. The analyses use the node out when no directive names the output, so give them OUT also.
+    private static Directives WithNodeNames(Directives directives, IReadOnlyDictionary<string, string> nodeNames)
+    {
+        var output = directives.Output ?? (nodeNames.TryGetValue("out", out var name) && name != "out" ? name : null);
+        return directives with
+        {
+            Input = directives.Input is { } input ? nodeNames.GetValueOrDefault(input, input) : null,
+            Output = output is null ? null : nodeNames.GetValueOrDefault(output, output),
+        };
     }
 
     // NOTE: #365: the line numbers of the .include lines whose path is relative, so a not-found message can name the rule.
