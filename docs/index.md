@@ -4,6 +4,8 @@ ssp is a free and open source guitar pedal builder for the browser and the CLI.
 Draw a pedal in the [web app](https://ssp.aesv.io), write it as a text file, or [connect an agent](cli.md#ssp-mcp).
 All three use the [SpiceSharp](https://github.com/SpiceSharp/SpiceSharp) engine.
 
+If this is new to you, [draw your first pedal](web.md#draw-your-first-pedal) in the browser. You install nothing.
+
 The command line tool and its file formats are stable from version 1.0.0. See the [releases](https://github.com/4esv/ssp/releases).
 
 ## Install

@@ -81,7 +81,7 @@ public sealed partial class WebDocTests : BunitContext
     [Fact]
     public void Each_key_for_one_part_changes_the_circuit()
     {
-        var keys = Table("| Key | With this selected |").Where(r => r[1] is "One part" or "Parts or a wire")
+        var keys = Table("| Key | Selection |").Where(r => r[1] is "One part" or "Parts or a wire")
             .SelectMany(r => r[0].Split([", ", " or "], StringSplitOptions.None))
             .SelectMany(k => k == "Arrow keys" ? ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] : new[] { k }).ToList();
         Assert.Contains("r", keys);
