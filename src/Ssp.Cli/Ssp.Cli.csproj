@@ -16,5 +16,12 @@
   <ItemGroup>
     <!-- NOTE: `ssp run` checks ssp:part directives against this table. -->
     <EmbeddedResource Include="..\..\models\parts.toml" LogicalName="parts.toml" />
+    <!-- NOTE: `ssp mcp` gives these files to an agent, which has the package and not the repository. -->
+    <EmbeddedResource Include="..\..\circuits\library\*.cir" LogicalName="library/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\models\*.lib;..\..\models\*.cir" LogicalName="library/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\models\ir\cab-1x12.wav" LogicalName="library/cab-1x12.wav" />
+    <EmbeddedResource Include="..\Ssp.Web\Audio\riff.wav" LogicalName="library/riff.wav" />
+    <EmbeddedResource Include="..\..\docs\file-format.md" LogicalName="guide/file-format.md" />
+    <EmbeddedResource Include="..\..\models\README.md" LogicalName="guide/models.md" />
   </ItemGroup>
 </Project>
