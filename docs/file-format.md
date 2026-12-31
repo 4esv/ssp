@@ -53,6 +53,19 @@ C1 out 0 10n
 - `.end` is optional. Only comments can follow it.
 - Text after `;` or `$` is a comment.
 
+## Netlists from other programs
+
+ssp reads a SPICE netlist that LTspice or KiCad writes. These lines and settings do not stop it:
+
+| Text | Result |
+|---|---|
+| `.backanno`, `.save`, `.probe`, `.options plotwinsize=0`, a `.control` block | Not read. They do not change the circuit. |
+| `.lib` with a standard LTspice file, for example `standard.bjt` | Not read, with an info message. Add a `.model` line for each model that a part uses. |
+| `Vceo=40`, `mfg=...`, `tol=5` and other ratings | Not read. |
+| `Rser=0.1` on a part | Not used, with a warning. |
+| A `.model` setting that ssp does not have | Not used, with a warning that names it. |
+| `/out` and `Net-(C1-Pad1)` | Node names. Write a directive with the same name, for example `* ssp:output /out`. |
+
 ## Nodes
 
 - `0` is ground. `gnd` is the same node, in upper case or lower case. A subcircuit that declares a pin with the

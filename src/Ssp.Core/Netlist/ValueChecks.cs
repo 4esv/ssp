@@ -54,6 +54,13 @@ internal static partial class ValueChecks
             return null;
         }
 
+        // NOTE: RV1 top wiper bottom 100k is the usual first try at a pot.
+        if (part.PinsAndParameters.Count > 3 && part.Name[0] is 'R' or 'r' && (word == "0" || char.IsAsciiLetter(word[0]))
+            && part.PinsAndParameters[3] is SingleParameter { Value: var fourth } && Overrides.Read(fourth) is not null)
+        {
+            return Error($"{where} has three nodes. A pot is two resistors: {part.Name}_1 from the top to the wiper, and {part.Name}_2 from the wiper to the bottom.");
+        }
+
         var kind = char.ToUpperInvariant(part.Name[0]);
         if (Overrides.Read(word) is not { } read)
         {
