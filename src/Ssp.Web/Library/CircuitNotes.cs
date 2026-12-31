@@ -13,7 +13,7 @@ public static class CircuitNotes
         new("boost-mosfet-2n7000.cir", "Boosts", "One MOSFET, which loads the pickups very little."),
         new("boost-jfet.cir", "Boosts", "One JFET, with a soft bend when you push it."),
         new("boost-treble-2n5088.cir", "Boosts", "A switch picks a small, medium or large input capacitor: less bass or all of it."),
-        new("gain-two-stage-tl072.cir", "Boosts", "Two op-amp stages, one after the other, for a lot of clean gain."),
+        new("gain-two-stage-tl072.cir", "Boosts", "Two op-amp stages, one after the other, for a lot of gain. Hard picking clips."),
         new("overdrive-808.cir", "Overdrive and Distortion", "Diodes in the op-amp's feedback clip softly, and the mids stand out."),
         new("overdrive-mosfet-2n7000.cir", "Overdrive and Distortion", "MOSFETs do the gain and the clipping."),
         new("clip-feedback-led-tl072.cir", "Overdrive and Distortion", "The clipping stage alone, with two red LEDs."),

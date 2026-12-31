@@ -5,7 +5,7 @@
 *   at the mids. The 1N914 pair in the feedback bends the gain down above 0.7 V: a soft clip, and the bass stays clean.
 * The tone stage (1k + 220n low-pass at 723 Hz, 20k Tone pot, 220R + 220n) trims the top. What is left is the mid hump.
 * Supply: the 9 V rail is modelled as VCC = +4.5 V and VEE = -4.5 V around signal ground, as in the other library
-*   circuits; the op-amp models do not find a DC operating point on a single 0 V to 9 V supply (to be filed).
+*   circuits; the op-amp models do not find a DC operating point on a single 0 V to 9 V supply.
 * ssp:input in
 * ssp:output out
 * ssp:knob RV1 log 0.5
@@ -47,7 +47,7 @@ V1 in 0 DC 0 AC 1
 VCC vcc 0 DC 4.5
 VEE vee 0 DC -4.5
 
-* Input buffer: Q1 is an emitter follower, the 1M holds the input jack at ground, 22n and 1k feed the base, and 510k
+* Input buffer: Q1 is an emitter follower, the 1M holds the input jack at ground, 20n and 1k feed the base, and 510k
 * sets the base at the 4.5 V reference. The emitter resistor 10k returns to the real ground, VEE.
 R1 in 0 1Meg
 C1 in b1 20n
@@ -57,7 +57,7 @@ Q1 vcc q1b e1 Q2N3904
 R4 e1 vee 10k
 
 * Clipper: the non-inverting stage. C2 is the 1u coupling, 10k the (+) bias, 4.7k and 47n the gain leg,
-* and the 51k + Drive pot, the 1N914 pair and 47p form the feedback impedance from the output to the (-) input.
+* and the 51k + Drive pot, the 1N914 pair and 51p form the feedback impedance from the output to the (-) input.
 C2 e1 c2 1u
 R5 c2 0 10k
 X1 c2 cf co vcc vee JRC4558
