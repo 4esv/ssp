@@ -99,6 +99,22 @@ public class NetlistExportTests
         Assert.Equal(message, d.Message);
     }
 
+    // The editor draws the parts that are good while the user corrects the other one.
+    [Theory]
+    [InlineData("X1 out 0 TL072")]
+    [InlineData("R1 out 0 1k")]
+    [InlineData("U1 in out 0 TL072")]
+    [InlineData("R2 out 0")]
+    [InlineData("D1 out 0 1N4148")]
+    public void AMistakeInOnePartKeepsTheOtherParts(string line)
+    {
+        var loaded = NetlistLoader.Load($"{Rc}{line}\n.end\n");
+
+        Assert.Single(loaded.Diagnostics);
+        Assert.True(loaded.Circuit.Contains("V1") && loaded.Circuit.Contains("R1") && loaded.Circuit.Contains("C1"));
+        Assert.Equal(["0", "in", "out"], loaded.NodeNames);
+    }
+
     [Fact]
     public void ASubcircuitWithTheWrongNumberOfNodesNamesItsPins()
     {

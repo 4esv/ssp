@@ -45,7 +45,8 @@ public static partial class NetlistLoader
             }
 
             // NOTE: These checks come first, so the message names the line and the part. They replace the engine message for the same mistake.
-            if (diagnostics.Count == 0)
+            var parses = diagnostics.Count == 0;
+            if (parses)
             {
                 diagnostics.AddRange(OtherSettings.Remove(parsed.FinalModel.Statements));
                 NetlistValues.Rewrite(parsed.FinalModel.Statements);
@@ -54,17 +55,29 @@ public static partial class NetlistLoader
                 diagnostics.AddRange(NetlistChecks.Run(parsed.FinalModel.Statements));
             }
 
-            if (!diagnostics.Any(d => d.Severity == Severity.Error))
+            // NOTE: a mistake in one part keeps the other parts, so the editor can draw them. The engine messages are then for the same mistake.
+            var mistake = diagnostics.Any(d => d.Severity == Severity.Error);
+            if (parses)
             {
-                var model = new SpiceSharpReader().Read(parsed.FinalModel);
-                circuit = model.Circuit;
-                BindModels(parsed.FinalModel.Statements, circuit, subcircuitPins);
-                // NOTE: #482: the engine derives some operators and functions wrongly.
-                BehavioralMath.Correct(circuit);
-                subcircuits.AddRange(Subcircuits(parsed.FinalModel.Statements.OfType<ParsedComponent>()));
-                diagnostics.AddRange(OtherSettings.Explain(parsed.FinalModel.Statements,
-                    model.ValidationResult.Errors.Select(e => new Diagnostic(Severity.Error, e.Message, e.LineInfo?.LineNumber)).ToList()));
-                diagnostics.AddRange(ValueChecks.ZeroResistors(parsed.FinalModel.Statements, circuit));
+                try
+                {
+                    var model = new SpiceSharpReader().Read(parsed.FinalModel);
+                    circuit = model.Circuit;
+                    BindModels(parsed.FinalModel.Statements, circuit, subcircuitPins);
+                    // NOTE: #482: the engine derives some operators and functions wrongly.
+                    BehavioralMath.Correct(circuit);
+                    subcircuits.AddRange(Subcircuits(parsed.FinalModel.Statements.OfType<ParsedComponent>()));
+                    if (!mistake)
+                    {
+                        diagnostics.AddRange(OtherSettings.Explain(parsed.FinalModel.Statements,
+                            model.ValidationResult.Errors.Select(e => new Diagnostic(Severity.Error, e.Message, e.LineInfo?.LineNumber)).ToList()));
+                        diagnostics.AddRange(ValueChecks.ZeroResistors(parsed.FinalModel.Statements, circuit));
+                    }
+                }
+                catch (Exception) when (mistake)
+                {
+                    // The diagnostics have the mistake that stops the reader.
+                }
             }
         }
         catch (Exception ex)
