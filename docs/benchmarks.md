@@ -29,7 +29,7 @@ Run `scripts/bench.sh` to measure the real-time factor of `clipper-bjt-si.cir`. 
 
 ## Results
 
-The real-time factors below were measured before `clipper-bjt-si.cir` was written. They are not measured on it yet.
+The .NET 9 rows were measured before `clipper-bjt-si.cir` was written. The .NET 10 rows are measured on it.
 
 | Platform | Method | Sample rate | Real-time factor |
 |---|---|---|---|
@@ -93,7 +93,7 @@ The maximum difference occurs when the output changes polarity. The loop is late
 Run it with `scripts/playwright.sh`. The test log shows the times at detailed verbosity.
 
 The test publishes a small WebAssembly page that calls `Analyses.Render` through one `[JSExport]` method.
-Ssp.Web has no render entry point yet. The runtime is the same Mono WebAssembly runtime (interpreter, no AOT).
+It measures the engine alone. [Worker](#worker) has the time in Ssp.Web. The runtime is the same Mono WebAssembly runtime (interpreter, no AOT).
 The page times the call with `performance.now()`. The time includes the marshalling of the samples.
 The browser output agrees with native `Analyses.Render` to 1 uV on each sample.
 
@@ -140,7 +140,8 @@ A test with the render on the page thread fails: the page handles the click only
 
 ## Try in the virtual amp
 
-Try renders the bundled clip (2.0 s) through the preset chain of the virtual amp, in Chromium, oversample 1.
+The bundled clip was 2.0 s long for this measurement. It is 1.0 s now ([Default clip of 1 s](#default-clip-of-1-s)).
+Try renders it through the preset chain of the virtual amp, in Chromium, oversample 1.
 The render time is from the click on Try to `sspClipBuffer`. The cabinet IR convolution is included.
 The longest block is the longest long task in the page (`PerformanceObserver`, entry type `longtask`). The longest gap between two animation frames agrees with it.
 The measurement is one run for each build. Chromium is headless, Playwright, on the same machine as [Browser](#browser).

@@ -187,4 +187,75 @@ public class CommandPaletteTests : BunitContext
         page.Find(".editor").KeyDown(new KeyboardEventArgs { Key = "Escape" });
         Assert.Empty(page.FindAll(".command-palette"));
     }
+
+    BunitJSModuleInterop Keys()
+    {
+        var keys = JSInterop.SetupModule("./js/keys.js");
+        keys.Mode = JSRuntimeMode.Loose;
+        return keys;
+    }
+
+    [Fact]
+    public void ThePaletteGivesTheFocusBackToTheControlThatHadIt()
+    {
+        var keys = Keys();
+        var page = Open();
+        Assert.Single(keys.Invocations["remember"]);
+
+        page.Find(".editor").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Single(keys.Invocations["restore"]);
+    }
+
+    [Fact]
+    public void EscapeWithNoDialogOpenLeavesTheFocusWhereItIs()
+    {
+        // NOTE: Escape in the Panels menu gives the focus to its button. The page must not take it from there.
+        var keys = Keys();
+        var page = Render<Editor>();
+        var before = JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count;
+
+        page.Find(".editor").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        page.Find(".editor").KeyDown(Mod("Enter"));
+
+        Assert.Equal(before, JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count);
+        Assert.Empty(keys.Invocations["restore"]);
+        // NOTE: A control that Escape removed takes its focus with it. Only then the page takes the focus.
+        Assert.NotEmpty(keys.Invocations["keep"]);
+    }
+
+    [Fact]
+    public void TheHelpPanelTakesTheFocusAtItsCloseButton()
+    {
+        // NOTE: The Start here button goes away when it is pressed. Without a new place for the focus no key works.
+        var page = Render<Editor>();
+
+        page.Find("button.start-here-button").Click();
+
+        var focused = JSInterop.VerifyFocusAsyncInvoke(2)[^1].Arguments[0];
+        focused.ShouldBeElementReferenceTo(page.Find(".shortcut-sheet button"));
+    }
+
+    [Fact]
+    public void TheSearchBoxNamesTheActionThatEnterRuns()
+    {
+        var page = Open();
+        var box = page.Find(".command-palette input");
+        Assert.Equal("combobox", box.GetAttribute("role"));
+        Assert.Equal(page.Find(".command-palette ul[role=listbox]").Id, box.GetAttribute("aria-controls"));
+
+        box.KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+
+        var chosen = Assert.Single(page.FindAll(".command-palette [role=option][aria-selected=true]"));
+        Assert.Contains(Shortcuts.All[1].Label, chosen.TextContent);
+        Assert.Equal(chosen.Id, page.Find(".command-palette input").GetAttribute("aria-activedescendant"));
+    }
+
+    [Fact]
+    public void TheKeysOfTheChosenActionTakeTheColourOfItsText()
+    {
+        // NOTE: The chosen row is inked, and the dim tone on the ink has a contrast of 2.5.
+        var css = File.ReadAllText(Path.Combine(RepoPaths.Root, "src", "Ssp.Web", "wwwroot", "css", "app.css"));
+        Assert.Matches(@"\.command-palette li\.active kbd[^{]*\{ color: inherit; \}", css);
+    }
 }
