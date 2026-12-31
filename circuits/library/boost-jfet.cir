@@ -1,0 +1,41 @@
+* ssp:title JFET boost
+* source: original design in this repo, calculated from the square law of the JFET model below
+* author: 4esv
+* license: MIT
+* One JFET on 9 V. A small voltage at the gate steers a current, and R2 turns that current into a larger voltage.
+* Bias: the gate is at 0 V and the current through R3 lifts the source to 1.36 V. The gate is then 1.36 V below the source,
+*   so the JFET passes 1.25m * (2 - 1.36)^2 = 0.51 mA. The drain is at 9 - 6.8k * 0.51 mA = 5.5 V, near the middle of its range.
+* Gain: gm = 2 * sqrt(1.25m * 0.51m) = 1.6 mA/V. The load is R2 and the Volume pot in parallel, 6.4k. Gain: 1.6m * 6.4k = 10, 20 dB.
+* Headroom: the drain has 3.5 V up and 3.5 V down, so an input of 0.3 V peak is still inside. The bend on the way is the soft
+*   second harmonic of the JFET.
+* Try: remove C2. The gain falls to 1.6m * 6.4k / (1 + 1.6m * 2.7k) = 2, 6 dB, and the sound is cleaner.
+* A real JFET has a wide spread: one of the same type can need another R3 to put the drain near 5 V.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 log 0.7
+* ssp:part J1 JFET-N
+* provenance: the .model line is a copy of the one in models/jfets.lib. The values are typical and UNVERIFIED.
+.model JN NJF(Beta=1.25m Vto=-2 Lambda=2m)
+
+* The guitar.
+V1 in 0 DC 0 AC 1
+* The battery.
+VCC vcc 0 DC 9
+* C1 lets the signal in and keeps direct current out. With R1 it passes all above 1 / (2 pi * 1M * 22n) = 7 Hz.
+C1 in g 22n
+* R1 holds the gate at 0 V. The gate takes no current, so R1 is also the load that the guitar sees.
+R1 g 0 1Meg
+* J1 is the amplifier: drain, gate, source.
+J1 d g s JN
+* R2 turns the current of J1 into the output voltage.
+R2 vcc d 6.8k
+* R3 sets the current of J1.
+R3 s 0 2.7k
+* C2 holds the source still for the signal, which gives the full gain.
+C2 s 0 22u
+* C3 passes the signal on and keeps the 5.5 V of the drain in.
+C3 d v 1u
+* RV1 is the volume. The output is its wiper.
+RV1_1 v out 50k
+RV1_2 out 0 50k
+.END
