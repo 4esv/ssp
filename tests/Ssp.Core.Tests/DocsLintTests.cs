@@ -182,7 +182,7 @@ public sealed partial class DocsLintTests
         var count = 0;
         foreach (var doc in Docs())
         {
-            foreach (Match block in Spice().Matches(File.ReadAllText(Path.Combine(Root, doc))))
+            foreach (Match block in Spice().Matches(File.ReadAllText(Path.Combine(Root, doc)).ReplaceLineEndings("\n")))
             {
                 var text = string.Join('\n', block.Groups["text"].Value.Split('\n').Select(l => l.Trim()));
                 if (!text.Contains("\n.end", StringComparison.OrdinalIgnoreCase)) continue;
@@ -196,7 +196,7 @@ public sealed partial class DocsLintTests
         Assert.True(count > 1, "The test found no netlist in the documents.");
     }
 
-    static readonly string FileFormat = File.ReadAllText(Path.Combine(Root, "docs", "file-format.md"));
+    static readonly string FileFormat = File.ReadAllText(Path.Combine(Root, "docs", "file-format.md")).ReplaceLineEndings("\n");
 
     [Fact]
     public void The_file_format_names_each_directive()
