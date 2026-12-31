@@ -26,6 +26,8 @@ The name is the value after `.model` or `.subckt`.
 | `models/diodes.lib` | A 5.1 V Zener diode and a small-signal Schottky diode. | `DZ_5V1`, `DSCHOTTKY` | — | Generic values. No single datasheet. Values are UNVERIFIED. |
 | `models/jfets.lib` | An N-channel and a P-channel small-signal JFET. | `JN`, `JP` | — | Generic values. No single datasheet. Values are UNVERIFIED. |
 | `models/jfet-2n5458.lib` | The 2N5458 N-channel JFET, mid-range values. | `J2N5458` | — | 2N5457/2N5458/2N5459 datasheet, onsemi. Values are UNVERIFIED. |
+| `models/jfets-small.lib` | Two N-channel JFETs, the J201 (mid-range values) and the 2N5457 (typical values). | `J201`, `J2N5457` | — | J/SST201 series datasheet, Vishay Siliconix (document 70233); 2N5457/2N5458/2N5459 datasheet, onsemi. |
+| `models/mosfet-bs170.lib` | The BS170 N-channel MOSFET. Level 1. | `MBS170` | `d g s b` | BS170 datasheet, onsemi. |
 | `models/mosfets.lib` | An N-channel and a P-channel small-signal MOSFET, the 2N7000 and the BS250P. Level 1. | `M2N7000`, `MBS250` | `d g s b` | 2N7000 datasheet, Vishay Siliconix (document 70226); BS250P datasheet, Diodes Incorporated (DS33014). The BS250P `VTO` is UNVERIFIED (the sheet gives no typical threshold). |
 | `models/led.lib` | Five 5 mm LED colors. | `LED_RED`, `LED_YELLOW`, `LED_GREEN`, `LED_BLUE`, `LED_WHITE` | — | Generic values. No single datasheet. Values are UNVERIFIED. Nearest published family: Kingbright 5 mm LEDs. |
 | `models/opamp-jrc4558.cir` | A dual operational amplifier. | `JRC4558` | `inp inn out vcc vee` | NJM4558 datasheet, Nisshinbo Micro Devices (JRC). |
@@ -124,6 +126,9 @@ M2 d2 g2 vcc vcc MBS250
 | `SCHOTTKY` | schottky | `DSCHOTTKY` | DO-35 |
 | `JFET-N` | njf | `JN` | TO-92 |
 | `JFET-P` | pjf | `JP` | TO-92 |
+| `J201` | njf | `J201` | TO-92 |
+| `2N5457` | njf | `J2N5457` | TO-92 |
+| `BS170` | nmos | `MBS170` | TO-92 |
 | `2N7000` | nmos | `M2N7000` | TO-92 |
 | `BS250P` | pmos | `MBS250` | TO-92 (UNVERIFIED) |
 

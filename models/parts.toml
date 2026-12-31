@@ -164,6 +164,33 @@ buy_url = "https://www.mouser.com/c/?q={id}"
 provenance = "1N914 datasheet, onsemi, uses the 1N4148 diode model"
 
 [[part]]
+id = "J201"
+kind = "njf"
+model = "J201"
+symbol = "njf"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "J/SST201 series datasheet, Vishay Siliconix (document 70233), models/jfets-small.lib, mid-range values"
+
+[[part]]
+id = "2N5457"
+kind = "njf"
+model = "J2N5457"
+symbol = "njf"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "2N5457/2N5458/2N5459 datasheet, onsemi, models/jfets-small.lib"
+
+[[part]]
+id = "BS170"
+kind = "nmos"
+model = "MBS170"
+symbol = "nmos"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "BS170 datasheet, onsemi, models/mosfet-bs170.lib"
+
+[[part]]
 id = "2N7000"
 kind = "nmos"
 model = "M2N7000"
