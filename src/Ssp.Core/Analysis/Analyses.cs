@@ -52,6 +52,19 @@ public static class Analyses
             }
         }
 
+        // NOTE: The "p" of a source is the power that it delivers, and the "p" of a PNP has the wrong sign (#522).
+        // Change both, so each value is the power that the part takes and the values add to 0.
+        var opposite = circuit.Circuit
+            .Where(e => e is VoltageSource or CurrentSource
+                or VoltageControlledVoltageSource or VoltageControlledCurrentSource
+                or CurrentControlledVoltageSource or CurrentControlledCurrentSource
+                or BehavioralVoltageSource or BehavioralCurrentSource
+                || (e is BipolarJunctionTransistor { Model: { } model } && circuit.Circuit.TryGetEntity(model, out var m)
+                    && m is BipolarJunctionTransistorModel { Parameters.BipolarType: < 0 }))
+            .Select(e => e.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        var diodes = circuit.Circuit.OfType<Diode>().ToList();
+
         var voltages = new Dictionary<string, double>(StringComparer.Ordinal);
         var currents = new Dictionary<string, double>(StringComparer.Ordinal);
         var powers = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -71,7 +84,14 @@ public static class Analyses
 
             foreach (var (name, export) in powerExports)
             {
-                powers[name] = export.Value;
+                powers[name] = opposite.Contains(name) ? 0.0 - export.Value : export.Value;
+            }
+
+            // NOTE: The "p" of a diode leaves out its series resistance RS (#522).
+            foreach (var d in diodes)
+            {
+                var current = op.EntityBehaviors[d.Name].OfType<SpiceSharp.Components.Diodes.Biasing>().First().Current;
+                powers[d.Name] = (voltages[d.Nodes[0]] - voltages[d.Nodes[1]]) * current;
             }
 
             foreach (var (name, exports) in mosfetExports)
