@@ -17,3 +17,19 @@ export function guard(table) {
     };
     document.addEventListener("keydown", handler);
 }
+
+// Keeps the control that has the focus before a dialog opens, and gives the focus back when the dialog closes.
+let opener;
+export function remember() { opener = document.activeElement; }
+
+export function restore(page) {
+    opener?.focus();
+    // NOTE: A control that is gone or hidden takes no focus.
+    if (!opener?.isConnected || document.activeElement !== opener || opener === document.body) page.focus();
+    opener = null;
+}
+
+// Gives the page the focus when no control has it, so the editor keys keep working.
+export function keep(page) {
+    if (!document.activeElement || document.activeElement === document.body) page.focus();
+}

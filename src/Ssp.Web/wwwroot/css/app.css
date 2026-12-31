@@ -181,7 +181,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .command-palette input { width: 100%; box-sizing: border-box; }
 .command-palette ul { list-style: none; margin: 0.25rem 0 0; padding: 0; }
 .command-palette li button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem; width: 100%; text-align: left; }
-.command-palette kbd { color: var(--dim); }
+.command-palette kbd { color: var(--dim); } .command-palette li.active kbd, .command-palette li button:is(:hover, :active) kbd { color: inherit; }
 .shortcut-sheet table { width: 100%; border-collapse: collapse; }
 .shortcut-sheet th, .shortcut-sheet td { text-align: left; padding: 0.25rem 0.5rem; }
 /* NOTE: The editor page is one screen high. The dock takes the height that the bars leave, so the page does not scroll (#163). */

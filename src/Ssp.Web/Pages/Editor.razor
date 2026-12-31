@@ -311,6 +311,8 @@
         if (e.Key == "Escape")
         {
             await Refocus(CommandPalette.PaletteMode.None);
+            // NOTE: A menu that Escape closed gave its focus to its button. The page takes the focus only when no control has it.
+            await Focus("keep");
             return;
         }
         if (Shortcuts.Find(e) is not { } shortcut || (shortcut.Bare || shortcut.Id is "undo" or "redo") && await Typing())
@@ -320,18 +322,33 @@
         await Choose(shortcut);
     }
 
-    // NOTE: A closed dialog takes its focus with it, so the page div takes the focus back and the keys keep working.
+    // NOTE: A closed dialog takes its focus with it, so the control that had the focus before gets it back.
     async Task Refocus(CommandPalette.PaletteMode next)
     {
+        var previous = mode;
+        if (previous == CommandPalette.PaletteMode.None && next != previous) await Focus("remember");
         mode = next;
         if (next == CommandPalette.PaletteMode.None)
         {
-            await root.FocusAsync();
+            if (previous != next) await Focus("restore");
         }
         else if (next == CommandPalette.PaletteMode.Sheet && showStart)
         {
             showStart = false;
             await MarkSeen(HelpSeenKey);
+        }
+    }
+
+    // NOTE: keys.js knows which control has the focus. Without it the page div takes the focus, so the keys keep working.
+    async Task Focus(string step)
+    {
+        try
+        {
+            await (await KeysModule()).InvokeVoidAsync(step, root);
+        }
+        catch (Exception)
+        {
+            if (step != "remember") await root.FocusAsync();
         }
     }
 
