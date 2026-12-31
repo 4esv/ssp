@@ -781,11 +781,12 @@
     }
 
     // NOTE: A knob change runs the operating point and the frequency response again.
+    // The panel sends one change for a burst of slider moves, so a burst is one entry in the history.
     async Task Retune(string tuned)
     {
-        netlist = tuned;
-        Draw();
-        ScheduleSave();
+        if (drawTimer is not null) Draw();
+        history.Do(new TuneCommand(tuned));
+        Show();
         await Analyse();
     }
 
@@ -803,7 +804,7 @@
 
     // NOTE: A text edit that keeps the parts and their nodes (a value, a comment) keeps the layout. Any other text edit
     // keeps the places of the parts that stay, and places only the new parts. A netlist with errors changes nothing
-    // until it is fixed. A text edit or a knob change is not in the history, so it clears the history.
+    // until it is fixed. A text edit is not in the history, so it clears the history.
     void Draw()
     {
         drawTimer?.Dispose();
