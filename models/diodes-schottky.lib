@@ -1,0 +1,8 @@
+* provenance: BAT41 small signal Schottky diode datasheet, document 85659, Rev. 2.1 (07-Nov-2024), Vishay Semiconductors, https://wwwlegacy.vishay.com/docs/85659/bat41.pdf; values read 2026-12-31 from the electrical characteristics table at Tamb = 25 C
+* fit: the sheet gives VF 400 mV typical (450 mV max) at IF = 1 mA. N = 1.05 is a typical Schottky value, not a sheet number, and IS = 4.3e-10 puts VF at 0.400 V at 1 mA (DERIVED: IS = 1 mA / exp(0.398 / (N * Vt)))
+* fit: the sheet gives VF 1 V max at IF = 200 mA. RS = 2 puts VF at 0.94 V there, inside the limit (DERIVED, not a sheet number). The leakage is IS = 0.43 nA, inside the sheet limit of 100 nA at VR = 50 V
+* fit: the sheet gives CD 2 pF at VR = 1 V, so CJO = 2 pF * sqrt(1 + 1 / VJ) = 2.83 pF with the default VJ = 1 V and M = 0.5. The breakdown (100 V min) is not in the model
+* author: 4esv
+* license: MIT
+
+.model BAT41 D(IS=4.3e-10 N=1.05 RS=2 CJO=2.83p)
