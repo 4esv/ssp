@@ -1,0 +1,8 @@
+* provenance: Gold Bonded 1N34A Germanium Diodes, BKC, https://highered.mheducation.com/sites/dl/free/0073373796/443736/1N34A.pdf; 1N34A 65 Volt Germanium Diode, Micro Commercial Components, revision 8 (2009/05/08), https://www.mouser.co.id/datasheet/2/258/mcc_1n34ado-7-1179789.pdf; values read 2026-12-31
+* fit: both sheets give VF 1.0 V max at IF = 5 mA and IR 30 uA max at VR = 10 V. The model gives VF 0.59 V at 5 mA and IR 1.5 uA at 10 V. CJO = 0.8 pF is the typical value of the second sheet at VR = 0 V, f = 1 MHz
+* fit: UNVERIFIED: the sheets give no typical forward voltage. The target is 0.32 V at 1 mA, the usual figure for a small germanium diode, and it sets IS = 1.5e-6 and N = 1.6. RS = 50 ohm is the point-contact resistance, a typical value and not a sheet number. Real parts vary much more than silicon parts do
+* fit: the reverse current of the model is flat. In a real part it increases with the voltage (500 uA max at 50 V) and with the temperature. The breakdown (65 V) is not in the model
+* author: 4esv
+* license: MIT
+
+.model 1N34A D(IS=1.5e-6 N=1.6 RS=50 CJO=0.8p)
