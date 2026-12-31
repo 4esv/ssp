@@ -302,6 +302,23 @@ public static class Program
         : file.Exists ? null
         : $"File {file.FullName} does not exist.";
 
+    /// <summary>Parses <c>R1=4k7,10k,22k</c> into the part and one override for each value.</summary>
+    private static (string Part, List<(string Text, Override Override)> Values) ParseSweep(string text)
+    {
+        var parts = text.Split('=');
+        if (parts.Length != 2 || parts[0].Trim().Length == 0 || parts[1].Trim().Length == 0)
+        {
+            throw new FormatException($"Sweep '{text}' must have the form REF=VALUE,VALUE,...");
+        }
+
+        var part = parts[0].Trim();
+        var values = parts[1].Split(',')
+            .Select(v => v.Trim())
+            .Select(v => (v, Overrides.Parse($"{part}={v}")))
+            .ToList();
+        return (part, values);
+    }
+
     /// <summary>Writes one line for the file, then one line for each warning: about the circuit, a cut output or a silent output.</summary>
     private static void WriteRenderSummary(TextWriter output, FileInfo file, WavData wav, IEnumerable<Diagnostic> diagnostics)
     {
@@ -329,23 +346,6 @@ public static class Program
         {
             output.WriteLine("Warning: The output is silent. Check the ssp:input and ssp:output nodes and the volume control.");
         }
-    }
-
-    /// <summary>Parses <c>R1=4k7,10k,22k</c> into the part and one override for each value.</summary>
-    private static (string Part, List<(string Text, Override Override)> Values) ParseSweep(string text)
-    {
-        var parts = text.Split('=');
-        if (parts.Length != 2 || parts[0].Trim().Length == 0 || parts[1].Trim().Length == 0)
-        {
-            throw new FormatException($"Sweep '{text}' must have the form REF=VALUE,VALUE,...");
-        }
-
-        var part = parts[0].Trim();
-        var values = parts[1].Split(',')
-            .Select(v => v.Trim())
-            .Select(v => (v, Overrides.Parse($"{part}={v}")))
-            .ToList();
-        return (part, values);
     }
 
     private static string SweepJson(string part, List<(string Text, Override Override, RunResult Result)> runs)
