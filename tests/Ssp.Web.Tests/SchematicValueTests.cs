@@ -22,6 +22,16 @@ public class SchematicValueTests : BunitContext
     [InlineData(" 47 kΩ ", 47e3)]
     [InlineData("10nF", 10e-9)]
     [InlineData("1e3", 1e3)]
+    [InlineData("10 k", 10e3)]
+    [InlineData("100nF ", 100e-9)]
+    [InlineData("4,7k", 4.7e3)]
+    [InlineData("0,1u", 0.1e-6)]
+    [InlineData("470R", 470)]
+    [InlineData("4R7", 4.7)]
+    [InlineData("0.1\u03BCF", 0.1e-6)]
+    [InlineData("0.1\u00B5F", 0.1e-6)]
+    [InlineData("10k\u03A9", 10e3)]
+    [InlineData("10k\u2126", 10e3)]
     public void ParsesAValue(string text, double expected)
     {
         Assert.True(SchematicEdits.TryParseValue(text, out var value, out var error), error);
@@ -37,6 +47,9 @@ public class SchematicValueTests : BunitContext
     [InlineData("4.7.1k", "is not a value")]
     [InlineData("0", "above zero")]
     [InlineData("-5k", "above zero")]
+    [InlineData("4,700", "4700 or 4.7")]
+    [InlineData("1,000k", "1000k or 1k")]
+    [InlineData("1,2,3", "is not a value")]
     public void RefusesBadTextAndSaysWhy(string text, string reason)
     {
         Assert.False(SchematicEdits.TryParseValue(text, out _, out var error));
@@ -112,5 +125,59 @@ public class SchematicValueTests : BunitContext
         editor.Find("input.value-edit").KeyDown("Enter");
         Assert.Contains("is not a value", editor.Find(".value-error").TextContent);
         Assert.Empty(changes);
+    }
+
+    [Fact]
+    public void LeavingTheBoxKeepsTheTypedValue()
+    {
+        var editor = Select("R1");
+        editor.Find("input.value-edit").Input("22k");
+        editor.Find("input.value-edit").FocusOut();
+        Assert.Contains("R1 in a 22k", Assert.Single(changes).Netlist);
+        Assert.Equal("22k", editor.Find("input.value-edit").GetAttribute("value"));
+    }
+
+    // NOTE: A press on another part selects it before the browser takes the focus from the box.
+    [Fact]
+    public void APressOnAnotherPartKeepsTheTypedValueOfTheFirst()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var editor = Select("R1");
+        editor.Find("input.value-edit").Input("22k");
+        editor.Find("rect.part[data-ref=\"R2\"]").PointerDown();
+        editor.Find("input.value-edit").FocusOut();
+        var change = Assert.Single(changes);
+        Assert.Contains("R1 in a 22k", change.Netlist);
+        Assert.Contains("R2 a 0 10k", change.Netlist);
+        Assert.Equal("Value of R2", editor.Find("input.value-edit").GetAttribute("aria-label"));
+        Assert.Equal("10k", editor.Find("input.value-edit").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void LeavingTheBoxWithBadTextSaysWhyAndKeepsTheOldValue()
+    {
+        var editor = Select("R1");
+        editor.Find("input.value-edit").Input("abc");
+        editor.Find("input.value-edit").FocusOut();
+        Assert.Contains("is not a value", editor.Find(".value-error").TextContent);
+
+        editor.Find("figure.schematic").Click();
+
+        Assert.Empty(changes);
+        var hint = editor.Find(".schematic-hint").TextContent;
+        Assert.Contains("R1 is still 10k", hint);
+        Assert.Contains("is not a value", hint);
+    }
+
+    [Fact]
+    public void EscapeAndAnUntouchedBoxChangeNothing()
+    {
+        var editor = Select("R1");
+        editor.Find("input.value-edit").FocusOut();
+        editor.Find("input.value-edit").Input("22k");
+        editor.Find("input.value-edit").KeyDown("Escape");
+        editor.Find("input.value-edit").FocusOut();
+        Assert.Empty(changes);
+        Assert.Equal("10k", editor.Find("input.value-edit").GetAttribute("value"));
     }
 }
