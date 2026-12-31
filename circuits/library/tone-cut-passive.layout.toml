@@ -1,0 +1,86 @@
+# Hand layout of tone-cut-passive.cir: the signal goes left to right along one line. Treble cut hangs from it, bass cut is in it, and the volume is last.
+
+[[part]]
+ref = "V1"
+x = 0.0
+y = 100.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "R1"
+x = 30.0
+y = 100.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV1_1"
+x = 130.0
+y = 130.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C1"
+x = 130.0
+y = 210.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C2"
+x = 220.0
+y = 100.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV2_1"
+x = 220.0
+y = 30.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV3_1"
+x = 340.0
+y = 100.0
+rotation = 270
+flip = false
+
+[[wire]]
+net = "in"
+points = [[0.0, 100.0], [30.0, 100.0]]
+
+[[wire]]
+net = "a"
+points = [[90.0, 100.0], [220.0, 100.0]]
+
+[[wire]]
+net = "a"
+points = [[130.0, 100.0], [130.0, 130.0]]
+
+[[wire]]
+net = "a"
+points = [[160.0, 160.0], [160.0, 100.0]]
+
+[[wire]]
+net = "a"
+points = [[190.0, 100.0], [190.0, 30.0], [220.0, 30.0]]
+
+[[wire]]
+net = "t"
+points = [[130.0, 190.0], [130.0, 210.0]]
+
+[[wire]]
+net = "v"
+points = [[280.0, 100.0], [340.0, 100.0]]
+
+[[wire]]
+net = "v"
+points = [[280.0, 30.0], [300.0, 30.0], [300.0, 100.0]]
+
+[[wire]]
+net = "v"
+points = [[250.0, 0.0], [300.0, 0.0], [300.0, 30.0]]
