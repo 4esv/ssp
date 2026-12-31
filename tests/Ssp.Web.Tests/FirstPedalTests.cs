@@ -34,21 +34,26 @@ public sealed partial class FirstPedalTests : BunitContext
             .Add(c => c.Netlist, "* old\nR1 a 0 1k\n.end\n")
             .Add(c => c.Changed, (SchematicChange c) => netlist = c.Netlist));
 
-        void Tap(string reference, int pin) => editor.Find($"circle.pin-hit[data-ref=\"{reference}\"][data-pin=\"{pin}\"]").Click();
+        // NOTE: The editor asks the browser for the size of the canvas, so a change can show after the click returns.
+        void Tap(string reference, int pin) => editor.WaitForElement($"circle.pin-hit[data-ref=\"{reference}\"][data-pin=\"{pin}\"]").Click();
         void Active(string reference, int pin)
         {
-            var now = editor.Find("circle.pin.active");
-            Assert.Equal((reference, $"{pin}"), (now.GetAttribute("data-ref"), now.GetAttribute("data-pin")));
+            editor.WaitForAssertion(() =>
+            {
+                var now = editor.Find("circle.pin.active");
+                Assert.Equal((reference, $"{pin}"), (now.GetAttribute("data-ref"), now.GetAttribute("data-pin")));
+            });
         }
         // With no way, any "+" that shows will do.
         void Pick(string? way, string choice)
         {
-            editor.Find(way is null ? "g.pin-add" : $"g.pin-add[data-dir=\"{way}\"]").Click();
+            editor.WaitForElement(way is null ? "g.pin-add" : $"g.pin-add[data-dir=\"{way}\"]").Click();
+            editor.WaitForElement(".pin-menu");
             editor.FindAll(".pin-menu button").Single(b => b.TextContent.Trim() == choice).Click();
         }
 
         editor.Find("button[data-action=new]").Click(); // 1
-        Assert.Equal("", netlist.Trim());
+        editor.WaitForAssertion(() => Assert.Equal("", netlist.Trim()));
         editor.Find("button.palette-group[data-group=Transistors]").Click(); // 2
         editor.FindAll(".palette-item:not([hidden])").First(b => b.QuerySelector(".palette-name")!.TextContent.Equals("npn", StringComparison.OrdinalIgnoreCase)).Click();
         Tap("Q1", 1); // 3
@@ -81,10 +86,10 @@ public sealed partial class FirstPedalTests : BunitContext
         Pick("up", "Connect to a pin");
         Tap("Q1", 0);
         editor.Find("rect.part[data-ref=\"R2\"]").Click(); // 14
-        editor.Find("input.value-edit").Input("470k");
+        editor.WaitForElement("input.value-edit").Input("470k");
         editor.Find("input.value-edit").KeyDown("Enter");
 
-        Assert.Equal(Lines(Doc().Groups["netlist"].Value), Lines(Knobs.Turn(netlist, "RV1", 0.2))); // 16
+        editor.WaitForAssertion(() => Assert.Equal(Lines(Doc().Groups["netlist"].Value), Lines(Knobs.Turn(netlist, "RV1", 0.2)))); // 16
     }
 
     [Fact]
