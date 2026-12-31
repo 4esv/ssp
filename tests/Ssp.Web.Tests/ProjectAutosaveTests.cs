@@ -80,6 +80,13 @@ public class ProjectAutosaveTests : BunitContext
         Assert.Equal(HandLayout, again.FindComponent<SchematicEditor>().Instance.Layout);
     }
 
+    // NOTE: New saves the open project first, so the sheet can be empty a moment after the click.
+    static void PressNew(IRenderedComponent<Editor> page)
+    {
+        page.Find("button[data-action=\"new\"]").Click();
+        page.WaitForAssertion(() => Assert.Contains("New sheet.", page.Find(".delete-status").TextContent), TimeSpan.FromSeconds(30));
+    }
+
     [Fact]
     public async Task NewStartsAProjectAndLeavesTheOpenOneAsItWas()
     {
@@ -88,7 +95,7 @@ public class ProjectAutosaveTests : BunitContext
         await Draw(page, Fixture("divider-basic.cir"), HandLayout);
         time.Advance(Debounce);
 
-        page.Find("button[data-action=\"new\"]").Click();
+        PressNew(page);
         page.Find("button.palette-item[data-kind=\"resistor\"]").Click();
         page.WaitForAssertion(() => Assert.Contains("R1 ", page.Find("textarea").GetAttribute("value")));
         time.Advance(Debounce);
@@ -110,7 +117,7 @@ public class ProjectAutosaveTests : BunitContext
         page.Find("input.project-name").Change("My fuzz");
         await Draw(page, Fixture("divider-basic.cir"), HandLayout);
 
-        page.Find("button[data-action=\"new\"]").Click();
+        PressNew(page);
         time.Advance(Debounce);
 
         var saved = await new ProjectStore(storage, time).List();
@@ -125,7 +132,7 @@ public class ProjectAutosaveTests : BunitContext
         await Draw(page, Fixture("divider-basic.cir"), HandLayout);
         time.Advance(Debounce);
 
-        page.Find("button[data-action=\"new\"]").Click();
+        PressNew(page);
         Assert.Contains("New sheet.", page.Find(".delete-status").TextContent);
         page.Find("button.undo").Click();
         time.Advance(Debounce);
@@ -143,7 +150,7 @@ public class ProjectAutosaveTests : BunitContext
         page.Find("button.run").Click();
         page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".voltages tbody tr")));
 
-        page.Find("button[data-action=\"new\"]").Click();
+        PressNew(page);
 
         Assert.Empty(page.FindAll(".voltages"));
         Assert.Empty(page.FindAll("text.net-voltage"));
