@@ -93,6 +93,9 @@ Summary
   Node out is 3 dB below its peak at 1.59 kHz.
 ```
 
+The sweep has 10 points in each decade. The run measures more points around the peak and around each corner.
+Thus these values are accurate for a resonance or a notch that is narrower than the distance between two points of the sweep.
+
 A circuit with an error stops before the analyses. The report says "Not computed." and the command exits with 1:
 
 ```sh
