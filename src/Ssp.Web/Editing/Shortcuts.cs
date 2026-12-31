@@ -24,7 +24,7 @@ public sealed record Shortcut(string Id, string Label, string Key, bool Shift = 
         new("share", "Share link", "l", Shift: true),
         new("svg", "Download SVG", "e", Shift: true),
         new("palette", "Open the command palette", "k"),
-        new("shortcuts", "Show the shortcuts", "?", Bare: true),
+        new("shortcuts", "Show the help and the keys", "?", Bare: true),
     ];
 }
 
