@@ -1,0 +1,80 @@
+* ssp:title Optical compressor, TL072
+* source: original design in this repo, calculated from the vactrol model below
+* author: 4esv
+* license: MIT
+* A light turns a loud note down. X3 is a vactrol: an LED and a photoresistor in one dark case.
+* Buffer: X1 has a gain of 1. The guitar sees R1, 1M.
+* Divider: R2 and the photoresistor divide the signal. In the dark the photoresistor is 1M, and the divider takes only 1.7 dB.
+* Gain: X2 has a gain of 1 + (R4 + RV1) / R3. RV1 at 0 gives 11, 21 dB. RV1 at 1 gives 111, 41 dB.
+* Loop: X2 also drives the LED. The LED needs about 1.7 V, so a quiet note stays under it and gets the full gain. When a peak goes
+*   over it, the LED lights, the photoresistor falls and the divider takes more. The output then moves only between 1.7 V and 2.8 V.
+* Time: the photoresistor follows the light in about 50 ms. That is slow against one wave of a note, so the wave keeps its shape. It is
+*   also why the first pick of a loud note comes through before the level falls.
+* Supply: the 9 V rail is modelled as VCC = +4.5 V and VEE = -4.5 V around signal ground. Ground stands for the 4.5 V reference
+*   of power-9v.cir. The op-amp models in models/ do not find a DC operating point on a 0 V to 9 V single supply.
+* The frequency response in ssp shows a very small signal, so it shows the gain with the LED dark. Render a clip to hear the compression.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 log 0.85
+* ssp:knob RV2 log 0.5
+* provenance: TL07xx low-noise JFET-input operational amplifiers datasheet SLOS080W (revised July 2025), Texas Instruments, https://www.ti.com/lit/ds/symlink/tl072.pdf; values read from the datasheet, typical column, VS = +-15 V, TA = 25 C
+* fit: open-loop gain 200 V/mV (p15), GBW 5.25 MHz for D and P packages (3 MHz for NS and PS packages) (p15), slew rate 20 V/us at RL = 2 kOhm, CL = 100 pF (p16), output swing +-13.5 V at RL = 10 kOhm (1.5 V rail drop) (p15), input resistance 1e12 Ohm (p15); output resistance 200 Ohm is a typical value, not a sheet figure
+
+* Pins: inp inn out vcc vee. Gain 200000 V/V, GBW 5.25E+06 Hz, slew rate 2E+07 V/s, rail drop 1.5 V.
+.subckt TL072 inp inn out vcc vee
+Rid inp inn 1E+12
+Bgm 0 x I={0.00121261*tanh(0.002*V(inp,inn)/0.00121261)}
+Rp x 0 1E+08
+Cc x 0 6.06305E-11
+Bclamp x 0 I={0.000606305*(sqrt((V(x)-V(vcc))*(V(x)-V(vcc))+0.000001)-sqrt((V(x)-V(vee))*(V(x)-V(vee))+0.000001)+V(x)-V(vcc)+V(x)-V(vee))}
+Bo o 0 V={V(x)}
+Rout o out 200
+Blo lo 0 V={V(vee)+1.5-0.5*(V(vee)-V(vcc)+3+sqrt((V(vee)-V(vcc)+3)*(V(vee)-V(vcc)+3)+0.000001))}
+Bout out 0 I={50*(sqrt((V(out)-V(vcc)+1.5)*(V(out)-V(vcc)+1.5)+0.000001)-sqrt((V(out)-V(lo))*(V(out)-V(lo))+0.000001)+V(out)-V(vcc)+1.5+V(out)-V(lo))}
+.ends TL072
+
+* provenance: the .subckt is a copy of the one in models/vactrol.cir. The values are typical and UNVERIFIED.
+* Pins: a k = LED anode and cathode, p1 p2 = photoresistor. tau is its lag in seconds.
+.subckt vactrol a k p1 p2 params: tau=10m rdark=1Meg gain=100u
+Bled a n1 I={exp(min(V(a,n1),2.2)/0.0517-42.3011)}
+Rs n1 k 0.01
+Bdrv 0 lag I={V(n1,k)/0.01*1000}
+Rc lag 0 1
+Cc lag 0 {tau}
+Bldr p1 p2 I={V(p1,p2)*(1/rdark+gain*V(lag))}
+.ends vactrol
+
+* The guitar.
+V1 in 0 DC 0 AC 1
+* The two halves of the 9 V supply.
+VCC vcc 0 DC 4.5
+VEE vee 0 DC -4.5
+* C1 keeps direct current out, and R1 holds the input of X1 at the middle of the supply.
+C1 in a 100n
+R1 a 0 1Meg
+* X1 is the buffer. Its output follows its input.
+X1 a b b vcc vee TL072
+* R2 is the top half of the divider, and the photoresistor of X3 is the bottom half.
+R2 b p 220k
+X3 led 0 p 0 vactrol tau=50m
+* X2 lifts the signal after the divider.
+X2 p f o vcc vee TL072
+* R3 sets the gain. C2 keeps the gain for direct current at 1.
+R3 f g 1k
+C2 g 0 22u
+* RV1 is the Sustain knob, a variable resistor. R4 is the least gain.
+R4 f h 10k
+RV1_1 o o 50k
+RV1_2 o h 50k
+* C4 takes the gain down above 1 / (2 pi * 110k * 100p) = 14 kHz, where a guitar has only noise.
+C4 f o 100p
+* R5 limits the current of the LED.
+R5 o led 220
+* C5 slows the edges at the LED, so the LED does not switch on and off in a jump.
+C5 led 0 1n
+* C3 passes the signal on.
+C3 o v 1u
+* RV2 is the volume.
+RV2_1 v out 50k
+RV2_2 out 0 50k
+.END
