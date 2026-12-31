@@ -182,6 +182,15 @@ public static class Program
                 return 1;
             }
 
+            foreach (var (source, name) in new[] { (path, "the netlist"), (irPath, "the impulse response") })
+            {
+                if (source is not null && IsSameFile(source, outPath))
+                {
+                    error.WriteLine($"Output {outPath.FullName} is {name}. The render would destroy it. Give --out another file name.");
+                    return 1;
+                }
+            }
+
             if (outPath.Directory is { Exists: false })
             {
                 error.WriteLine($"Cannot write {outPath.FullName}: the directory does not exist.");
@@ -290,6 +299,10 @@ public static class Program
         command.SetAction((_, cancellationToken) => McpServerHost.RunAsync(cancellationToken));
         return command;
     }
+
+    // NOTE: The file systems of Windows and macOS ignore case by default, so Pedal.cir and pedal.cir are one file there.
+    private static bool IsSameFile(FileInfo a, FileInfo b) => string.Equals(
+        a.FullName, b.FullName, OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Loads the shipped parts table from the embedded resource.</summary>
     private static PartsTable LoadParts()
