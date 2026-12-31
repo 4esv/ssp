@@ -28,5 +28,6 @@ public static class CircuitNotes
         new("tone-baxandall-active-tl072.cir", "Tone and Preamps", "Bass and treble knobs that cut and lift."),
         new("buffer-bootstrap-tl072.cir", "Tone and Preamps", "Passes the signal on unchanged, so a long cable costs no treble."),
         new("preamp-tube-12ax7.cir", "Tone and Preamps", "Both halves of a 12AX7 on 300 V. That voltage kills, so this one is for the simulator."),
+        new("compressor-optical-tl072.cir", "Compression", "An LED and a photoresistor turn loud notes down and leave quiet ones alone."),
     ];
 }
