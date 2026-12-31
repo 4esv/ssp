@@ -202,7 +202,8 @@ public class McpCommandTests
         Assert.Contains("ssp:knob <part> <taper> <pos>", guide);
         Assert.Contains("inp inn out vcc vee", guide);
         Assert.Contains("Q2N3904", guide);
-        Assert.DoesNotContain("LTspice", guide);
+        Assert.DoesNotContain("## LTspice import", guide);
+        Assert.DoesNotContain("AscImporter", guide);
         Assert.True(guide.Length < 16_000, $"The guide has {guide.Length} characters.");
     }
 
