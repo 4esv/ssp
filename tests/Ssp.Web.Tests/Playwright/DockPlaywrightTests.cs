@@ -55,12 +55,12 @@ public class DockPlaywrightTests
         await Assertions.Expect(tab).ToBeFocusedAsync();
         await Assertions.Expect(menu).ToHaveCountAsync(0);
 
-        // NOTE: By mouse: a press outside the menu closes it, and With puts the panel in the group of the schematic.
+        // NOTE: By mouse: a press outside the menu closes it, and Tab Beside puts the panel in the group of the schematic.
         await open.ClickAsync();
         await tab.ClickAsync();
         await Assertions.Expect(menu).ToHaveCountAsync(0);
         await open.ClickAsync();
-        await menu.Locator("button", new() { HasTextString = "With Schematic" }).ClickAsync();
+        await menu.Locator("button", new() { HasTextString = "Tab Beside Schematic" }).ClickAsync();
         await Assertions.Expect(layout).ToHaveAttributeAsync("data-tree", new Regex(@"tabs\(schematic, knobs\*\)"));
     }
 
@@ -83,7 +83,7 @@ public class DockPlaywrightTests
 
         await page.Locator(".dock-tab[data-panel=text]").ClickAsync();
         await page.Locator(".dock-menu-btn[data-panel=text]").ClickAsync();
-        await page.Locator(".dock-menu button", new() { HasTextString = "Float" }).ClickAsync();
+        await page.Locator(".dock-menu button", new() { HasTextString = "In a Window" }).ClickAsync();
         var bar = page.Locator(".dock-float-bar[data-panel=text]");
         await bar.WaitForAsync();
         Assert.Equal(before - 1, await tabs.CountAsync());

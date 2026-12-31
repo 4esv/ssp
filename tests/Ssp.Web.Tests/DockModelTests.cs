@@ -263,4 +263,18 @@ public class DockModelTests
         Assert.Null(DockModel.Parse(head + """[{"panel":"a","left":0,"top":0,"width":0.3,"height":0.3}]}""", ["a"]));
         Assert.Null(DockModel.Parse(head + """[{"panel":"b","left":0,"top":0,"width":0,"height":0.3}]}""", ["a", "b"]));
     }
+
+    [Theory]
+    [InlineData(1, "b", "a")]
+    [InlineData(2, "c", "b")]
+    [InlineData(0, "a", "b")]
+    [InlineData(2, "a", "c")]
+    public void WhenTheTabThatShowsLeavesTheTabBeforeItShows(int active, string leaves, string shows)
+    {
+        var model = new DockModel(new DockTabs(["a", "b", "c"], active));
+
+        model.Close(leaves);
+
+        Assert.Equal(shows, model.Groups.Single().ActivePanel);
+    }
 }
