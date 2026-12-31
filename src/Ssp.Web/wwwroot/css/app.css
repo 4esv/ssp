@@ -143,7 +143,7 @@ h1[tabindex="-1"]:focus-visible, .editor:focus { outline: none; }
 .schematic-zoom .zoom-menu { position: absolute; bottom: 100%; right: 0; display: flex; flex-direction: column; margin-bottom: 0.25rem; padding: 0.25rem; background: var(--bg); border: 1px solid; white-space: nowrap; }
 .schematic-zoom button { min-width: 2rem; min-height: 2rem; padding: 0 0.25rem; }
 .schematic-zoom .zoom-level { width: 3.5rem; background: none; border: 0; box-sizing: border-box; text-align: center; font-variant-numeric: tabular-nums; }
-.pin-menu { position: absolute; left: 0.5rem; right: 0.5rem; top: 3.5rem; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; background: var(--bg); border: 1px solid; }
+.pin-menu { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; position: absolute; left: 0.5rem; right: 0.5rem; top: 3.5rem; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; background: var(--bg); border: 1px solid; }
 .pin-menu button { min-height: 2.75rem; min-width: 2.75rem; }
 /* NOTE: In the dock the schematic fills its panel, so the bar and the menu at the bottom of the canvas are in view. */
 .dock-panel:has(.schematic-editor) { display: flex; flex-direction: column; padding: 0.25rem; }
