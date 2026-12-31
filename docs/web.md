@@ -94,7 +94,8 @@ While the netlist has an error, the palette and the edit tools are off. Fix the 
 Press Run (Ctrl+Enter or Cmd+Enter). The Results panel shows the diagnostics and the DC voltage of each node,
 and the schematic shows the voltage on each net. An edit solves the circuit again by itself, a short time
 after the last change. The toolbar shows "Solving…" during the solve and "Stale" when the last edit does not
-solve. The results then stay from the last good run.
+solve. The results then stay from the last good run. Before the first good run it shows "Not ready", and the line
+above the canvas says what the circuit still needs.
 
 The run is the same small-signal analysis as `ssp run`. It does not show clipping. Use Listen to hear it.
 
