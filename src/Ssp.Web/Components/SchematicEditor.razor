@@ -1021,19 +1021,33 @@
         if (hasErrors) return;
         _ = Done("place");
         _ = KeepGroup(SchematicEdits.GroupOf(kind));
-        if (kind is "jack-in" or "jack-out")
+        var jack = kind is "jack-in" or "jack-out";
+        if (jack && active is { } pin && parts is not null)
         {
-            if (active is { } pin && parts is not null)
-            {
-                await Apply(SchematicEdits.PlaceJack(netlist, layout, parts, kind, pin));
-                Activate(pin);
-            }
-            else await Apply(SchematicEdits.PlaceJackPart(netlist, layout, kind));
+            await Apply(SchematicEdits.PlaceJack(netlist, layout, parts, kind, pin));
+            Activate(pin);
+            return;
+        }
+        if (kind == "jack-out" && outlines.Count > 0)
+        {
+            status = "Tap the pin where the sound comes out, then tap Jack out again.";
             return;
         }
         double[]? b = null;
         try { b = await PaneBox(); }
         catch (JSException) { }
+        if (jack)
+        {
+            Point? centre = b is { Length: >= 4 } ? (await ToCanvas(b[0] + b[2] / 2, b[1] + b[3] / 2)).At : null;
+            var before = layout;
+            var change = SchematicEdits.PlaceJackPart(netlist, layout, kind, centre);
+            await Apply(change);
+            // NOTE: The signal pin is active, so its + marks show where the circuit goes on.
+            if (SchematicEdits.Added(before, change) is not { } added || pins.FirstOrDefault(q => q.Ref == new PinRef(added, 0)) is not { } signal) return;
+            Activate(new Spot(signal.Position, signal.Ref));
+            if (outlines.FirstOrDefault(o => o.Reference == added) is { } outline) await Reveal(outline.Min, outline.Max);
+            return;
+        }
         if (b is not { Length: >= 4 })
         {
             await Place(kind);
