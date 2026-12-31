@@ -11,12 +11,14 @@ There are three ways to build a pedal:
 
 All three use the [SpiceSharp](https://github.com/SpiceSharp/SpiceSharp) engine.
 
-The CLI and the file formats are stable from version 1.0.0. The web app is not released.
+The CLI and the file formats are stable from version 1.0.0. The web app has no version. It follows `main` and can change
+at any time.
 See [CHANGELOG.md](CHANGELOG.md) and decision record [0008](docs/decisions/0008-versioning.md).
 
 ## Install
 
-You need the .NET 10 SDK.
+You need git and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), version 10.0.401 or later.
+`dotnet --list-sdks` prints the versions that you have.
 
 ```sh
 git clone https://github.com/4esv/ssp.git
@@ -33,9 +35,10 @@ ssp run circuits/fixtures/rc-lowpass.cir
 ```
 
 The run prints the DC voltages, the frequency response and the impedances.
+The [five-minute tour](docs/index.md#five-minute-tour) shows how to hear a circuit and how to write your own.
 
 The package holds the tool only. The models and the sample audio are in the repository.
-If .NET comes from Homebrew, see the install note in the [CLI reference](docs/cli.md#install).
+If the install fails or the shell does not find `ssp`, see [Install problems](docs/index.md#install-problems).
 
 ## Documentation
 
