@@ -80,6 +80,83 @@ public class ProjectAutosaveTests : BunitContext
         Assert.Equal(HandLayout, again.FindComponent<SchematicEditor>().Instance.Layout);
     }
 
+    // NOTE: New saves the open project first, so the sheet can be empty a moment after the click.
+    static void PressNew(IRenderedComponent<Editor> page)
+    {
+        page.Find("button[data-action=\"new\"]").Click();
+        page.WaitForAssertion(() => Assert.Contains("New sheet.", page.Find(".delete-status").TextContent), TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
+    public async Task NewStartsAProjectAndLeavesTheOpenOneAsItWas()
+    {
+        var page = Render<Editor>();
+        page.Find("input.project-name").Change("My fuzz");
+        await Draw(page, Fixture("divider-basic.cir"), HandLayout);
+        time.Advance(Debounce);
+
+        PressNew(page);
+        page.Find("button.palette-item[data-kind=\"resistor\"]").Click();
+        page.WaitForAssertion(() => Assert.Contains("R1 ", page.Find("textarea").GetAttribute("value")));
+        time.Advance(Debounce);
+
+        var saved = await new ProjectStore(storage, time).List();
+        Assert.Equal(2, saved.Count);
+        var old = Assert.Single(saved, p => p.Name == "My fuzz");
+        Assert.Equal(Fixture("divider-basic.cir"), old.Netlist);
+        Assert.Equal(HandLayout, LayoutDoc.Parse(old.Layout!));
+        Assert.Contains("R1 ", Assert.Single(saved, p => p.Name == "Untitled").Netlist);
+        Assert.Equal("Untitled", page.Find("input.project-name").GetAttribute("value"));
+    }
+
+    // NOTE: The save of the last edit waits for the debounce, so New must not take it to the new project.
+    [Fact]
+    public async Task NewJustAfterAnEditSavesThatEditInTheOldProject()
+    {
+        var page = Render<Editor>();
+        page.Find("input.project-name").Change("My fuzz");
+        await Draw(page, Fixture("divider-basic.cir"), HandLayout);
+
+        PressNew(page);
+        time.Advance(Debounce);
+
+        var saved = await new ProjectStore(storage, time).List();
+        Assert.Equal(Fixture("divider-basic.cir"), Assert.Single(saved, p => p.Name == "My fuzz").Netlist);
+    }
+
+    [Fact]
+    public async Task UndoAfterNewBringsTheCircuitBackAndKeepsTheOldProject()
+    {
+        var page = Render<Editor>();
+        page.Find("input.project-name").Change("My fuzz");
+        await Draw(page, Fixture("divider-basic.cir"), HandLayout);
+        time.Advance(Debounce);
+
+        PressNew(page);
+        Assert.Contains("New sheet.", page.Find(".delete-status").TextContent);
+        page.Find("button.undo").Click();
+        time.Advance(Debounce);
+
+        Assert.Equal(Fixture("divider-basic.cir"), page.Find("textarea").GetAttribute("value"));
+        Assert.Equal(HandLayout, page.FindComponent<SchematicEditor>().Instance.Layout);
+        Assert.Equal(Fixture("divider-basic.cir"), Assert.Single(await new ProjectStore(storage, time).List(), p => p.Name == "My fuzz").Netlist);
+    }
+
+    [Fact]
+    public async Task NewClearsTheResultsOfTheOldCircuit()
+    {
+        var page = Render<Editor>();
+        await Draw(page, Fixture("divider-basic.cir"), HandLayout);
+        page.Find("button.run").Click();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".voltages tbody tr")));
+
+        PressNew(page);
+
+        Assert.Empty(page.FindAll(".voltages"));
+        Assert.Empty(page.FindAll("text.net-voltage"));
+        Assert.Empty(page.FindAll("section.bode"));
+    }
+
     [Fact]
     public async Task TypingThenReloadGivesTheSameText()
     {
