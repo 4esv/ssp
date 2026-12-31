@@ -47,6 +47,7 @@ public static partial class NetlistLoader
             // NOTE: These checks come first, so the message names the line and the part. They replace the engine message for the same mistake.
             if (diagnostics.Count == 0)
             {
+                diagnostics.AddRange(OtherSettings.Remove(parsed.FinalModel.Statements));
                 NetlistValues.Rewrite(parsed.FinalModel.Statements);
                 nodeNames = NetlistNodes.Rewrite(parsed.FinalModel.Statements);
                 diagnostics.AddRange(LineChecks.Run(netlist, parsed.FinalModel.Statements));
@@ -61,10 +62,8 @@ public static partial class NetlistLoader
                 // NOTE: #482: the engine derives some operators and functions wrongly.
                 BehavioralMath.Correct(circuit);
                 subcircuits.AddRange(Subcircuits(parsed.FinalModel.Statements.OfType<ParsedComponent>()));
-                foreach (var error in model.ValidationResult.Errors)
-                {
-                    diagnostics.Add(new Diagnostic(Severity.Error, error.Message, error.LineInfo?.LineNumber));
-                }
+                diagnostics.AddRange(OtherSettings.Explain(parsed.FinalModel.Statements,
+                    model.ValidationResult.Errors.Select(e => new Diagnostic(Severity.Error, e.Message, e.LineInfo?.LineNumber)).ToList()));
                 diagnostics.AddRange(ValueChecks.ZeroResistors(parsed.FinalModel.Statements, circuit));
             }
         }

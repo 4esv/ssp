@@ -13,6 +13,7 @@ public static class NetlistChecks
         var all = Flatten(statements).ToList();
         var models = all.OfType<Model>().Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var parameters = ValueChecks.Parameters(all);
+        diagnostics.AddRange(ConnectionChecks.Run(statements));
         foreach (var part in all.OfType<ParsedComponent>())
         {
             var words = part.PinsAndParameters.Select(p => p.Value).ToList();

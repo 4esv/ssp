@@ -19,6 +19,15 @@ internal static partial class LineChecks
             yield return new Diagnostic(Severity.Warning, $"Line 1 is the title of the netlist, so ssp does not read {name}. Add a title line above it.", 1);
         }
 
+        var lines = netlist.Split('\n');
+        for (var i = 1; i < lines.Length; i++)
+        {
+            if (NetlistText.StandardFile(lines[i]) is { } file)
+            {
+                yield return new Diagnostic(Severity.Info, $"ssp does not have the file {file} on line {i + 1}. It uses the .model lines of the netlist.", i + 1);
+            }
+        }
+
         foreach (var part in all.OfType<ParsedComponent>())
         {
             var kind = char.ToUpperInvariant(part.Name[0]);

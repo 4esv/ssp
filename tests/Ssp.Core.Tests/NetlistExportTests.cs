@@ -58,6 +58,20 @@ public class NetlistExportTests
         Assert.Equal(["Net-(C1-Pad1)", "/out"], ((IComponent)loaded.Circuit["R1"]).Nodes);
     }
 
+    // A setting that changes the signal is not dropped without a message.
+    [Theory]
+    [InlineData("R2 out 0 1k Rser=5", "R2 on line 5 has Rser=5. ssp does not use that. To use it, add a part.")]
+    [InlineData(".model DX D(Ron=1 Vfwd=0.6)", "The model DX on line 5 has settings that ssp does not use: Ron=1, Vfwd=0.6. Check the spelling.")]
+    [InlineData(".model QX NPN(BFF=200)", "The model QX on line 5 has settings that ssp does not use: BFF=200. Check the spelling.")]
+    public void ASettingThatSspDoesNotUseGivesAWarning(string line, string message)
+    {
+        var d = Single(line);
+
+        Assert.Equal(Severity.Warning, d.Severity);
+        Assert.Equal(5, d.Line);
+        Assert.Equal(message, d.Message);
+    }
+
     [Fact]
     public void AControlBlockIsNotRead()
     {
@@ -72,7 +86,7 @@ public class NetlistExportTests
     [InlineData("r1 out 0 1k", "r1 on line 5 has the same name as R1 on line 3. Give one of them another name.")]
     [InlineData("X1 out 0 TL072", "X1 on line 5 uses the subcircuit TL072. The netlist has no .subckt with that name. Add the lines from .subckt to .ends.")]
     [InlineData("U1 in out 0 TL072", "U1 on line 5: ssp has no part with a name that starts with U. An op-amp or another chip is a subcircuit, and its name starts with X.")]
-    [InlineData("P1 in out 0 10k", "P1 on line 5: ssp has no part with a name that starts with P. A pot is two resistors, P1_1 and P1_2. Start both names with R.")]
+    [InlineData("P1 in out 0 10k", "P1 on line 5: ssp has no part with a name that starts with P. A pot is two resistors, RP1_1 and RP1_2.")]
     [InlineData("D1 out 0", "D1 on line 5 has no model. Add the name of a .model line after its nodes.")]
     [InlineData("RV1 in out 0 100k", "RV1 on line 5 has three nodes. A pot is two resistors: RV1_1 from the top to the wiper, and RV1_2 from the wiper to the bottom.")]
     [InlineData(".modle N1 NPN", "ssp does not know .modle on line 5. Check its spelling, or remove the line.")]
