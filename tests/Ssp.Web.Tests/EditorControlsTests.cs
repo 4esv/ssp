@@ -66,13 +66,13 @@ public class EditorControlsTests : BunitContext
     }
 
     [Fact]
-    public void ToolbarHasNineButtons()
+    public void ToolbarHasTenButtons()
     {
         JSInterop.Mark();
         var page = Render<Editor>();
 
         var bar = page.Find(".toolbar");
-        Assert.Equal(["Run", "Undo", "Redo", "Export", "Share link", "Download SVG", "Download PDF", "Parts CSV", "Parts"], bar.QuerySelectorAll("button").Select(b => b.TextContent));
+        Assert.Equal(["Run", "Undo", "Redo", "Export", "Share link", "Download SVG", "Download PDF", "Parts CSV", "Parts", "Help"], bar.QuerySelectorAll("button").Select(b => b.TextContent));
         Assert.Empty(bar.QuerySelectorAll("a"));
         Assert.True(page.Find(".toolbar .undo").HasAttribute("disabled"));
         Assert.True(page.Find(".toolbar .redo").HasAttribute("disabled"));
