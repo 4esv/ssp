@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Ssp.Core;
@@ -284,6 +285,12 @@ public static class Program
                 return 1;
             }
 
+            // NOTE: With --out /dev/stdout the WAV file goes down the same pipe, so any text would damage it.
+            if (!outPath.FullName.StartsWith("/dev/", StringComparison.Ordinal))
+            {
+                WriteRenderSummary(parseResult.InvocationConfiguration.Output, outPath, rendered, diagnostics);
+            }
+
             return 0;
         });
 
@@ -378,6 +385,35 @@ public static class Program
             .Select(v => (v, Overrides.Parse($"{part}={v}")))
             .ToList();
         return (part, values);
+    }
+
+    /// <summary>Writes one line for the file, then one line for each warning: about the circuit, a cut output or a silent output.</summary>
+    private static void WriteRenderSummary(TextWriter output, FileInfo file, WavData wav, IEnumerable<Diagnostic> diagnostics)
+    {
+        // The smallest step of a 24-bit file. A lower peak gives a file of zeros.
+        const double Step = 1.0 / (1 << 23);
+        var channels = wav.Channels.Length;
+        var frames = wav.Channels[0].Length;
+        var peak = wav.Channels.SelectMany(c => c).Select(Math.Abs).DefaultIfEmpty(0).Max();
+        var cut = wav.Channels.Sum(c => c.Count(v => Math.Abs(v) > 1.0));
+
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"Wrote {file.FullName}: {(double)frames / wav.SampleRate:0.00} s, {channels} {(channels == 1 ? "channel" : "channels")}, {wav.SampleRate} Hz. The peak is {100 * peak:0.#} % of full scale."));
+        foreach (var d in diagnostics.Where(d => d.Severity == Severity.Warning))
+        {
+            output.WriteLine(d.Line is { } line ? $"Warning, line {line}: {d.Message}" : $"Warning: {d.Message}");
+        }
+
+        if (cut > 0)
+        {
+            output.WriteLine($"Warning: The output is too loud for the file. {cut} of {frames * (long)channels} samples are cut at full scale, which is 1 V. "
+                + "The circuit does not make this clipping. Turn down its volume control.");
+        }
+
+        if (peak < Step)
+        {
+            output.WriteLine("Warning: The output is silent. Check the ssp:input and ssp:output nodes and the volume control.");
+        }
     }
 
     private static string SweepJson(string part, List<(string Text, Override Override, RunResult Result)> runs)
