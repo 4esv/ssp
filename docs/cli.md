@@ -6,13 +6,7 @@ The examples run from the root of the repository.
 
 ## Install
 
-See [Install](index.md#install).
-If .NET comes from Homebrew, `ssp` can fail with "You must install or update .NET to run this application".
-The system then found an old .NET in another folder first. Set `DOTNET_ROOT` and run it again:
-
-```sh
-export DOTNET_ROOT="$(brew --prefix dotnet)/libexec"
-```
+See [Install](index.md#install) and [Install problems](index.md#install-problems).
 
 ## Exit codes
 
@@ -266,7 +260,7 @@ ssp sweep circuits/fixtures/rc-lowpass.cir --set R1=1k,4k7 --json
 
 | Message | Cause and fix |
 |---|---|
-| You must install or update .NET to run this application. | .NET is from Homebrew, and the system found an old .NET in another folder first. Set `DOTNET_ROOT` as shown above. |
+| You must install or update .NET to run this application. | .NET is from Homebrew, and the system found an old .NET in another folder first. Set `DOTNET_ROOT`. See [Install problems](index.md#install-problems). |
 | File X does not exist. | The path is wrong. |
 | X is not a netlist. | The file is audio or another file that is not text. Put the netlist before the options, and the audio after `--in`. |
 | Cannot read X: Not a WAV file. | The file has another format, for example MP3. Save it as a 16-bit or 24-bit WAV file. |
