@@ -47,8 +47,11 @@ the report, and `render` prints the message of each error.
 | `f` | 1e-15 |
 | `mil` | 25.4e-6 |
 
-A unit word after the number and the suffix is valid: `ohm`, `f`, `h`, `v`, `a`, `s` and `hz`. The netlist
-reader accepts the same words. Thus `10kohm` is 10000, and `47nF` is 47e-9.
+A unit word after the number and the suffix is valid: `ohm`, `r`, `f`, `h`, `v`, `a`, `s`, `hz`, or the full
+word, for example `farad`. The netlist reader accepts the same words. Thus `10kohm` is 10000, and `47nF` is 47e-9.
+
+The suffix can replace the decimal point. Thus `4k7` is 4700, `4R7` is 4.7 and `4u7` is 4.7e-6. Only in this
+form, a capital `M` is mega: `2M2` is 2.2e6. The signs `µ` and `Ω` are valid also.
 
 Other letters after the number are not valid. `--set R1=10x` and `--set R1=abc` give an error. In a netlist,
 letters that are not a unit give a warning and the run goes on, for example
@@ -162,26 +165,69 @@ ssp mcp
 `mcp` serves ssp to an agent over the Model Context Protocol. It reads requests on standard input and writes
 replies on standard output. No other transport exists. An MCP client starts it; do not run it by hand.
 
-The four tools match the four commands:
-
 | Tool | Arguments | Same as |
 |---|---|---|
-| `run` | `file`, `set` (list, optional) | `ssp run --json` |
+| `guide` | None | The netlist rules in [File format](file-format.md) and the model tables in [Models](../models/README.md) |
+| `library` | `name` (optional), `folder` (optional) | No command. See below. |
 | `explain` | `file`, `set` (list, optional) | `ssp run` (the text report) |
-| `sweep` | `file`, `set` (`REF=V1,V2,...`) | `ssp sweep --json` |
+| `run` | `file`, `set` (list, optional), `nodes` (list, optional) | `ssp run --json`, for fewer nodes |
+| `sweep` | `file`, `set` (`REF=V1,V2,...`), `nodes` (list, optional) | `ssp sweep --json`, for fewer nodes |
 | `render` | `file`, `input`, `output`, `oversample` (optional), `ir` (optional) | `ssp render` |
 
-To register the server, add it to the MCP configuration of the client:
+`run` and `sweep` give the frequency response of the input and output nodes only, and leave out the nodes and
+parts inside a subcircuit. This keeps a result small. `nodes` names other nodes, for example `["c1", "out"]`.
+`["all"]` gives the full JSON of the command.
+
+`library` holds the library circuits, the model files, a sample riff and a cabinet impulse response. With no
+arguments it lists them. `name` gives the text of one file. `name` and `folder` save a copy in that folder. It does
+not replace a file. An agent can thus include a model and render a riff with only the installed tool.
+
+A relative path starts at the folder where the client started ssp. Tell the agent to use absolute paths.
+
+`render` answers with the peak, the RMS and four frequency bands of the input and the output. An agent cannot listen
+to the file, so it compares these numbers. The output of a circuit that gives more than 1 V has cut peaks in the file, and
+the answer says so.
+
+### Connect a client
+
+1. [Install](index.md#install) ssp. Run `ssp --version` to make sure that the command works.
+2. Open the MCP configuration of the client. The documents of the client say where it is. Many clients also have a page
+   for it in their settings.
+3. Add this entry. If the file already has `mcpServers`, add only the `ssp` line inside it.
+
+   ```json
+   {
+     "mcpServers": {
+       "ssp": { "command": "ssp", "args": ["mcp"] }
+     }
+   }
+   ```
+
+4. Start the client again. It must list the ssp tools, for example `explain` and `render`.
+5. Ask for something, for example:
+
+   ```text
+   Use ssp. Save the library circuit fuzz-transistor-diode and the sample riff in /Users/me/pedals.
+   Make the circuit less muddy in the low end, render the riff through it and compare the levels.
+   ```
+
+An application that you start from a desktop often does not read the `PATH` of your shell. If the client does not find
+`ssp`, give the full path of the command. On macOS and Linux, it is `.dotnet/tools/ssp` in your home folder. On Windows, it
+is `.dotnet\tools\ssp.exe` in your user folder. If .NET comes from Homebrew, also set `DOTNET_ROOT`:
 
 ```json
 {
   "mcpServers": {
-    "ssp": { "command": "ssp", "args": ["mcp"] }
+    "ssp": {
+      "command": "/Users/me/.dotnet/tools/ssp",
+      "args": ["mcp"],
+      "env": { "DOTNET_ROOT": "/opt/homebrew/opt/dotnet/libexec" }
+    }
   }
 }
 ```
 
-The client must find `ssp` on its `PATH`. `DOTNET_ROOT` must be set if .NET comes from Homebrew.
+`brew --prefix dotnet` prints the first part of the `DOTNET_ROOT` path.
 
 ## JSON output
 
