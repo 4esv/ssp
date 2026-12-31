@@ -53,13 +53,14 @@ dotnet tool install --global ssp --add-source artifacts
 
 Run these commands from the root of the repository.
 
-1. Run a circuit. The file is a netlist: a text file with one part on each line. `ssp run` prints the DC voltages,
-   the small-signal (AC) frequency response, and the impedances. An AC analysis is linear, so it does not show clipping.
+1. Run a circuit. `ssp run` prints the DC voltages, the small-signal (AC) frequency response, and the impedances.
+   An AC analysis is linear, so it does not show clipping.
 
    ```sh
    ssp run circuits/fixtures/rc-lowpass.cir
    ```
 
+   The file is a netlist: a text file with one part on each line.
    Read the Summary first. This circuit is a treble cut. It passes low notes and is 3 dB down at 1.59 kHz.
 
 2. Change a part with `--set`. Or run one part at several values with `sweep`.
