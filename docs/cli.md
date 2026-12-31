@@ -145,8 +145,14 @@ file with the sample rate and the length of the input. `render` runs the same ch
 Wrote /home/me/ssp/fuzz.wav: 2.00 s, 1 channel, 44100 Hz. The peak is 66.8 % of full scale.
 ```
 
-Full scale is 1 V. The file cannot hold a higher voltage, so `render` cuts it and gives a warning. Turn down the
+A sample of 1.0, the largest value of a WAV file, is 1 V at the input and at the output. The file cannot hold a higher voltage, so `render` cuts it and gives a warning. Turn down the
 volume control of the circuit to prevent this. A render to a path in `/dev`, for example `/dev/stdout`, prints no text.
+
+The input and the impulse response have these limits:
+
+- The render starts with the circuit at rest: the supply is on, and each capacitor has its charge. A silent start is silent.
+  The rest state takes the first input sample as a DC level. Start the input file with a short silence.
+- With `--ir`, the output has the length of the input. The end of the impulse response after the last sample is cut.
 
 ```sh
 ssp render circuits/library/fuzz-transistor-diode.cir --in src/Ssp.Web/Audio/riff.wav --out fuzz.wav
