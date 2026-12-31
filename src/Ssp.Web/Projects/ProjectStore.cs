@@ -54,7 +54,9 @@ public sealed class ProjectStore(IKeyValueStore storage, TimeProvider time)
 
     /// <summary>A new project that is not saved yet.</summary>
     public static Project New(string name, string netlist, string? layout) =>
-        new(Guid.NewGuid().ToString("N")[..12], name, netlist, layout, default);
+        new(NewId(), name, netlist, layout, default);
+
+    static string NewId() => Guid.NewGuid().ToString("N")[..12];
 
     /// <summary>The projects that read correctly, the last saved first.</summary>
     public async Task<IReadOnlyList<Project>> List()
@@ -98,11 +100,11 @@ public sealed class ProjectStore(IKeyValueStore storage, TimeProvider time)
         return renamed;
     }
 
-    /// <summary>Saves a copy with a new id and the name "&lt;name&gt; copy".</summary>
+    /// <summary>Saves a copy with a new id and the name "&lt;name&gt; copy". All the rest stays, the view and the sample too.</summary>
     public async Task<Project?> Duplicate(string id)
     {
         if (await Load(id) is not { } project) return null;
-        return await Save(New(project.Name + " copy", project.Netlist, project.Layout));
+        return await Save(project with { Id = NewId(), Name = project.Name + " copy" });
     }
 
     public async Task Delete(string id)
