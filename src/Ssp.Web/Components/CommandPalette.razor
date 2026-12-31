@@ -4,12 +4,13 @@
 {
     <div class="command-palette" role="dialog" aria-label="Command palette">
         <input @ref="search" type="text" autocomplete="off" spellcheck="false" aria-label="Search actions" placeholder="Type an action"
+               role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="palette-actions" aria-activedescendant="@(Matches().ElementAtOrDefault(active) is { } chosen ? OptionId(chosen) : null)"
                value="@query" @oninput="e => Search(e.Value?.ToString() ?? string.Empty)" @onkeydown="Key" />
-        <ul>
+        <ul id="palette-actions" role="listbox" aria-label="Actions">
             @foreach (var (shortcut, index) in Matches().Select((s, i) => (s, i)))
             {
-                <li class="@(index == active ? "active" : null)">
-                    <button type="button" @onclick="() => Choose(shortcut)">
+                <li role="presentation" class="@(index == active ? "active" : null)">
+                    <button type="button" role="option" id="@OptionId(shortcut)" aria-selected="@(index == active ? "true" : "false")" @onclick="() => Choose(shortcut)">
                         <span>@shortcut.Label</span> <kbd>@shortcut.Keys</kbd>
                     </button>
                 </li>
@@ -20,7 +21,7 @@
 else if (Mode == PaletteMode.Sheet)
 {
     <div class="shortcut-sheet" role="dialog" aria-label="Keyboard shortcuts">
-        <button type="button" @onclick="Closed">Close</button>
+        <button type="button" @ref="close" @onclick="Closed">Close</button>
         <section class="start-here" aria-label="Start here">
             <h2>Start here</h2>
             <ul>
@@ -62,9 +63,12 @@ else if (Mode == PaletteMode.Sheet)
     [Parameter] public EventCallback Closed { get; set; }
 
     ElementReference search;
+    ElementReference close;
     string query = "";
     int active;
     bool wasOpen;
+
+    static string OptionId(Shortcut shortcut) => "palette-" + shortcut.Id;
 
     IEnumerable<Shortcut> Matches()
     {
@@ -110,16 +114,11 @@ else if (Mode == PaletteMode.Sheet)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (Mode == PaletteMode.Palette && !focused)
-        {
-            focused = true;
-            await search.FocusAsync();
-        }
-        else if (Mode != PaletteMode.Palette)
-        {
-            focused = false;
-        }
+        // NOTE: The button that opened the help can be gone, so the focus goes into the dialog each time.
+        if (Mode == focused) return;
+        focused = Mode;
+        if (Mode != PaletteMode.None) await (Mode == PaletteMode.Palette ? search : close).FocusAsync();
     }
 
-    bool focused;
+    PaletteMode focused;
 }
