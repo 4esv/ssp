@@ -5,6 +5,7 @@ using SpiceSharp.Entities;
 using SpiceSharp.ParameterSets;
 using SpiceSharp.Simulations;
 using SpiceSharp.Simulations.IntegrationMethods;
+using Ssp.Core.Audio;
 using Ssp.Core.Netlist;
 
 namespace Ssp.Core.Analysis;
@@ -256,7 +257,9 @@ public static class Analyses
     /// The input drives the <c>ssp:input</c> node through a piecewise-linear source.
     /// The output is the voltage at the <c>ssp:output</c> node, or <c>out</c>.
     /// The solver uses fixed trapezoidal steps of 1 / (fs * oversample). If a fixed step does not converge, the render starts
-    /// again with variable trapezoidal steps of at most half that size. The variable steps land on each sample time.
+    /// again with variable trapezoidal steps of at most half that size. The variable steps land on each fixed step time.
+    /// With <paramref name="oversample"/> above 1, a low-pass filter makes the input samples between the given ones, and the
+    /// same filter removes the output above fs / 2 before the output drops to fs. So far fewer harmonics of a clipper fold back.
     /// The circuit is the same afterwards.
     /// <paramref name="progress"/> gets the number of output samples done, about ten times for each second of audio.
     /// A render with variable steps starts again from 0. <paramref name="statistics"/>, if given, gets the solver work.
@@ -285,11 +288,13 @@ public static class Analyses
             throw new InvalidOperationException($"The output node '{outNode}' is not in the circuit.");
         }
 
-        var points = new double[2 * Math.Max(input.Length, 2)];
+        var rate = (double)fs * oversample;
+        var drive = Resampling.Up(input, oversample);
+        var points = new double[2 * Math.Max(drive.Length, 2)];
         for (var i = 0; i < points.Length / 2; i++)
         {
-            points[2 * i] = (double)i / fs;
-            points[(2 * i) + 1] = input[Math.Min(i, input.Length - 1)];
+            points[2 * i] = i / rate;
+            points[(2 * i) + 1] = drive[Math.Min(i, drive.Length - 1)];
         }
 
         var sources = circuit.Circuit.OfType<VoltageSource>().ToList();
@@ -314,8 +319,9 @@ public static class Analyses
 
         var source = existing ?? new VoltageSource("V_ssp_render", inNode, "0", 0.0);
         var saved = source.Parameters.Waveform;
-        var step = 1.0 / ((double)fs * oversample);
-        var stop = (input.Length - 1) * oversample * step;
+        var step = 1.0 / rate;
+        var stop = (drive.Length - 1) * step;
+        Action<int>? samplesDone = progress is null ? null : done => progress((done + oversample - 1) / oversample);
         try
         {
             source.Parameters.Waveform = pwl;
@@ -328,7 +334,8 @@ public static class Analyses
             {
                 try
                 {
-                    return Sample(circuit, new FixedTrapezoidal { Step = step, StopTime = stop }, outNode, input.Length, fs, progress, statistics);
+                    var fixedSteps = new FixedTrapezoidal { Step = step, StopTime = stop };
+                    return Resampling.Down(Sample(circuit, fixedSteps, outNode, drive.Length, rate, samplesDone, statistics), oversample);
                 }
                 catch (TimestepTooSmallException)
                 {
@@ -346,9 +353,9 @@ public static class Analyses
                 values[i] = points[(2 * i) + 1];
             }
 
-            source.Parameters.Waveform = new SampledRamp(values, fs);
-            var method = new SampleTrapezoidal(1.0 / fs) { StopTime = stop, MaxStep = step / 2, InitialStep = step / 2 };
-            return Sample(circuit, method, outNode, input.Length, fs, progress, statistics);
+            source.Parameters.Waveform = new SampledRamp(values, rate);
+            var method = new SampleTrapezoidal(step) { StopTime = stop, MaxStep = step / 2, InitialStep = step / 2 };
+            return Resampling.Down(Sample(circuit, method, outNode, drive.Length, rate, samplesDone, statistics), oversample);
         }
         finally
         {
@@ -362,7 +369,7 @@ public static class Analyses
 
     // Streams the accepted time points and keeps the output at each sample time i / fs, interpolated between the two
     // time points around it. A time point within 1e-6 of a sample period from a sample time is that sample.
-    private static double[] Sample(LoadedCircuit circuit, TimeParameters method, string outNode, int count, int fs, Action<int>? progress, RenderStatistics? statistics)
+    private static double[] Sample(LoadedCircuit circuit, TimeParameters method, string outNode, int count, double fs, Action<int>? progress, RenderStatistics? statistics)
     {
         var tran = new Transient("render", method);
         if (method is SampleTrapezoidal)
@@ -376,7 +383,7 @@ public static class Analyses
         var output = new double[count];
         var written = 0;
         var reported = 0;
-        var tenth = Math.Max(1, fs / 10);
+        var tenth = Math.Max(1, (int)(fs / 10));
         double lastTime = 0, lastValue = 0;
         IBiasingSimulationState? state = null;
         try
@@ -459,7 +466,7 @@ public static class Analyses
     }
 
     // The input as a line through the samples, like a Pwl with a point at each sample, but with no breakpoints.
-    private sealed class SampledRamp(double[] values, int fs) : ParameterSet<IWaveformDescription>, IWaveformDescription
+    private sealed class SampledRamp(double[] values, double fs) : ParameterSet<IWaveformDescription>, IWaveformDescription
     {
         public IWaveform Create(IBindingContext context)
         {
@@ -468,7 +475,7 @@ public static class Analyses
             return new Instance(values, fs, method);
         }
 
-        private sealed class Instance(double[] values, int fs, IIntegrationMethod? method) : IWaveform
+        private sealed class Instance(double[] values, double fs, IIntegrationMethod? method) : IWaveform
         {
             public double Value { get; private set; } = values[0];
 
@@ -491,6 +498,12 @@ public static class Analyses
     // Unlike a breakpoint, a sample time does not cut the next step or the integration order.
     private sealed class SampleTrapezoidal(double period) : Trapezoidal
     {
+        // The part of a sample period below which the integration is of order 1.
+        // NOTE: The current of a capacitor is its charge difference divided by the step. In a very small step the rounding of the
+        // charge gives a current error above the solver tolerance. Order 2 keeps that error from step to step, so no larger step
+        // converges and the render stays on the smallest step. Order 1 drops the error at each step.
+        const double SmallStep = 1e-6;
+
         public override IIntegrationMethod Create(IBiasingSimulationState state) => new SampleInstance(this, state, period);
 
         private sealed class SampleInstance(Trapezoidal parameters, IBiasingSimulationState state, double period) : Instance(parameters, state)
@@ -498,6 +511,11 @@ public static class Analyses
             public override void Prepare()
             {
                 base.Prepare();
+                if (Delta < SmallStep * period)
+                {
+                    Order = 1;
+                }
+
                 var k = Math.Round(BaseTime / period);
                 var next = Math.Abs(BaseTime - (k * period)) <= 1e-9 * period ? (k + 1) * period : Math.Ceiling(BaseTime / period) * period;
                 if (BaseTime + Delta > next)
