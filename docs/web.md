@@ -79,7 +79,7 @@ of the others.
 On a narrow screen the schematic fills the screen, and the panel bar at the bottom opens one other panel over it.
 The netlist is the source of truth. The schematic is a drawing of it. A change in the schematic changes the
 netlist, and a change in the netlist redraws the schematic. The name of the project and the Projects list
-are at the top. New in the toolbar starts an empty circuit.
+are at the top.
 
 ### Arrange the panels
 
@@ -91,16 +91,16 @@ You can also press ▾ beside the tab that shows. The Dock menu has these choice
 |---|---|
 | Left, Right, Top, Bottom | Puts the panel at that edge of the layout. |
 | With Schematic, With Results, and so on | Makes the panel a tab beside that panel. |
-| Float | Puts the panel in a window over the layout. Dock on the window makes it a tab again. |
-
-With the focus on a tab, Alt+Shift+Arrow puts its panel at that edge, and Alt+Shift+M moves it to the next group.
-Drag the border between two groups to change their sizes.
+| Float | Puts the panel in a window over the layout. |
 
 Press × beside a tab to hide its panel. Press Panels, then its name, to show it again.
 Reset layout, in the same menu, puts each panel back.
 
 On a phone there are no groups and no edges. Tap a name in the panel bar to open that panel. Tap it again to
 hide the panel. More shows the names of the other panels.
+
+With the focus on a tab, Alt+Shift+Arrow puts its panel at that edge, and Alt+Shift+M moves it to the next group.
+Drag the border between two groups to change their sizes. Dock on a window makes its panel a tab again.
 
 ### Add a part
 
@@ -155,17 +155,19 @@ The marker is at a pin of the node, where it covers no part, label or wire. If t
 
 ### Select, move and edit
 
-- Tap a part to select it. The buttons Delete, Rotate, Flip and Duplicate show beside it. A resistor, a
-  capacitor or an inductor also shows its value in a box. Type a new value, such as `47k`, `4k7` or `10n`, and
-  press Enter. The up and down arrow keys in the box go to the next E12 value. Change the value of any other part
-  in the Netlist panel.
-- Drag a part to move it.
+- Tap a part to select it. Its value shows in a box. Type a new value and press Enter. The value uses the
+  same syntax as `--set` in the [CLI](cli.md#number-syntax).
+- Drag a part to move it. A long press opens Delete, Rotate, Flip and Duplicate.
+- With a part selected, press `r` to rotate, `h` or `v` to flip, an arrow key to move, and Delete to remove it.
+- The buttons Delete, Rotate, Flip and Duplicate also show when you tap a part. Only a resistor, a capacitor, an
+  inductor and a transformer have a value box. The up and down arrow keys in it go to the next E12 value. For any
+  other part, change its line in the Netlist panel.
 - Choose Select and drag a box to select a group. Shift and a drag do the same. The group actions are Delete, Copy,
   Cut and Save as block. After a copy, the toolbar has Paste.
-- Tap a wire to select it. A box shows the name of its net. Type a new name and press Enter.
 - Drag a knob on the canvas to turn a pot. A double-click sets it to 50%. Tap the lever of a switch to change it.
-- Drag the empty canvas to move the view. Zoom with the wheel, with two fingers, or with the `-` and `+` buttons.
-  Undo and Redo are in the toolbar.
+- Drag the empty canvas to move the view. The wheel and two fingers zoom.
+- Tap a wire to select it. A box shows the name of its net. Type a new name and press Enter.
+- Zoom with the `-` and `+` buttons or keys. Press `0` to fit the circuit. Undo and Redo are in the toolbar.
 
 These keys work when the canvas has the focus. A tap on the canvas gives it the focus.
 
