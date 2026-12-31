@@ -284,14 +284,14 @@
             </svg>
             @if (menuOpen && active is { } origin && chosen is { } way)
             {
-                <div class="pin-menu" role="menu" @onclick:stopPropagation aria-label="Go @way.ToString().ToLowerInvariant() from @Name(origin)" style="@MenuStyle(origin, way)">
+                <div class="pin-menu" role="menu" @onclick:stopPropagation @onwheel:stopPropagation aria-label="Go @way.ToString().ToLowerInvariant() from @Name(origin)" style="@MenuStyle(origin, way)">
+                    <button type="button" role="menuitem" data-action="connect" @onclick="() => Choose(ConnectChoice)">Connect to a pin</button>
+                    <button type="button" role="menuitem" data-action="wire" @onclick="() => Choose(WireChoice)">Wire</button>
+                    <button type="button" role="menuitem" data-action="ground" @onclick="() => Choose(GroundChoice)">Ground</button>
                     @foreach (var kind in SchematicEdits.Kinds.Keys)
                     {
                         <button type="button" role="menuitem" data-kind="@kind" @onclick="() => Choose(kind)">@Label(kind)</button>
                     }
-                    <button type="button" role="menuitem" data-action="wire" @onclick="() => Choose(WireChoice)">Wire</button>
-                    <button type="button" role="menuitem" data-action="ground" @onclick="() => Choose(GroundChoice)">Ground</button>
-                    <button type="button" role="menuitem" data-action="connect" @onclick="() => Choose(ConnectChoice)">Connect to a pin</button>
                 </div>
             }
             @if (ActionSpots() is { } spots)
@@ -1158,15 +1158,19 @@
         (reference == selected || group.Contains(reference) ? "part selected" : "part")
         + (problems.Any(p => p.Pin is null && p.Reference == reference) ? " problem" : "");
 
-    // NOTE: The picker opens under its dot, or over it near the foot of the pane.
+    // NOTE: The picker opens under its dot, or over it when there is more room there. It ends in the pane and scrolls when it is longer.
     string MenuStyle(Spot origin, Direction direction)
     {
         if (view is not { } v || paneBox[2] <= 0) return "";
-        const double Width = 260, Height = 250, Gap = 8;
+        const double Width = 260, Tall = 420, Least = 150, Gap = 8;
         var dot = v.WorldToScreen(SchematicEdits.Toward(origin.At, direction));
         var left = Math.Clamp(dot.X - Width / 2, Gap, Math.Max(Gap, paneBox[2] - Width - Gap));
-        var top = dot.Y + DotPixels + Gap + Height <= paneBox[3] ? dot.Y + DotPixels + Gap : Math.Max(Gap, dot.Y - DotPixels - Gap - Height);
-        return FormattableString.Invariant($"left: {left:0.#}px; top: {top:0.#}px; right: auto; max-width: {Width}px");
+        var (under, over) = (dot.Y + DotPixels + Gap, paneBox[3] - (dot.Y - DotPixels - Gap));
+        var (below, above) = (paneBox[3] - Gap - under, paneBox[3] - Gap - over);
+        var (side, height) = below >= Math.Min(Tall, above) ? ($"top: {N(under)}px; bottom: auto", below) : ($"top: auto; bottom: {N(over)}px", above);
+        // NOTE: A low pane has no room on either side of the dot, so the picker takes the whole height.
+        if (height < Least) (side, height) = ($"top: {N(Gap)}px; bottom: auto", paneBox[3] - 2 * Gap);
+        return $"left: {N(left)}px; {side}; right: auto; max-width: {N(Width)}px; max-height: {N(height)}px";
     }
 
     // A kind, Wire or Ground from the picker or a key goes in the chosen direction from the active pin. Connect lights the other pins.
