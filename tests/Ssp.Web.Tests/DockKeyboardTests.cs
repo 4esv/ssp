@@ -62,7 +62,7 @@ public class DockKeyboardTests : BunitContext
         var page = Render<Editor>();
 
         page.Find(".dock-menu-btn[data-panel=knobs]").Click();
-        page.FindAll(".dock-menu button").Single(b => b.TextContent == "Float").Click();
+        page.Find(".dock-menu button[title='Put Knobs in a window']").Click();
 
         HasTheFocus(page, "floatButtons", "knobs");
     }
