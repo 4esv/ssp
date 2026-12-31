@@ -14,17 +14,19 @@ ssp reads directives from comment lines in the netlist. Other SPICE tools ignore
 | Directive | Meaning |
 |---|---|
 | `* ssp:title <text>` | The title of the circuit. |
-| `* ssp:input <node>` | The node that receives the input signal. |
-| `* ssp:output <node>` | The node that gives the output signal. |
-| `* ssp:knob <part> <taper> <pos>` | A potentiometer, its taper, and its position. The netlist holds two resistors, `<part>_1` (top to wiper) and `<part>_2` (wiper to bottom). `Pot.Apply` keeps their sum and sets `<part>_2` to the share of the total that the taper gives. A missing resistor, an unknown taper, or a position outside 0 to 1 gives an error diagnostic. |
+| `* ssp:input <node>` | The node that receives the input signal. `ssp render` and the noise need it. |
+| `* ssp:output <node>` | The node that gives the output signal. Without this line, the output is the node `out`. A node that is not in the netlist gives an error diagnostic. |
+| `* ssp:knob <part> <taper> <pos>` | A potentiometer, its taper, and its position. The netlist holds two resistors, `<part>_1` (top to wiper) and `<part>_2` (wiper to bottom). ssp keeps their sum and sets `<part>_2` to the share of the total that the taper gives. A missing resistor, an unknown taper, or a position outside 0 to 1 gives an error diagnostic. |
 | `* ssp:switch <part> <pos>` | A switch and its position. The netlist holds one resistor for each throw: `<part>_1` to `<part>_n`, at most 3. The resistor of the chosen throw is 1 mohm (closed). The others are 1 Gohm (open). Position 0 opens all throws. A switch with one throw is on at 1 and off at 0. A missing `<part>_1` resistor or a position outside 0 to n gives an error diagnostic. |
-| `* ssp:part <ref> <part-id>` | The part in the parts table (`models/parts.toml`) that a reference uses. This mapping wins over the default mapping by kind and model name. An unknown part id gives an error diagnostic. A reference with no part gives a warning. |
+| `* ssp:part <ref> <part-id>` | The part in the parts table (`models/parts.toml`) that a reference uses. This mapping wins over the default mapping by kind and model name. An unknown part id gives an error diagnostic. A reference that is not in the netlist gives a warning. |
 
 Rules:
 
-- A directive line starts with `* ssp:` at the start of the line. Leading white space is allowed.
+- A directive line starts with `* ssp:` at the start of the line. Leading white space is allowed. The space after
+  `*` is optional, and the case does not matter.
 - `<pos>` is a number. For `knob`, it is the fraction of the turn, from 0 (0%) to 1 (100%). For `switch`, it is
   a whole number, the throw that is closed.
+- The name `<part>` of a knob or a switch starts with `R`, for example `RV1`, because its parts are resistors.
 - `<taper>` of a `knob` is `linear`, `log` or `revlog`. At the half-way position, the share below the wiper is
   50% for `linear`, 10% for `log` and 90% for `revlog`.
 - An unknown directive, or a directive with the wrong arguments, gives a diagnostic with severity warning.
@@ -44,6 +46,44 @@ R1 in out 10k
 C1 out 0 10n
 .end
 ```
+
+## Lines
+
+- Line 1 is the title, as in other SPICE tools. ssp does not read a part on line 1, and gives a warning. A line
+  that starts with `*` can be line 1.
+- `.end` is optional. Only comments can follow it.
+- Text after `;` or `$` is a comment.
+
+## Netlists from other programs
+
+ssp reads a SPICE netlist that LTspice or KiCad writes. These lines and settings do not stop it:
+
+| Text | Result |
+|---|---|
+| `.backanno`, `.save`, `.probe`, `.options plotwinsize=0`, a `.control` block | Not read. They do not change the circuit. |
+| `.lib` with a standard LTspice file, for example `standard.bjt` | Not read, with an info message. Add a `.model` line for each model that a part uses. |
+| `Vceo=40`, `mfg=...`, `tol=5` and other ratings | Not read. |
+| `Rser=0.1` on a part | Not used, with a warning. |
+| A `.model` setting that ssp does not have | Not used, with a warning that names it. |
+| `/out` and `Net-(C1-Pad1)` | Node names. Write a directive with the same name, for example `* ssp:output /out`. |
+
+## Nodes
+
+- `0` is ground. `gnd` is the same node, in upper case or lower case. A subcircuit that declares a pin with the
+  name `gnd` uses its own pin.
+- A node name has no case: `in` and `IN` are one node. ssp shows the first spelling in the netlist.
+
+## Values
+
+The value of a part is a number, an optional scale suffix and an optional unit, for example `10k`, `100nF` or
+`4k7`. [cli.md](cli.md) has the suffixes and the units. Do not put a space before the suffix.
+
+| Text | ssp reads | Diagnostic |
+|---|---|---|
+| `1M` | 0.001. In SPICE, `M` and `m` are milli. | A warning for a resistor or a capacitor. Write `1meg` for 1 megohm. |
+| `1F` | 1e-15. In SPICE, `F` and `f` are femto. | A warning for a capacitor. Write `1u` for 1 microfarad. |
+| `10x` | 1e7, as the SPICE reader does. | A warning that names the letters. |
+| `4,7k` or `10 k` | Nothing. | An error that gives the text to write. |
 
 ## Expressions
 

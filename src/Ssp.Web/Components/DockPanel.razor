@@ -2,7 +2,7 @@
    its components again, so they keep their state. *@
 @if (Layout.Body(Id) is { } body)
 {
-    <section class="dock-panel" role="tabpanel" data-panel="@Id" aria-label="@Title" style="@body.Style" hidden="@(!body.Shown)">
+    <section id="@ElementId(Id)" class="dock-panel" role="tabpanel" data-panel="@Id" aria-label="@Title" style="@body.Style" hidden="@(!body.Shown)">
         <h2 class="dock-panel-title">@Title</h2>
         @ChildContent
     </section>
@@ -21,6 +21,9 @@
     [Parameter] public string About { get; set; } = "";
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The id of the panel in the page. Its tab names it.</summary>
+    internal static string ElementId(string panel) => "dock-" + panel;
 
     protected override void OnParametersSet() => Layout.Register(Id, Title, About);
 }

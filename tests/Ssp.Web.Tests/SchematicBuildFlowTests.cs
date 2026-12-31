@@ -140,4 +140,28 @@ public class SchematicBuildFlowTests : BunitContext
         editor.Find("figure.schematic").KeyDown(new KeyboardEventArgs { Key = key });
         Assert.Contains(expected, seen[^1].Netlist);
     }
+
+    // NOTE: The menu is higher than 250 px, the height that the editor took for it, so its last rows were under the edge of the pane.
+    [Theory]
+    [InlineData("up")]
+    [InlineData("down")]
+    public void The_picker_stays_in_the_pane_and_shows_the_joins_first(string dir)
+    {
+        var editor = Editor(TwoResistors, []);
+        editor.Find("button[data-zoom=fit]").Click();
+        foreach (var pin in editor.FindAll("circle.pin").Select(p => (Ref: p.GetAttribute("data-ref"), Pin: p.GetAttribute("data-pin"))).ToList())
+        {
+            editor.Find($"circle.pin[data-ref=\"{pin.Ref}\"][data-pin=\"{pin.Pin}\"]").Click();
+            if (editor.FindAll($"g.pin-add[data-dir={dir}]").Count == 0) continue;
+            editor.Find($"g.pin-add[data-dir={dir}]").Click();
+
+            var menu = editor.Find(".pin-menu");
+            var style = menu.GetAttribute("style")!;
+            var edge = style.Contains("top: auto", StringComparison.Ordinal) ? Num(style, "bottom") : Num(style, "top");
+            Assert.True(edge >= 0 && edge + Num(style, "max-height") <= PaneHeight, style);
+            Assert.True(Num(style, "max-height") >= 150, style);
+            Assert.Equal(["connect", "wire", "ground"], menu.QuerySelectorAll("button").Take(3).Select(b => b.GetAttribute("data-action")));
+            editor.Find("svg.schematic-pins").Click();
+        }
+    }
 }
