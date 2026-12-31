@@ -1231,7 +1231,8 @@ public static partial class SchematicEdits
     public static bool TryParseValue(string? text, out double value, out string error)
     {
         value = 0;
-        var trimmed = (text ?? "").Trim();
+        // NOTE: A keyboard can give the Greek letter mu or the ohm sign, which are other characters than the micro sign and the letter omega.
+        var trimmed = (text ?? "").Trim().Replace('\u03BC', '\u00B5').Replace('\u2126', '\u03A9');
         if (trimmed.Length == 0)
         {
             error = "Type a value, like 47k, 4u7 or 10n.";
@@ -1244,7 +1245,19 @@ public static partial class SchematicEdits
             return false;
         }
 
+        // NOTE: A comma is a decimal point in many countries. With three digits after it, it can also mean thousands.
         var m = ValueText().Match(trimmed);
+        if (!m.Success && trimmed.Count(c => c == ',') == 1 && ValueText().Match(trimmed.Replace(',', '.')) is { Success: true } point)
+        {
+            if (Thousands().Match(trimmed) is { Success: true } t)
+            {
+                var rest = trimmed[t.Length..].Trim();
+                var small = decimal.Parse(t.Value.Replace(',', '.'), CultureInfo.InvariantCulture).ToString("0.###", CultureInfo.InvariantCulture);
+                error = $"\"{trimmed}\" can mean {t.Value.Replace(",", "")}{rest} or {small}{rest}. Type it without the comma.";
+                return false;
+            }
+            m = point;
+        }
         if (!m.Success)
         {
             error = $"\"{trimmed}\" is not a value. Use a number and a scale, like 47k, 4u7 or 10n.";
@@ -1254,7 +1267,8 @@ public static partial class SchematicEdits
         // NOTE: 4u7 means 4.7 u: the scale letter stands for the decimal point.
         var number = m.Groups["whole"].Success ? $"{m.Groups["whole"].Value}.{m.Groups["frac"].Value}" : m.Groups["num"].Value;
         var scale = m.Groups["scale"].Value;
-        var factor = scale.Length == 0 ? 1 : scale == "M" || scale.Equals("meg", StringComparison.OrdinalIgnoreCase) ? 1e6
+        // NOTE: 470R and 4R7 are how a parts list writes ohms: the R is the unit and marks the decimal point.
+        var factor = scale.Length == 0 || scale is "R" or "r" ? 1 : scale == "M" || scale.Equals("meg", StringComparison.OrdinalIgnoreCase) ? 1e6
             : Scales.First(s => s.Suffix == scale.ToLowerInvariant().Replace("µ", "u")).Scale;
         value = double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture) * factor;
         if (!double.IsFinite(value) || value <= 0)
@@ -1332,8 +1346,11 @@ public static partial class SchematicEdits
         return first + 6 < words.Length ? words[first + 6] : null;
     }
 
-    [GeneratedRegex(@"^(?:(?<whole>\d+)(?<scale>meg|[pnuµmkM])(?<frac>\d+)|(?<num>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(?<scale>meg|[pnuµmkM])?)\s*(?:Ω|ohms?|[FH])?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:(?<whole>\d+)(?<scale>meg|[pnuµmkMR])(?<frac>\d+)|(?<num>(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(?<scale>meg|[pnuµmkMR])?)\s*(?:Ω|ohms?|[FH])?$", RegexOptions.IgnoreCase)]
     private static partial Regex ValueText();
+
+    [GeneratedRegex(@"^[1-9]\d{0,2},\d{3}(?!\d)")]
+    private static partial Regex Thousands();
 
     /// <summary>The node and schematic position of a pin.</summary>
     public static (string Node, Point Position) Pin(LoadedCircuit circuit, LayoutDoc layout, PartMap parts, PinRef pin) =>
