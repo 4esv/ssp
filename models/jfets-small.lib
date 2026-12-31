@@ -1,0 +1,10 @@
+* provenance: J/SST201 series N-channel JFETs, document 70233 Rev. G (15-Mar-04), Vishay Siliconix, https://neurophysics.ucsd.edu/Manuals/Siliconix/J:SST%20201%20Series.pdf; 2N5457, 2N5458, 2N5459 JFET datasheet 2N5457/D Rev. 4 (February 2003), onsemi, https://www.csus.edu/indiv/d/degraffenreidw/electronics/2n5458.pdf; values read 2026-12-31 from text extractions of the tables at 25 C
+* fit: J201: IDSS 0.2 to 1.0 mA at VDS = 15 V and VGS(off) -0.3 to -1.5 V at ID = 10 nA. The model is at the middle of both ranges: IDSS 0.6 mA and VTO -0.9 V (DERIVED: BETA = IDSS / VTO^2). This gives gfs 1.33 mS; the sheet gives 0.5 mS min. No LAMBDA: the table gives no output conductance
+* fit: 2N5457: IDSS 3.0 mA typical (1.0 to 5.0) and gfs 3.0 mS typical (1.0 to 5.0) at VDS = 15 V. A square law then needs VTO = -2 * IDSS / gfs = -2.0 V, inside the sheet range of -0.5 to -6.0 V. The output admittance is 10 umho typical, so LAMBDA = 3.5m (DERIVED), and BETA = 7.13e-4 puts IDSS at 3.0 mA at 15 V
+* fit: capacitances: J201 Ciss 4.5 pF and Crss 1.3 pF typical, 2N5457 Ciss 4.5 pF and Crss 1.5 pF typical, at VDS = 15 V, VGS = 0. CGS = Ciss - Crss. CGD is Crss moved from 15 V to 0 V: Crss * sqrt(1 + 15) with the default PB = 1 V
+* fit: real parts vary across the whole range. Two J201s in one circuit can bias at different points
+* author: 4esv
+* license: MIT
+
+.model J201 NJF(Beta=7.41e-4 Vto=-0.9 CGS=3.2p CGD=5.2p)
+.model J2N5457 NJF(Beta=7.13e-4 Vto=-2 Lambda=3.5m CGS=3p CGD=6p)

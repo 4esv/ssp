@@ -1,0 +1,9 @@
+* provenance: MPSA18 low noise transistor datasheet MPSA18/D Rev. 1 (March 2001), onsemi, https://www.amstzone.org/MPSA18-OnSemi.pdf; BC546 to BC550 NPN transistor datasheets BC550/D Rev. 6 (February 2026), onsemi, https://www.onsemi.com/pdf/datasheet/bc550-d.pdf, and BC550C/D Rev. 2 (March 2007), onsemi, https://www.mouser.com/datasheet/2/308/BC550C_D-1802686.pdf; values read 2026-12-31 from text extractions of the electrical characteristics tables at 25 C
+* fit: MPSA18 at VCE = 5 V: VBE(on) 0.6 V typical at IC = 1 mA sets IS = 8.4e-14 (DERIVED: 1 mA / exp(0.6 / Vt)). hFE typical 580, 850, 1100 and 1150 at 10 uA, 0.1 mA, 1 mA and 10 mA; BF, ISE and NE give 580, 867, 1054 and 1143. Ccb 1.7 pF typical at VCB = 5 V and Ceb 5.6 pF typical at VEB = 0.5 V; CJC and CJE are these values moved to 0 V with the default VJ = 0.75 V and M = 0.33
+* fit: BC549C at VCE = 5 V: VBE(on) 0.66 V typical at IC = 2 mA sets IS = 1.66e-14. hFE typical 270 at 10 uA and 500 at 2 mA (C grade 420 to 800); BF and ISE give 270 and 504. Cob 3.5 pF typical at VCB = 10 V, so CJC = 8.4 pF at 0 V. The sheets that we read give no emitter capacitance, so the model has none
+* fit: no Early voltage: the sheets give no output admittance
+* author: 4esv
+* license: MIT
+
+.model QMPSA18 NPN (IS=8.4e-14 BF=1200 ISE=2.9e-13 NE=1.8 CJC=3.33p CJE=6.63p)
+.model QBC549C NPN (IS=1.66e-14 BF=540 ISE=7.5e-13 NE=2 CJC=8.4p)

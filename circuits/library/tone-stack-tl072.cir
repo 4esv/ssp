@@ -1,0 +1,75 @@
+* ssp:title Three-knob tone stack, TL072
+* source: original design in this repo, calculated from RC corners. The network is the bass, mid and treble stack of many amplifiers.
+* author: 4esv
+* license: MIT
+* Bass, Mid and Treble in one passive network, with an op-amp before it and one after it.
+* Buffer: X1 has a gain of 1. The guitar sees R1, 1M, and the network gets a strong source.
+* Treble: C2 feeds the top of RV1 with highs only. With the 100k of RV1 it starts near 1 / (2 pi * 100k * 1n) = 1.6 kHz.
+* Bass and mid: R2 feeds C3 and C4. C3 feeds the lows to RV2. C4 joins the lower end of RV2 to RV3, and RV3 goes to ground.
+*   The more resistance RV3 has, the more of the mids is left.
+* The network cannot lift. At the middle settings it takes 14 dB at 400 Hz and less at both ends, which gives the scooped sound.
+* Make-up: X2 has a gain of 1 + R3 / R4 = 1 + 47k / 10k = 5.7, 15 dB. That pays back the loss.
+* The knobs share parts, so each one moves the others a little. With all three at 0 the output is silent.
+* Supply: the 9 V rail is modelled as VCC = +4.5 V and VEE = -4.5 V around signal ground. Ground stands for the 4.5 V reference
+*   of power-9v.cir. The op-amp models in models/ do not find a DC operating point on a 0 V to 9 V single supply.
+* Range, with the other knobs at their middle: Bass 16 dB at 63 Hz, Mid 7 dB at 400 Hz, Treble 17 dB at 10 kHz.
+* Try: Mid at 1 with Bass and Treble at 0 is flat within 3 dB. Start there to hear the pickups as they are.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 linear 0.5
+* ssp:knob RV2 log 0.5
+* ssp:knob RV3 linear 0.5
+* ssp:knob RV4 log 1
+* provenance: TL07xx low-noise JFET-input operational amplifiers datasheet SLOS080W (revised July 2025), Texas Instruments, https://www.ti.com/lit/ds/symlink/tl072.pdf; values read from the datasheet, typical column, VS = +-15 V, TA = 25 C
+* fit: open-loop gain 200 V/mV (p15), GBW 5.25 MHz for D and P packages (3 MHz for NS and PS packages) (p15), slew rate 20 V/us at RL = 2 kOhm, CL = 100 pF (p16), output swing +-13.5 V at RL = 10 kOhm (1.5 V rail drop) (p15), input resistance 1e12 Ohm (p15); output resistance 200 Ohm is a typical value, not a sheet figure
+
+* Pins: inp inn out vcc vee. Gain 200000 V/V, GBW 5.25E+06 Hz, slew rate 2E+07 V/s, rail drop 1.5 V.
+.subckt TL072 inp inn out vcc vee
+Rid inp inn 1E+12
+Bgm 0 x I={0.00121261*tanh(0.002*V(inp,inn)/0.00121261)}
+Rp x 0 1E+08
+Cc x 0 6.06305E-11
+Bclamp x 0 I={0.000606305*(sqrt((V(x)-V(vcc))*(V(x)-V(vcc))+0.000001)-sqrt((V(x)-V(vee))*(V(x)-V(vee))+0.000001)+V(x)-V(vcc)+V(x)-V(vee))}
+Bo o 0 V={V(x)}
+Rout o out 200
+Blo lo 0 V={V(vee)+1.5-0.5*(V(vee)-V(vcc)+3+sqrt((V(vee)-V(vcc)+3)*(V(vee)-V(vcc)+3)+0.000001))}
+Bout out 0 I={50*(sqrt((V(out)-V(vcc)+1.5)*(V(out)-V(vcc)+1.5)+0.000001)-sqrt((V(out)-V(lo))*(V(out)-V(lo))+0.000001)+V(out)-V(vcc)+1.5+V(out)-V(lo))}
+.ends TL072
+
+* The guitar.
+V1 in 0 DC 0 AC 1
+* The two halves of the 9 V supply.
+VCC vcc 0 DC 4.5
+VEE vee 0 DC -4.5
+* C1 keeps direct current out, and R1 holds the input of X1 at the middle of the supply.
+C1 in a 100n
+R1 a 0 1Meg
+* X1 is the buffer. Its output follows its input.
+X1 a b b vcc vee TL072
+* C2 lets only the treble through to the Treble knob.
+C2 b t 1n
+* RV1 is the Treble knob. It blends the treble at its top with the rest at its lower end.
+RV1_1 t w 50k
+RV1_2 w l 50k
+* R2 holds the bass and the mids back. A lower value takes less.
+R2 b y 47k
+* C3 passes the bass on.
+C3 y l 100n
+* RV2 is the Bass knob, a variable resistor.
+RV2_1 l l 125k
+RV2_2 l m 125k
+* C4 takes the mids to RV3.
+C4 y m 47n
+* RV3 is the Mid knob, a variable resistor. At 0 it takes the mids to ground.
+RV3_1 m m 5k
+RV3_2 m 0 5k
+* X2 lifts the signal after the network. R3 and R4 set its gain.
+X2 w f o vcc vee TL072
+R3 f o 47k
+R4 f 0 10k
+* C5 passes the signal on.
+C5 o v 1u
+* RV4 is the volume.
+RV4_1 v out 50k
+RV4_2 out 0 50k
+.END
