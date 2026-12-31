@@ -28,7 +28,7 @@
     <ul class="run-errors" role="alert">
         @foreach (var d in errors)
         {
-            <li class="error">The run stopped. @d.Message@(d.Line is int line ? $" (netlist line {line})" : "")</li>
+            <li class="error">The run stopped. @SheetMessages.For(d, loads.Load(netlist))@(d.Line is int line ? $" (netlist line {line})" : "")</li>
         }
     </ul>
 }
@@ -43,7 +43,7 @@
     </DockPanel>
 
     <DockPanel Id="schematic" Title="Schematic">
-        <SchematicEditor Netlist="@drawn" Layout="schematicLayout" Changed="Edit" View="@project?.View" ViewChanged="ViewChanged" NodeVoltages="@result?.OperatingPoint?.NodeVoltages" Stale="@stale" Pointed="Point" Covered="@(sheet is not null)" OpenNetlist="@OpenNetlist">
+        <SchematicEditor Netlist="@drawn" Layout="schematicLayout" Changed="Edit" View="@project?.View" ViewChanged="ViewChanged" NodeVoltages="@result?.OperatingPoint?.NodeVoltages" Stale="@stale" Pointed="Point" Covered="@(sheet is not null)" OpenNetlist="@OpenNetlist" NewSheet="NewSheet" Fault="@liveFailure">
             <Actions>
                 <div class="toolbar" role="toolbar" aria-label="Editor actions">
                     <button type="button" class="run" title="Run (Ctrl+Enter or Cmd+Enter)" @onclick="Run" disabled="@running">Run</button>
@@ -62,7 +62,7 @@
                         <span class="live-state@(stale ? " stale" : "")" role="status">@LiveText()</span>
                         @if (liveFailure is not null)
                         {
-                            <span class="live-failed" role="alert" title="@liveFailure">The last edit does not solve. @liveFailure The results are from the last good run.</span>
+                            <span class="live-failed" role="alert" title="@liveFailure">@liveFailure@(result is null ? "" : " The results are from the last good run.")</span>
                         }
                     </span>
                     <span class="toolbar-status" role="status">@toolbarStatus</span>
@@ -111,7 +111,7 @@
             <ul class="diagnostics">
                 @foreach (var d in result.Diagnostics)
                 {
-                    <li class="@Class(d.Severity)">@d.Severity@(d.Line is int line ? $" (line {line})" : ""): @d.Message</li>
+                    <li class="@Class(d.Severity)">@d.Severity@(d.Line is int line ? $" (line {line})" : ""): @SheetMessages.For(d, loads.Load(netlist))</li>
                 }
             </ul>
 
@@ -526,7 +526,7 @@
         liveFailure = null;
     }
 
-    string LiveText() => stale ? (liveFailure is null && runFailure is null ? "Solving…" : "Stale") : "";
+    string LiveText() => stale ? (liveFailure is null && runFailure is null ? "Solving…" : result is null ? "Not ready" : "Stale") : "";
 
     void CancelLive()
     {
@@ -541,6 +541,14 @@
     void ScheduleLive()
     {
         CancelLive();
+        // NOTE: The errors of the last run are about the circuit before this edit.
+        if (RunErrors().Any()) result = null;
+        if (SheetMessages.IsEmpty(netlist))
+        {
+            // NOTE: An empty sheet has nothing to solve, so it is not a failure. The results of the old circuit go too.
+            (result, stale, liveFailure, runFailure) = (null, false, null, null);
+            return;
+        }
         stale = true;
         live = new CancellationTokenSource();
         var (text, token) = (netlist, live.Token);
@@ -574,7 +582,7 @@
                 }
                 else
                 {
-                    liveFailure = error.Message;
+                    liveFailure = SheetMessages.For(error, loads.Load(text));
                 }
                 StateHasChanged();
             });
@@ -747,6 +755,18 @@
         }
     }
 
+    // NOTE: New empties the sheet in one edit, so Undo brings the circuit back. The sheet becomes a new project first, so the
+    // save of the empty sheet does not replace the circuit of the open project. That project is saved if an edit still waits.
+    async Task NewSheet()
+    {
+        if (string.IsNullOrWhiteSpace(netlist)) return;
+        if (saveTimer is not null || fromLink) await SaveNow();
+        project = ProjectStore.New("Untitled", "", null) with { Sample = project.Sample };
+        lastSaved = null;
+        result = null;
+        (shareError, runFailure) = (null, null);
+    }
+
     async Task Rename(string name)
     {
         project = project with { Name = name };
@@ -761,11 +781,12 @@
     }
 
     // NOTE: A knob change runs the operating point and the frequency response again.
+    // The panel sends one change for a burst of slider moves, so a burst is one entry in the history.
     async Task Retune(string tuned)
     {
-        netlist = tuned;
-        Draw();
-        ScheduleSave();
+        if (drawTimer is not null) Draw();
+        history.Do(new TuneCommand(tuned));
+        Show();
         await Analyse();
     }
 
@@ -783,7 +804,7 @@
 
     // NOTE: A text edit that keeps the parts and their nodes (a value, a comment) keeps the layout. Any other text edit
     // keeps the places of the parts that stay, and places only the new parts. A netlist with errors changes nothing
-    // until it is fixed. A text edit or a knob change is not in the history, so it clears the history.
+    // until it is fixed. A text edit is not in the history, so it clears the history.
     void Draw()
     {
         drawTimer?.Dispose();
