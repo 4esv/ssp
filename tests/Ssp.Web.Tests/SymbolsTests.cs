@@ -27,6 +27,15 @@ public class SymbolsTests
     }
 
     [Fact]
+    public void The_architecture_document_lists_each_symbol()
+    {
+        var text = File.ReadAllText(Path.Combine(Path.GetDirectoryName(PartsPath())!, "..", "docs", "architecture.md")).ReplaceLineEndings("\n");
+        var kinds = text[text.IndexOf("| Kind | Symbol |", StringComparison.Ordinal)..].Split('\n').Skip(2).TakeWhile(l => l.StartsWith('|'))
+            .SelectMany(l => l.Split('|')[1].Split(',')).Select(k => k.Trim(' ', '`'));
+        Assert.Equal(Symbols.Kinds.Order(), kinds.Order());
+    }
+
+    [Fact]
     public void DiodeHasTwoPins() => Assert.Equal(2, Symbols.For("diode").Pins.Count);
 
     [Fact]

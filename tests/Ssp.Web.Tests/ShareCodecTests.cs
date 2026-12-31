@@ -1,4 +1,5 @@
 using System.Text;
+using Ssp.Web.Library;
 using Ssp.Web.Sharing;
 
 namespace Ssp.Web.Tests;
@@ -68,5 +69,34 @@ public class ShareCodecTests
         {
             Assert.Throws<FormatException>(() => ShareCodec.Decode(hash[..length]));
         }
+    }
+
+    // NOTE: A link must open for as long as someone keeps it, so this text is fixed. Do not encode it again.
+    [Fact]
+    public void ALinkFromAnEarlierReleaseOpens()
+    {
+        const string link = "eNrTUiguLrAqySzJSVXwz0lRyMnMy-YKM1TIzFMwUDDkCgKz8ktLFAyzuYKMwCwDBaNsLj1XPxcuADqQERc";
+
+        Assert.Equal("* ssp:title Old link\nV1 in 0 1\nR1 in out 1k\nR2 out 0 2k\n.END\n", ShareCodec.Decode(link));
+    }
+
+    [Fact]
+    public void EveryLibraryCircuitComesBackEqual()
+    {
+        Assert.NotEmpty(CircuitLibrary.All);
+        Assert.All(CircuitLibrary.All, c => Assert.Equal(c.Netlist, ShareCodec.Decode(ShareCodec.Encode(c.Netlist))));
+    }
+
+    // NOTE: Deflate makes a run of one character about 1000 times smaller, so a short link can fill the memory of the browser.
+    [Fact]
+    public void ALinkWithMoreTextThanANetlistSaysSo()
+    {
+        var link = ShareCodec.Encode(new string('*', ShareCodec.MaxText + 1));
+
+        var error = Assert.Throws<FormatException>(() => ShareCodec.Decode(link));
+
+        Assert.Contains("too large", error.Message);
+        var most = new string('*', ShareCodec.MaxText);
+        Assert.Equal(most, ShareCodec.Decode(ShareCodec.Encode(most)));
     }
 }

@@ -13,8 +13,25 @@ public static partial class Overrides
         ("m", 1e-3), ("u", 1e-6), ("n", 1e-9), ("p", 1e-12), ("f", 1e-15),
     };
 
-    [GeneratedRegex(@"^(?<int>\d+)(?<suffix>meg|mil|[tgkmunpf])(?<frac>\d+)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<int>\d+)(?<suffix>meg|mil|[tgkmunpfrv])(?<frac>\d+)$", RegexOptions.IgnoreCase)]
     private static partial Regex PositionalForm();
+
+    /// <summary>
+    /// Writes a value with a letter in place of the decimal point as a SPICE number: 4k7 is 4.7k, 4R7 is 4.7 and 4V5 is 4.5.
+    /// SPICE has no such form, so M has the meaning it has on a schematic: 2M2 is 2.2meg, and 2m2 is 2.2m.
+    /// Returns null for any other text.
+    /// </summary>
+    internal static string? Positional(string value)
+    {
+        var m = PositionalForm().Match(value);
+        if (!m.Success)
+        {
+            return null;
+        }
+
+        var suffix = m.Groups["suffix"].Value switch { "M" => "meg", "R" or "r" or "V" or "v" => "", var other => other };
+        return $"{m.Groups["int"].Value}.{m.Groups["frac"].Value}{suffix}";
+    }
 
     /// <summary>Parses text such as <c>R1=4k7</c>. Throws <see cref="FormatException"/> on bad text.</summary>
     public static Override Parse(string text)
@@ -61,15 +78,8 @@ public static partial class Overrides
 
     private static double ParseValue(string value, string text)
     {
-        var positional = PositionalForm().Match(value);
-        if (positional.Success)
-        {
-            var scale = Scale(positional.Groups["suffix"].Value);
-            var number = double.Parse(
-                $"{positional.Groups["int"].Value}.{positional.Groups["frac"].Value}", CultureInfo.InvariantCulture);
-            return number * scale;
-        }
-
+        value = NetlistText.PlainSigns(value);
+        value = Positional(value) ?? value;
         var read = Read(value);
         if (read is { Stray.Length: 0 } ok)
         {
@@ -79,7 +89,7 @@ public static partial class Overrides
         throw new FormatException($"Override '{text}' has a value that is not a SPICE number.");
     }
 
-    private static readonly string[] UnitWords = { "ohm", "f", "h", "v", "a", "s", "hz" };
+    private static readonly string[] UnitWords = { "ohm", "ohms", "r", "f", "farad", "farads", "h", "henry", "henries", "v", "volt", "volts", "a", "amp", "amps", "s", "hz" };
 
     [GeneratedRegex(@"^(?<number>[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?)(?<rest>[a-z]*)$", RegexOptions.IgnoreCase)]
     private static partial Regex NumberWithLetters();
@@ -127,7 +137,4 @@ public static partial class Overrides
 
         return (number * scale, stray);
     }
-
-    private static double Scale(string suffix) =>
-        Suffixes.First(s => s.Suffix.Equals(suffix, StringComparison.OrdinalIgnoreCase)).Scale;
 }
