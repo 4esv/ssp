@@ -39,9 +39,9 @@
             {
                 var shown = panel == group.ActivePanel;
                 <span class="dock-tab-item" @key="panel">
-                    <button type="button" role="tab" class="dock-tab" data-panel="@panel" aria-selected="@(shown ? "true" : "false")"
+                    <button type="button" role="tab" class="dock-tab" data-panel="@panel" aria-selected="@(shown ? "true" : "false")" aria-controls="@DockPanel.ElementId(panel)" tabindex="@(shown ? 0 : -1)"
                             draggable="true" title="@KeyHelp" @ref="tabs[panel]"
-                            @onclick="() => Show(panel)" @ondblclick="() => Close(panel)" @onkeydown="e => Key(panel, e)"
+                            @onclick="() => Show(panel)" @ondblclick="() => Close(panel)" @onkeydown="e => Key(group, panel, e)"
                             @ondragstart="() => StartDrag(panel)" @ondragend="EndTabDrag">@Title(panel)</button>
                     <button type="button" class="dock-menu-btn" data-panel="@panel" aria-expanded="@(menu == panel ? "true" : "false")" aria-label="Move or hide @Title(panel)" title="Move or hide @Title(panel)" @ref="menuButtons[panel]"
                             @onpointerdown:stopPropagation="true" @onclick="() => ToggleMenu(panel)">▾</button>
@@ -83,7 +83,7 @@
         <div class="dock-float-bar" data-panel="@panel" style="@FloatStrip(window, layer)" @key="@("bar-" + panel)"
              @onpointerdown="e => StartFloatDrag(window, FloatMode.Move, e)">
             <span class="dock-float-title">@Title(panel)</span>
-            <button type="button" class="dock-float-dock" aria-label="Dock @Title(panel)" title="Dock @Title(panel)"
+            <button type="button" class="dock-float-dock" aria-label="Dock @Title(panel)" title="Dock @Title(panel)" @ref="floatButtons[panel]"
                     @onpointerdown:stopPropagation="true" @onclick="() => Open(panel)">Dock</button>
             <button type="button" class="dock-close" aria-label="Hide @Title(panel)" title="Hide @Title(panel)"
                     @onpointerdown:stopPropagation="true" @onclick="() => Close(panel)">×</button>
@@ -96,7 +96,7 @@
     {
         var row = handle.Direction == SplitDirection.Row;
         <div class="dock-splitter @(row ? "row" : "column")" role="separator" tabindex="0"
-             aria-orientation="@(row ? "vertical" : "horizontal")" aria-label="Resize"
+             aria-orientation="@(row ? "vertical" : "horizontal")" aria-label="Resize" aria-valuenow="@Math.Round(handle.Position * 100).ToString(CultureInfo.InvariantCulture)"
              style="@Splitter(handle)"
              @onpointerdown="e => StartResize(handle, e)" @onkeydown="e => ResizeKey(handle, e)"></div>
     }
@@ -148,7 +148,11 @@
     string? dragging;
     bool panelsShown;
     ElementReference panelsButton;
+    readonly Dictionary<string, ElementReference> floatButtons = [];
+    // NOTE: A control that goes away takes the focus with it. These say where the focus goes after the next render.
     string? focus;
+    string? focusFloat;
+    bool focusPanels;
     DockHandle? resizing;
     double pointer;
     double splitPixels;
@@ -200,6 +204,18 @@
         {
             focus = null;
             await tab.FocusAsync();
+        }
+
+        if (focusFloat is { } floating && floatButtons.TryGetValue(floating, out var button))
+        {
+            focusFloat = null;
+            await button.FocusAsync();
+        }
+
+        if (focusPanels)
+        {
+            focusPanels = false;
+            await panelsButton.FocusAsync();
         }
     }
 
@@ -274,6 +290,7 @@
     {
         menu = null;
         panelsShown = false;
+        focusPanels = true;
         model = Default();
         try
         {
@@ -287,7 +304,17 @@
 
     async Task Close(string panel)
     {
+        var group = model.GroupOf(panel);
         model.Close(panel);
+        if (group is not null && model.Groups.Contains(group) && !Bare(group))
+        {
+            focus = group.ActivePanel;
+        }
+        else
+        {
+            focusPanels = true;
+        }
+
         await Save();
     }
 
@@ -308,8 +335,28 @@
         await Save();
     }
 
-    async Task Key(string panel, KeyboardEventArgs e)
+    async Task Key(DockTabs group, string panel, KeyboardEventArgs e)
     {
+        if (!e.AltKey && !e.ShiftKey && !e.CtrlKey && !e.MetaKey)
+        {
+            var (at, count) = (group.Panels.IndexOf(panel), group.Panels.Count);
+            int? next = e.Key switch
+            {
+                "ArrowLeft" => (at + count - 1) % count,
+                "ArrowRight" => (at + 1) % count,
+                "Home" => 0,
+                "End" => count - 1,
+                _ => null,
+            };
+            if (next is int index && index != at)
+            {
+                focus = group.Panels[index];
+                await Show(focus);
+            }
+
+            return;
+        }
+
         if (!e.AltKey || !e.ShiftKey)
         {
             return;
@@ -377,6 +424,7 @@
     {
         menu = null;
         model.Float(panel, Main);
+        focusFloat = panel;
         await Save();
     }
 
