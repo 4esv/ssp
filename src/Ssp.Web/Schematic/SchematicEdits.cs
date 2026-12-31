@@ -275,16 +275,27 @@ public static partial class SchematicEdits
 
     /// <summary>
     /// Places a jack where no pin is chosen. The jack in gets a source part and the jack out a resistor, as a part
-    /// like any other kind. The directive marks the first node of that part.
+    /// like any other kind. The directive marks the first node of that part. The source stands upright with its return on
+    /// ground, so its one free pin is the signal. With a point the part goes to the nearest free spot.
     /// </summary>
-    public static SchematicChange PlaceJackPart(string netlist, LayoutDoc layout, string kind)
+    public static SchematicChange PlaceJackPart(string netlist, LayoutDoc layout, string kind, Point? at = null)
     {
         var (directive, part) = kind switch { "jack-in" => ("input", "source"), "jack-out" => ("output", "resistor"), _ => throw new ArgumentException("Not a jack.", nameof(kind)) };
         var placed = Place(netlist, layout, part);
         var reference = placed.Layout.Parts[^1].Reference;
         var line = Lines(placed.Netlist).First(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var name, ..] && Names.Equals(name, reference));
-        var node = line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1];
-        return placed with { Netlist = Mark(placed.Netlist, directive, node) };
+        var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var last = placed.Layout.Parts[^1];
+        if (kind == "jack-in")
+        {
+            // NOTE: At 270 degrees the first pin of a two-pin part is on top.
+            placed = placed with { Netlist = placed.Netlist.Replace(line, string.Join(' ', words.Take(2).Append(Zero).Concat(words.Skip(3)))) };
+            last = last with { Rotation = 270 };
+        }
+        placed = placed with { Netlist = Mark(placed.Netlist, directive, words[1]), Layout = new LayoutDoc(placed.Layout.Parts.SkipLast(1).Append(last).ToList(), placed.Layout.Wires) };
+        if (at is not { } p) return placed;
+        if (Free(placed, last with { X = Snap(p.X), Y = Snap(p.Y) }) is not { } spot) return new SchematicChange(netlist, layout);
+        return placed with { Layout = new LayoutDoc(placed.Layout.Parts.SkipLast(1).Append(spot).ToList(), placed.Layout.Wires) };
     }
 
     static string Mark(string netlist, string directive, string node)

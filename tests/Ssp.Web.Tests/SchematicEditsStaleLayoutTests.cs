@@ -49,7 +49,7 @@ public class SchematicEditsStaleLayoutTests : BunitContext
         (_, var t) when t == typeof(bool) => true,
         (_, var t) when t == typeof(double) => 20.0,
         (_, var t) when t == typeof(int) => 0,
-        (_, var t) when t == typeof(int?) => null,
+        (_, var t) when t == typeof(int?) || t == typeof(Point?) => null,
         (_, var t) when t == typeof(string) => "R1",
         (_, var t) => throw new InvalidOperationException($"No argument for {p.Name} of {t} in a stale-layout test. Add one."),
     };
