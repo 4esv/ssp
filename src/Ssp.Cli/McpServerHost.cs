@@ -147,7 +147,7 @@ internal static class McpServerHost
         + "The netlist must have an ssp:input line.")]
     private static string RenderTool(
         [Description(FileArgument)] string? file = null,
-        [Description("Path to the input WAV file: 16-bit or 24-bit PCM, mono or stereo.")] string? input = null,
+        [Description("Path to the input WAV file: 16-bit or 24-bit PCM, mono or stereo. Use a few seconds of sound. A minute of sound can take a minute or more.")] string? input = null,
         [Description("Path to the output WAV file. The folder must exist. A file with this name is replaced.")] string? output = null,
         [Description("The number of solver steps for each sample, 1 or more. A higher value is slower and follows fast edges more closely.")] int oversample = 1,
         [Description("Path to an impulse response WAV file, for example a speaker cabinet. It must have the sample rate of the input.")] string? ir = null)
