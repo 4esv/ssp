@@ -43,7 +43,7 @@
     </DockPanel>
 
     <DockPanel Id="schematic" Title="Schematic">
-        <SchematicEditor Netlist="@drawn" Layout="schematicLayout" Changed="Edit" View="@project?.View" ViewChanged="ViewChanged" NodeVoltages="@result?.OperatingPoint?.NodeVoltages" Stale="@stale" Pointed="Point" Covered="@(sheet is not null)" OpenNetlist="@OpenNetlist">
+        <SchematicEditor Netlist="@drawn" Layout="schematicLayout" Changed="Edit" View="@project?.View" ViewChanged="ViewChanged" NodeVoltages="@result?.OperatingPoint?.NodeVoltages" Stale="@stale" Pointed="Point" Covered="@(sheet is not null)" OpenNetlist="@OpenNetlist" NewSheet="NewSheet">
             <Actions>
                 <div class="toolbar" role="toolbar" aria-label="Editor actions">
                     <button type="button" class="run" title="Run (Ctrl+Enter or Cmd+Enter)" @onclick="Run" disabled="@running">Run</button>
@@ -747,6 +747,18 @@
         }
     }
 
+    // NOTE: New empties the sheet in one edit, so Undo brings the circuit back. The sheet becomes a new project first, so the
+    // save of the empty sheet does not replace the circuit of the open project. That project is saved if an edit still waits.
+    async Task NewSheet()
+    {
+        if (string.IsNullOrWhiteSpace(netlist)) return;
+        if (saveTimer is not null || fromLink) await SaveNow();
+        project = ProjectStore.New("Untitled", "", null) with { Sample = project.Sample };
+        lastSaved = null;
+        result = null;
+        (shareError, runFailure) = (null, null);
+    }
+
     async Task Rename(string name)
     {
         project = project with { Name = name };
@@ -761,11 +773,12 @@
     }
 
     // NOTE: A knob change runs the operating point and the frequency response again.
+    // The panel sends one change for a burst of slider moves, so a burst is one entry in the history.
     async Task Retune(string tuned)
     {
-        netlist = tuned;
-        Draw();
-        ScheduleSave();
+        if (drawTimer is not null) Draw();
+        history.Do(new TuneCommand(tuned));
+        Show();
         await Analyse();
     }
 
@@ -783,7 +796,7 @@
 
     // NOTE: A text edit that keeps the parts and their nodes (a value, a comment) keeps the layout. Any other text edit
     // keeps the places of the parts that stay, and places only the new parts. A netlist with errors changes nothing
-    // until it is fixed. A text edit or a knob change is not in the history, so it clears the history.
+    // until it is fixed. A text edit is not in the history, so it clears the history.
     void Draw()
     {
         drawTimer?.Dispose();
