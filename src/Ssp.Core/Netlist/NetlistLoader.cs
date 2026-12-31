@@ -23,7 +23,7 @@ public static partial class NetlistLoader
         var relativeIncludeLines = RelativeIncludeLines(netlist);
         try
         {
-            var parsed = new SpiceNetlistParser().ParseNetlist(QuoteIncludes(netlist, baseDirectory));
+            var parsed = new SpiceNetlistParser().ParseNetlist(QuoteIncludes(NetlistText.Normalize(netlist), baseDirectory));
             // NOTE: #408: a .subckt with no .ends makes the parser report a syntax error at .END. Name the .subckt instead.
             if (OpenSubcircuit(netlist) is { } open)
             {
@@ -45,6 +45,7 @@ public static partial class NetlistLoader
             // NOTE: These checks come first, so the message names the line and the part. They replace the engine message for the same mistake.
             if (diagnostics.Count == 0)
             {
+                NetlistValues.Rewrite(parsed.FinalModel.Statements);
                 diagnostics.AddRange(NetlistChecks.Run(parsed.FinalModel.Statements));
             }
 
@@ -60,6 +61,7 @@ public static partial class NetlistLoader
                 {
                     diagnostics.Add(new Diagnostic(Severity.Error, error.Message, error.LineInfo?.LineNumber));
                 }
+                diagnostics.AddRange(ValueChecks.ZeroResistors(parsed.FinalModel.Statements, circuit));
             }
         }
         catch (Exception ex)
