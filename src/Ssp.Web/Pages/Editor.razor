@@ -43,7 +43,7 @@
     </DockPanel>
 
     <DockPanel Id="schematic" Title="Schematic">
-        <SchematicEditor Netlist="@drawn" Layout="schematicLayout" Changed="Edit" View="@project?.View" ViewChanged="ViewChanged" NodeVoltages="@result?.OperatingPoint?.NodeVoltages" Stale="@stale" Pointed="Point" Covered="@(sheet is not null)" OpenNetlist="@OpenNetlist" Fault="@liveFailure">
+        <SchematicEditor Netlist="@drawn" Layout="schematicLayout" Changed="Edit" View="@project?.View" ViewChanged="ViewChanged" NodeVoltages="@result?.OperatingPoint?.NodeVoltages" Stale="@stale" Pointed="Point" Covered="@(sheet is not null)" OpenNetlist="@OpenNetlist" NewSheet="NewSheet" Fault="@liveFailure">
             <Actions>
                 <div class="toolbar" role="toolbar" aria-label="Editor actions">
                     <button type="button" class="run" title="Run (Ctrl+Enter or Cmd+Enter)" @onclick="Run" disabled="@running">Run</button>
@@ -753,6 +753,18 @@
         {
             // NOTE: Storage can be blocked. The project is open until a reload.
         }
+    }
+
+    // NOTE: New empties the sheet in one edit, so Undo brings the circuit back. The sheet becomes a new project first, so the
+    // save of the empty sheet does not replace the circuit of the open project. That project is saved if an edit still waits.
+    async Task NewSheet()
+    {
+        if (string.IsNullOrWhiteSpace(netlist)) return;
+        if (saveTimer is not null || fromLink) await SaveNow();
+        project = ProjectStore.New("Untitled", "", null) with { Sample = project.Sample };
+        lastSaved = null;
+        result = null;
+        (shareError, runFailure) = (null, null);
     }
 
     async Task Rename(string name)
