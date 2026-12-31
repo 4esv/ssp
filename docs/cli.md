@@ -133,7 +133,7 @@ ssp render <file> --in <in.wav> --out <out.wav> [--oversample N] [--ir <ir.wav>]
 | `<file>` | The netlist to render through. |
 | `--in` | Required. The input WAV file. |
 | `--out` | Required. The output WAV file. The folder must exist. |
-| `--oversample N` | The number of solver steps for each sample. The default is 1. The value must be 1 or more. A higher value is slower and follows fast edges more closely. |
+| `--oversample N` | The number of solver steps for each sample. The default is 1. The value must be 1 or more. A higher value is slower and follows fast edges more closely. With 2 or more, a low-pass filter removes the output above half of the sample rate, so fewer harmonics of a clipper fold back into the audio. |
 | `--ir <ir.wav>` | An impulse response, for example a speaker cabinet. The output is convolved with its first channel. It must have the same sample rate as the input. |
 
 `render` is a transient analysis. It feeds the samples of the input to the `ssp:input` node and records the
