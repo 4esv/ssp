@@ -285,7 +285,7 @@ public class McpCommandTests
                 C2 c out 100n
                 R5 out 0 100k
                 .end
-                """);
+                """.ReplaceLineEndings("\n"));
             var output = Path.Combine(folder, "out.wav");
             var render = await client.CallToolAsync("render", Args(
                 ("file", circuit), ("input", Path.Combine(folder, "riff.wav")), ("output", output), ("ir", Path.Combine(folder, "cab-1x12.wav"))));
