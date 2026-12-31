@@ -11,7 +11,8 @@ There are three ways to build a pedal:
 
 All three use the [SpiceSharp](https://github.com/SpiceSharp/SpiceSharp) engine.
 
-The CLI and the file formats are stable from version 1.0.0. The web app is not released.
+The CLI and the file formats are stable from version 1.0.0. The web app has no version. It follows `main` and can change
+at any time.
 See [CHANGELOG.md](CHANGELOG.md) and decision record [0008](docs/decisions/0008-versioning.md).
 
 ## Install

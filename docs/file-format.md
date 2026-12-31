@@ -14,15 +14,16 @@ ssp reads directives from comment lines in the netlist. Other SPICE tools ignore
 | Directive | Meaning |
 |---|---|
 | `* ssp:title <text>` | The title of the circuit. |
-| `* ssp:input <node>` | The node that receives the input signal. |
-| `* ssp:output <node>` | The node that gives the output signal. |
-| `* ssp:knob <part> <taper> <pos>` | A potentiometer, its taper, and its position. The netlist holds two resistors, `<part>_1` (top to wiper) and `<part>_2` (wiper to bottom). `Pot.Apply` keeps their sum and sets `<part>_2` to the share of the total that the taper gives. A missing resistor, an unknown taper, or a position outside 0 to 1 gives an error diagnostic. |
+| `* ssp:input <node>` | The node that receives the input signal. `ssp render` and the noise need it. |
+| `* ssp:output <node>` | The node that gives the output signal. Without this line, the output is the node `out`. A node that is not in the netlist gives an error diagnostic. |
+| `* ssp:knob <part> <taper> <pos>` | A potentiometer, its taper, and its position. The netlist holds two resistors, `<part>_1` (top to wiper) and `<part>_2` (wiper to bottom). ssp keeps their sum and sets `<part>_2` to the share of the total that the taper gives. A missing resistor, an unknown taper, or a position outside 0 to 1 gives an error diagnostic. |
 | `* ssp:switch <part> <pos>` | A switch and its position. The netlist holds one resistor for each throw: `<part>_1` to `<part>_n`, at most 3. The resistor of the chosen throw is 1 mohm (closed). The others are 1 Gohm (open). Position 0 opens all throws. A switch with one throw is on at 1 and off at 0. A missing `<part>_1` resistor or a position outside 0 to n gives an error diagnostic. |
-| `* ssp:part <ref> <part-id>` | The part in the parts table (`models/parts.toml`) that a reference uses. This mapping wins over the default mapping by kind and model name. An unknown part id gives an error diagnostic. A reference with no part gives a warning. |
+| `* ssp:part <ref> <part-id>` | The part in the parts table (`models/parts.toml`) that a reference uses. This mapping wins over the default mapping by kind and model name. An unknown part id gives an error diagnostic. A reference that is not in the netlist gives a warning. |
 
 Rules:
 
-- A directive line starts with `* ssp:` at the start of the line. Leading white space is allowed.
+- A directive line starts with `* ssp:`, with one space after the star. Leading white space is allowed.
+- The name `<part>` of a knob or a switch starts with `R`, for example `RV1`, because its parts are resistors.
 - `<pos>` is a number. For `knob`, it is the fraction of the turn, from 0 (0%) to 1 (100%). For `switch`, it is
   a whole number, the throw that is closed.
 - `<taper>` of a `knob` is `linear`, `log` or `revlog`. At the half-way position, the share below the wiper is
@@ -44,6 +45,10 @@ R1 in out 10k
 C1 out 0 10n
 .end
 ```
+
+- The first line is the title of the netlist. ssp reads no part from it, so do not start a file with a part.
+- Node `0` is ground. Each circuit needs it.
+- `.end` is optional.
 
 ## Expressions
 
