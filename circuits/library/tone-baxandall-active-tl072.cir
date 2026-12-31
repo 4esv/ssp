@@ -2,7 +2,10 @@
 * source: original design in this repo, circuits/blocks/tone-baxandall-active-tl072.cir
 * The op-amp is an inverting stage. Its input and feedback networks are mirror images, so at mid knob the gain is -1 (0 dB).
 * Bass: R1 = R2 = 10k with RV1 = 100k gives up to about +-20 dB. C1 and C2 (22n) bypass RV1 above about 1 / (2 pi * 50k * 22n) = 145 Hz.
-* Treble: CT1 = CT2 = 2.2n with RV2 = 100k. The treble shelf starts near 1 / (2 pi * 10k * 2.2n) = 7.2 kHz.
+* Treble: CT1 = CT2 = 2.2n with RV2 = 100k. The knob works above about 2 kHz and gives about +-10 dB at 10 kHz.
+* RT1 = RT2 = 2.2k stop the treble at about +-20 dB, near 50 kHz. Without them the gain goes on up to 38 dB at 100 kHz,
+*   and the op-amp has almost no feedback left there. A real build then hisses, picks up radio or oscillates.
+* Input: with Treble at 1 the input impedance falls to about 6k at 5 kHz. Put a buffer before this stage, because a pickup is too weak for it.
 * Supply: the 9 V rail is modelled as VCC = +4.5 V and VEE = -4.5 V around signal ground. Ground stands for the 4.5 V reference
 *   of power-9v.cir. The op-amp models in models/ do not find a DC operating point on a 0 V to 9 V single supply.
 * ssp:input in
@@ -39,10 +42,12 @@ R2 b2 o 10k
 C1 b1 w1 22n
 C2 w1 b2 22n
 R3 w1 n 10k
-CT1 a t1 2.2n
+RT1 a c1 2.2k
+CT1 c1 t1 2.2n
 RV2_1 t1 n 50k
 RV2_2 n t2 50k
-CT2 t2 o 2.2n
+CT2 t2 c2 2.2n
+RT2 c2 o 2.2k
 COUT o out 10u
 RL out 0 100k
 .END
