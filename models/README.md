@@ -31,6 +31,10 @@ The name is the value after `.model` or `.subckt`.
 | `models/opamp-jrc4558.cir` | A dual operational amplifier. | `JRC4558` | `inp inn out vcc vee` | NJM4558 datasheet, Nisshinbo Micro Devices (JRC). |
 | `models/opamp-lm308.cir` | A single operational amplifier. | `LM308` | `inp inn out vcc vee` | LM108/LM208/LM308 datasheet, National Semiconductor. |
 | `models/opamp-tl072.cir` | A dual JFET-input operational amplifier. | `TL072` | `inp inn out vcc vee` | TL07xx datasheet, Texas Instruments. |
+| `models/opamp-lm741.cir` | A single operational amplifier. | `LM741` | `inp inn out vcc vee` | LM741 datasheet, Texas Instruments. The bandwidth is derived from the rise time. |
+| `models/opamp-ne5532.cir` | A dual low-noise operational amplifier. | `NE5532` | `inp inn out vcc vee` | NE5532 datasheets, onsemi and Texas Instruments. |
+| `models/opamp-opa2134.cir` | A dual JFET-input operational amplifier. | `OPA2134` | `inp inn out vcc vee` | OPA134/OPA2134/OPA4134 datasheet, Texas Instruments. |
+| `models/ota-lm13700.cir` | One amplifier of a dual transconductance amplifier, without the buffer. | `LM13700` | `inp inn out iabc vcc vee` | LM13700 datasheet, Texas Instruments. |
 | `models/transformer.cir` | An ideal two-winding transformer. | `transformer` | `p1 p2 s1 s2` | No manufacturer part. |
 | `models/triode-12ax7.cir` | One section of a 12AX7 twin triode. | `T12AX7` | `a g k` | 12AX7 datasheet ET-T509B, General Electric. The grid current is UNVERIFIED. |
 | `models/vactrol.cir` | A vactrol. It is an LED and a photoresistor in one package. | `vactrol` | `a k p1 p2` | Generic. No single datasheet. Values are UNVERIFIED. Nearest published families: Silonex and PerkinElmer vactrols. |
@@ -39,6 +43,9 @@ The name is the value after `.model` or `.subckt`.
 
 The op-amp subcircuits use the pins `inp inn out vcc vee`: the non-inverting input, the inverting input, the
 output, the positive supply rail and the negative supply rail.
+
+The LM13700 uses `inp inn out iabc vcc vee`. The current into `iabc` sets the gain. Set it with a resistor. The
+editor draws this part as a box with the pin names. It has no row in the parts table.
 
 The transformer uses `p1 p2` for the primary winding and `s1 s2` for the secondary winding.
 The triode uses `a g k` for the plate, the grid and the cathode. The heater has no pins.
@@ -112,6 +119,11 @@ M2 d2 g2 vcc vcc MBS250
 | `2N3904` | npn | `Q2N3904` | TO-92 |
 | `2N5088` | npn | `Q2N5088` | TO-92 |
 | `TL072` | opamp | `TL072` | DIP-8 |
+| `NE5532` | opamp | `NE5532` | DIP-8 |
+| `OPA2134` | opamp | `OPA2134` | DIP-8 |
+| `LM741` | opamp | `LM741` | DIP-8 |
+| `JRC4558` | opamp | `JRC4558` | DIP-8 |
+| `LM308` | opamp | `LM308` | DIP-8 |
 | `LED-RED` | led | `LED_RED` | LED-5MM |
 | `LED-YELLOW` | led | `LED_YELLOW` | LED-5MM |
 | `LED-GREEN` | led | `LED_GREEN` | LED-5MM |
