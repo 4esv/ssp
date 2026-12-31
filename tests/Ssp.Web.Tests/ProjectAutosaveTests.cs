@@ -90,6 +90,7 @@ public class ProjectAutosaveTests : BunitContext
 
         page.Find("button[data-action=\"new\"]").Click();
         page.Find("button.palette-item[data-kind=\"resistor\"]").Click();
+        page.WaitForAssertion(() => Assert.Contains("R1 ", page.Find("textarea").GetAttribute("value")));
         time.Advance(Debounce);
 
         var saved = await new ProjectStore(storage, time).List();
