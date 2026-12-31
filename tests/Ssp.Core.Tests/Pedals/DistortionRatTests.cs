@@ -82,4 +82,17 @@ public class DistortionRatTests
         Assert.InRange(vgs, -3.5, -1.5);
         Assert.True(vds > (vgs + 4.0) + 0.3, $"Vds {vds:F2} Vgs {vgs:F2}");
     }
+
+    // A pot with a direct voltage on it crackles when it turns, so the output capacitor comes before the Volume pot.
+    [Fact]
+    public void TheVolumePotCarriesNoDirectCurrent()
+    {
+        var circuit = NetlistLoader.Load(Text);
+        Assert.Empty(Pot.Apply(circuit));
+        Assert.True(circuit.Circuit.TryGetEntity("RV3_1", out var pot));
+
+        var volts = SolverFailure.OperatingPoint(circuit).Value!.NodeVoltages;
+
+        Assert.All(((SpiceSharp.Components.Resistor)pot!).Nodes, node => Assert.InRange(volts[node], -0.01, 0.01));
+    }
 }

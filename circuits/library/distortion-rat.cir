@@ -4,7 +4,7 @@
 * Gain: a non-inverting stage. RV1 (100k log Distortion, wiper = output, one end open) with CFB 100p across it is the feedback. Two gain legs (560 + 4.7u, 47 + 2.2u) from the inverting input to ground set Rg. Gain 1 + RV1 / Rg is 62.7 dB at 1 kHz with Distortion at 1 (simulated; peak 64.2 dB near 800 Hz). The gain legs lift the treble more than the bass, and CFB with RV1 rolls the gain off above about 16 kHz.
 * Clip: CC 4.7u and RC 1k from the op-amp output, then two 1N914 to ground. They clip at about +-0.7 V, hard and buzzy. The slow LM308 (30 pF) rounds the edges.
 * Filter: RF 1.5k in series with RV2 (100k linear Filter, as a variable resistor) into CF 3.3n to ground, a low-pass with its corner from 32 kHz (Filter at 0) to 475 Hz (Filter at 1). At 5 kHz, Filter at 1 is 20.3 dB below Filter at 0 (simulated).
-* Output: CB 22n and RBB 1M into the buffer, then RV3 (100k log Volume). The buffer is a 2N5458 JFET source follower, as in the published RAT: the gate is at the CB/RBB node, the drain is at VCC, RE 10k runs from the source to VEE, and the Volume pot hangs on the source. The published RAT is on a single 9 V supply with the source at 0 V; on the +-4.5 V rails here RS goes to VEE, and the simulated bias is Vgs about -2.6 V, Vds about 1.9 V and Id about 0.7 mA, so the follower stays in saturation for the +-0.7 V signal. The 2N5458 model is mid-range of a wide datasheet spread (see models/jfet-2n5458.lib), so a real part moves the bias point.
+* Output: CB 22n and RBB 1M into the buffer, then COUT and RV3 (100k log Volume). The buffer is a 2N5458 JFET source follower, as in the published RAT: the gate is at the CB/RBB node, the drain is at VCC, and RE 10k runs from the source to VEE. COUT 1u keeps the 2.5 V of the source off the Volume pot, because a pot with direct current on it crackles when you turn it. The simulated bias is Vgs about -2.5 V, Vds about 2.0 V and Id about 0.7 mA, so the follower stays in saturation for the +-0.7 V signal. The 2N5458 model is mid-range of a wide datasheet spread (see models/jfet-2n5458.lib), so a real part moves the bias point.
 * Supply: the 9 V rail is modelled as VCC = +4.5 V and VEE = -4.5 V around signal ground, because the LM308 model finds no operating point on 0 V to 9 V.
 * ssp:input in
 * ssp:output out
@@ -63,8 +63,8 @@ CB f b 22n
 RBB b 0 1Meg
 J1 vcc b e J2N5458
 RE e vee 10k
-RV3_1 e v 50k
-RV3_2 v 0 50k
-COUT v out 1u
+COUT e v 1u
+RV3_1 v out 50k
+RV3_2 out 0 50k
 RL out 0 100k
 .END

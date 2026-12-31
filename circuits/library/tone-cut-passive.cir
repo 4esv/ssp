@@ -1,0 +1,36 @@
+* ssp:title Passive bass and treble cut
+* source: original design in this repo, calculated from RC corners
+* author: 4esv
+* license: MIT
+* Three knobs and no battery. Parts with no supply can only take away, so each tone knob is a cut and full up is the plain signal.
+* Treble cut: R1 and C1 are a low-pass. With RV1 at 0 its corner is at 1 / (2 pi * 10k * 22n) = 723 Hz. RV1 at 1 puts 500k in
+*   series with C1, and then C1 takes almost nothing.
+* Bass cut: C2 and the 500k Volume pot are a high-pass at 1 / (2 pi * 510k * 1n) = 312 Hz. RV2 is across C2. At 1 it is a wire, and
+*   the bass goes round C2. At 0 it is 1M beside C2, so the lowest notes lose 10 dB and not more.
+* Level: with all knobs at 1 the loss is 0.3 dB, the divider of R1 with the two 500k pots.
+* The volume pot is large, so the next cable or amplifier must not load it much: put a buffer after this circuit on a long cable.
+* Try: change C1 to 4.7n. The treble cut then starts at 3.4 kHz and takes only the top.
+* ssp:input in
+* ssp:output out
+* ssp:knob RV1 log 0.5
+* ssp:knob RV2 revlog 0.5
+* ssp:knob RV3 log 1
+
+* The guitar, or the pedal before this one.
+V1 in 0 DC 0 AC 1
+* R1 is the resistor of the treble low-pass.
+R1 in a 10k
+* RV1 is the Treble knob. It is a variable resistor: the wiper is strapped to its upper lug.
+RV1_1 a a 250k
+RV1_2 a t 250k
+* C1 takes the treble to ground.
+C1 t 0 22n
+* C2 blocks the bass.
+C2 a v 1n
+* RV2 is the Bass knob. It lets the bass round C2. The wiper is strapped to its lower lug.
+RV2_1 a v 500k
+RV2_2 v v 500k
+* RV3 is the volume.
+RV3_1 v out 250k
+RV3_2 out 0 250k
+.END

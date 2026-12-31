@@ -1,0 +1,13 @@
+* provenance: MPSA13 NPN Darlington transistor datasheet Rev. B (February 2005), Fairchild Semiconductor, https://hallaweb.jlab.org/tech/Detectors/public_html/manuals/chip_specs/A-L/fairchild/MP_MPSA13.pdf; values read 2026-12-31 from a text extraction of the electrical characteristics table at 25 C
+* fit: two NPN transistors in one package, as in the part. The sheet gives hFE 5000 min at IC = 10 mA and 10000 min at IC = 100 mA (VCE = 5 V) and no typical value. BF = 120 for each transistor gives 14640 (DERIVED: 120 * 120 + 2 * 120)
+* fit: VBE(on) is 2.0 V max at IC = 100 mA; the model gives 1.42 V there and 1.30 V at 10 mA. VCE(sat) is 1.5 V max at IC = 100 mA, IB = 0.1 mA; the model stays below it and above one VBE, as a Darlington must
+* fit: UNVERIFIED: IS = 1e-14 is a typical small silicon transistor. The sheet gives no capacitance, so the model has none
+* author: 4esv
+* license: MIT
+
+* Pins: c b e = collector, base, emitter.
+.subckt MPSA13 c b e
+Q1 c b m QDARL
+Q2 c m e QDARL
+.model QDARL NPN (IS=1e-14 BF=120)
+.ends MPSA13

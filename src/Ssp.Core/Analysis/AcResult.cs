@@ -9,4 +9,11 @@ namespace Ssp.Core.Analysis;
 public sealed record AcResult(
     IReadOnlyList<double> Frequencies,
     IReadOnlyDictionary<string, IReadOnlyList<double>> MagnitudeDb,
-    IReadOnlyDictionary<string, IReadOnlyList<double>> PhaseDegrees);
+    IReadOnlyDictionary<string, IReadOnlyList<double>> PhaseDegrees)
+{
+    /// <summary>
+    /// The peak and the 3 dB corners of the output node: the <c>ssp:output</c> node, or <c>out</c>. The solver measures them between
+    /// the points of the sweep. Null if the circuit has no output node or the output has no signal. The JSON does not have it.
+    /// </summary>
+    public ResponseShape? Shape { get; init; }
+}

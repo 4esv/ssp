@@ -264,10 +264,35 @@ public class DockLayoutTests : BunitContext
         Assert.Equal(Shown.Length - 1, page.FindAll(".dock-menu-btn").Count);
     }
 
-    // NOTE: Float is the last choice of the Dock menu of a tab.
+    [Fact]
+    public void TheMenuOfATabSaysInPlainWordsWhatEachChoiceDoes()
+    {
+        var page = Open(this, null);
+        var open = page.Find(".dock-menu-btn[data-panel=plots]");
+        Assert.Equal("Move or hide Plots", open.GetAttribute("aria-label"));
+
+        open.Click();
+
+        Assert.Equal("Move Plots:", page.Find(".dock-menu span").TextContent);
+        Assert.Equal(["Left", "Right", "Top", "Bottom", "Tab Beside Schematic", "Tab Beside Listen", "In a Window", "Hide"],
+            page.FindAll(".dock-menu button").Select(b => b.TextContent));
+    }
+
+    [Fact]
+    public void HideInTheMenuOfATabHidesThePanelAndClosesTheMenu()
+    {
+        var page = Open(this, null);
+        page.Find(".dock-menu-btn[data-panel=plots]").Click();
+
+        page.FindAll(".dock-menu button")[^1].Click();
+
+        Assert.Empty(page.FindAll(".dock-panel[data-panel=plots]"));
+        Assert.Empty(page.FindAll(".dock-menu"));
+    }
+
     static void Float(IRenderedComponent<Editor> page, string panel)
     {
         page.Find($".dock-menu-btn[data-panel={panel}]").Click();
-        page.FindAll(".dock-menu button")[^1].Click();
+        page.FindAll(".dock-menu button").Single(b => b.TextContent == "In a Window").Click();
     }
 }
