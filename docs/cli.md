@@ -184,17 +184,50 @@ not replace a file. An agent can thus include a model and render a riff with onl
 
 A relative path starts at the folder where the client started ssp. Tell the agent to use absolute paths.
 
-To register the server, add it to the MCP configuration of the client:
+`render` answers with the peak, the RMS and four frequency bands of the input and the output. An agent cannot listen
+to the file, so it compares these numbers. The output of a circuit that gives more than 1 V has cut peaks in the file, and
+the answer says so.
+
+### Connect a client
+
+1. [Install](index.md#install) ssp. Run `ssp --version` to make sure that the command works.
+2. Open the MCP configuration of the client. The documents of the client say where it is. Many clients also have a page
+   for it in their settings.
+3. Add this entry. If the file already has `mcpServers`, add only the `ssp` line inside it.
+
+   ```json
+   {
+     "mcpServers": {
+       "ssp": { "command": "ssp", "args": ["mcp"] }
+     }
+   }
+   ```
+
+4. Start the client again. It must list the ssp tools, for example `explain` and `render`.
+5. Ask for something, for example:
+
+   ```text
+   Use ssp. Save the library circuit fuzz-transistor-diode and the sample riff in /Users/me/pedals.
+   Make the circuit less muddy in the low end, render the riff through it and compare the levels.
+   ```
+
+An application that you start from a desktop often does not read the `PATH` of your shell. If the client does not find
+`ssp`, give the full path of the command. On macOS and Linux, it is `.dotnet/tools/ssp` in your home folder. On Windows, it
+is `.dotnet\tools\ssp.exe` in your user folder. If .NET comes from Homebrew, also set `DOTNET_ROOT`:
 
 ```json
 {
   "mcpServers": {
-    "ssp": { "command": "ssp", "args": ["mcp"] }
+    "ssp": {
+      "command": "/Users/me/.dotnet/tools/ssp",
+      "args": ["mcp"],
+      "env": { "DOTNET_ROOT": "/opt/homebrew/opt/dotnet/libexec" }
+    }
   }
 }
 ```
 
-The client must find `ssp` on its `PATH`. `DOTNET_ROOT` must be set if .NET comes from Homebrew.
+`brew --prefix dotnet` prints the first part of the `DOTNET_ROOT` path.
 
 ## JSON output
 
