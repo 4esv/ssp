@@ -6,6 +6,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Ssp.Core;
+using Ssp.Core.Audio;
 using Ssp.Core.Netlist;
 
 namespace Ssp.Cli;
@@ -29,7 +30,7 @@ internal static class McpServerHost
         1. Call explain on the file. It says in plain English what the circuit does, and names each error and warning.
         2. Edit the file, or try a value with the set argument. set does not change the file.
         3. Call sweep to compare values of one part. Call run for numbers.
-        4. Call render to send a WAV file through the circuit. Only render shows clipping. run, explain and sweep are small-signal analyses, so gain and tone are correct there but a fuzz looks clean.
+        4. Call render to send a WAV file through the circuit. Its answer has the levels in four frequency bands, for example to see if a sound is less muddy. Only render shows clipping. run, explain and sweep are small-signal analyses, so gain and tone are correct there but a fuzz looks clean.
 
         Paths: use absolute paths. A relative path starts at the folder where the client started ssp.
 
@@ -142,6 +143,7 @@ internal static class McpServerHost
 
     [Description(
         "Send a WAV file through a circuit and write the sound to a WAV file. Diodes and transistors clip here as they do in the pedal. "
+        + "The answer compares the peak, the RMS and four frequency bands of the input and the output, so you can compare two renders. "
         + "The netlist must have an ssp:input line.")]
     private static string RenderTool(
         [Description(FileArgument)] string? file = null,
@@ -156,7 +158,13 @@ internal static class McpServerHost
             "--oversample", oversample.ToString(CultureInfo.InvariantCulture),
         ];
         Invoke(ir is null ? args : [.. args, "--ir", ir]);
-        return $"Wrote {Path.GetFullPath(output!)}.";
+        return $"Wrote {Path.GetFullPath(output!)}.\n{McpLevels.Compare(ReadWav(input!), ReadWav(output!))}";
+    }
+
+    private static WavData ReadWav(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Wav.Read(stream);
     }
 
     private static string Require(string? value, string name) =>
@@ -266,9 +274,18 @@ internal static class McpServerHost
         using var output = new StringWriter();
         using var error = new StringWriter();
         var exitCode = Program.Run(args, output, error);
-        if (error.ToString().Trim().Length > 0)
+        var message = error.ToString().Trim();
+        if (message.StartsWith("Unhandled exception", StringComparison.Ordinal))
         {
-            throw new McpException(error.ToString().Trim());
+            // NOTE: The rest is a stack trace, which tells an agent nothing about the circuit. The first line is
+            // "Unhandled exception: <type>: <message>".
+            var reason = message.Split('\n')[0].Split(": ", 3)[^1].Trim();
+            throw new McpException($"ssp {args[0]} failed: {reason} Call explain on the netlist to check the circuit.");
+        }
+
+        if (message.Length > 0)
+        {
+            throw new McpException(message);
         }
 
         return exitCode == 0 || output.ToString().Length > 0
