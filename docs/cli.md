@@ -166,10 +166,16 @@ The four tools match the four commands:
 
 | Tool | Arguments | Same as |
 |---|---|---|
-| `run` | `file`, `set` (list, optional) | `ssp run --json` |
 | `explain` | `file`, `set` (list, optional) | `ssp run` (the text report) |
-| `sweep` | `file`, `set` (`REF=V1,V2,...`) | `ssp sweep --json` |
+| `run` | `file`, `set` (list, optional), `nodes` (list, optional) | `ssp run --json`, for fewer nodes |
+| `sweep` | `file`, `set` (`REF=V1,V2,...`), `nodes` (list, optional) | `ssp sweep --json`, for fewer nodes |
 | `render` | `file`, `input`, `output`, `oversample` (optional), `ir` (optional) | `ssp render` |
+
+`run` and `sweep` give the frequency response of the input and output nodes only, and leave out the nodes and
+parts inside a subcircuit. This keeps a result small. `nodes` names other nodes, for example `["c1", "out"]`.
+`["all"]` gives the full JSON of the command.
+
+A relative path starts at the folder where the client started ssp. Tell the agent to use absolute paths.
 
 To register the server, add it to the MCP configuration of the client:
 

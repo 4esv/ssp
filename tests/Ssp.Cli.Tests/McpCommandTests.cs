@@ -172,7 +172,7 @@ public class McpCommandTests
         var all = Text(await client.CallToolAsync("run", Args(("file", file), ("nodes", "all"))));
         var wrong = await client.CallToolAsync("run", Args(("file", file), ("nodes", "zz")));
 
-        Assert.Equal(["in", "w3"], ResponseNodes(small));
+        Assert.Equal(["0", "in", "w3"], ResponseNodes(small));
         Assert.True(small.Length < 8_000, $"The result has {small.Length} characters.");
         Assert.Equal(["c1", "w3"], ResponseNodes(named));
         Assert.Equal(RunCommandTests.Stable(Cli("run", file, "--json")), RunCommandTests.Stable(all));
