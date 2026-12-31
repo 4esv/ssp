@@ -111,6 +111,20 @@ rotation = 0
 flip = false
 
 [[part]]
+ref = "RT1"
+x = 240.0
+y = 40.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RT2"
+x = 240.0
+y = 80.0
+rotation = 0
+flip = false
+
+[[part]]
 ref = "COUT"
 x = 160.0
 y = 80.0
