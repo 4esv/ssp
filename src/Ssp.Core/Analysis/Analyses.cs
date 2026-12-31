@@ -491,6 +491,12 @@ public static class Analyses
     // Unlike a breakpoint, a sample time does not cut the next step or the integration order.
     private sealed class SampleTrapezoidal(double period) : Trapezoidal
     {
+        // The part of a sample period below which the integration is of order 1.
+        // NOTE: The current of a capacitor is its charge difference divided by the step. In a very small step the rounding of the
+        // charge gives a current error above the solver tolerance. Order 2 keeps that error from step to step, so no larger step
+        // converges and the render stays on the smallest step. Order 1 drops the error at each step.
+        const double SmallStep = 1e-6;
+
         public override IIntegrationMethod Create(IBiasingSimulationState state) => new SampleInstance(this, state, period);
 
         private sealed class SampleInstance(Trapezoidal parameters, IBiasingSimulationState state, double period) : Instance(parameters, state)
@@ -498,6 +504,11 @@ public static class Analyses
             public override void Prepare()
             {
                 base.Prepare();
+                if (Delta < SmallStep * period)
+                {
+                    Order = 1;
+                }
+
                 var k = Math.Round(BaseTime / period);
                 var next = Math.Abs(BaseTime - (k * period)) <= 1e-9 * period ? (k + 1) * period : Math.Ceiling(BaseTime / period) * period;
                 if (BaseTime + Delta > next)
