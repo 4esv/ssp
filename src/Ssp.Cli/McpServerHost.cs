@@ -39,6 +39,7 @@ internal static class McpServerHost
         * ssp:knob RV1 log 0.5
         A knob RV1 is two resistors, RV1_1 (top to wiper) and RV1_2 (wiper to bottom). The tapers are linear, log and revlog, and the position is 0 to 1.
         Feed the input with a source, for example: V1 in 0 DC 0 AC 1. Give each transistor and diode a .model line, for example: .model QNPN NPN (IS=1e-14 BF=200). Start a transistor model name with a letter.
+        Give an op-amp model a positive and a negative supply around node 0, for example +4.5 V and -4.5 V for a 9 V battery. With 0 V and 9 V the solver finds no operating point.
 
         If there is no output: call explain. Read the diagnostics, then the DC voltages, then the response of each node from input to output. Look for a fault at the first node with a large drop.
         """;
