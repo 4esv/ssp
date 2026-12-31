@@ -132,16 +132,28 @@ public static class Analyses
 
     /// <summary>
     /// Computes the small-signal frequency response of a loaded circuit.
-    /// If no voltage source has an AC magnitude, the first voltage source is driven with 1 V AC.
+    /// If no source has an AC magnitude, the input source gets 1 V AC for this analysis. The input is the source on the
+    /// <c>ssp:input</c> node, or the first voltage source.
     /// </summary>
     public static AcResult FrequencyResponse(LoadedCircuit circuit, DecadeSweep sweep)
     {
         var frequencies = sweep.Frequencies();
-        var sources = circuit.Circuit.OfType<VoltageSource>().ToList();
-        if (sources.Count > 0 && sources.All(v => v.Parameters.AcMagnitude == 0))
+        var driven = circuit.Circuit.OfType<VoltageSource>().Any(v => v.Parameters.AcMagnitude != 0)
+            || circuit.Circuit.OfType<CurrentSource>().Any(i => i.Parameters.AcMagnitude != 0);
+        var input = driven ? null : InputSource(circuit);
+        input?.Parameters.AcMagnitude = 1.0;
+        try
         {
-            sources[0].Parameters.AcMagnitude = 1.0;
+            return FrequencyResponse(circuit, frequencies);
         }
+        finally
+        {
+            input?.Parameters.AcMagnitude = 0.0;
+        }
+    }
+
+    static AcResult FrequencyResponse(LoadedCircuit circuit, IReadOnlyList<double> frequencies)
+    {
 
         var ac = new AC("ac", frequencies);
         var exports = circuit.NodeNames.ToDictionary(n => n, n => new ComplexVoltageExport(ac, n), StringComparer.Ordinal);
@@ -181,11 +193,7 @@ public static class Analyses
     {
         var frequencies = sweep.Frequencies();
         var sources = circuit.Circuit.OfType<VoltageSource>().ToList();
-        var input = (circuit.Directives.Input is { } inNode
-                ? sources.FirstOrDefault(v => string.Equals(v.Nodes[0], inNode, StringComparison.Ordinal))
-                : null)
-            ?? sources.FirstOrDefault();
-        if (input is null)
+        if (InputSource(circuit) is not { } input)
         {
             return new ZResult([], [], [], [new Diagnostic(Severity.Warning, "Impedance needs a voltage source as the input.", null)]);
         }
@@ -208,7 +216,7 @@ public static class Analyses
             input.Parameters.AcMagnitude = 1.0;
             var acIn = new AC("zin", frequencies);
             var current = new ComplexPropertyExport(acIn, input.Name, "i");
-            var inVoltage = new ComplexVoltageExport(acIn, input.Nodes[0]);
+            var inVoltage = new ComplexVoltageExport(acIn, input.Nodes[0], input.Nodes[1]);
             foreach (var _ in acIn.Run(circuit.Circuit, AC.ExportSmallSignal))
             {
                 // SPICE sign: the source current is positive into the positive pin, so the load current is its negative.
@@ -244,6 +252,17 @@ public static class Analyses
         }
 
         return new ZResult(frequencies, zin, zout, []);
+    }
+
+    /// <summary>The voltage source with a pin on the <c>ssp:input</c> node, the plus pin first. If there is none, the first voltage source.</summary>
+    static VoltageSource? InputSource(LoadedCircuit circuit)
+    {
+        var sources = circuit.Circuit.OfType<VoltageSource>().ToList();
+        return circuit.Directives.Input is { } node
+            ? sources.FirstOrDefault(v => string.Equals(v.Nodes[0], node, StringComparison.Ordinal))
+                ?? sources.FirstOrDefault(v => string.Equals(v.Nodes[1], node, StringComparison.Ordinal))
+                ?? sources.FirstOrDefault()
+            : sources.FirstOrDefault();
     }
 
     /// <summary>
