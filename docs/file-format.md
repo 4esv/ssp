@@ -22,10 +22,10 @@ ssp reads directives from comment lines in the netlist. Other SPICE tools ignore
 
 Rules:
 
-- A directive line starts with `* ssp:`, with one space after the star. Leading white space is allowed.
-- The name `<part>` of a knob or a switch starts with `R`, for example `RV1`, because its parts are resistors.
+- A directive line starts with `* ssp:` at the start of the line. Leading white space is allowed.
 - `<pos>` is a number. For `knob`, it is the fraction of the turn, from 0 (0%) to 1 (100%). For `switch`, it is
   a whole number, the throw that is closed.
+- The name `<part>` of a knob or a switch starts with `R`, for example `RV1`, because its parts are resistors.
 - `<taper>` of a `knob` is `linear`, `log` or `revlog`. At the half-way position, the share below the wiper is
   50% for `linear`, 10% for `log` and 90% for `revlog`.
 - An unknown directive, or a directive with the wrong arguments, gives a diagnostic with severity warning.
@@ -45,10 +45,6 @@ R1 in out 10k
 C1 out 0 10n
 .end
 ```
-
-- The first line is the title of the netlist. ssp reads no part from it, so do not start a file with a part.
-- Node `0` is ground. Each circuit needs it.
-- `.end` is optional.
 
 ## Expressions
 
