@@ -87,6 +87,18 @@ public class ProjectStoreTests
     }
 
     [Fact]
+    public async Task ADuplicateKeepsTheSampleAndTheView()
+    {
+        var store = Store();
+        var project = ProjectStore.New("Fuzz", "R1 a 0 1k\n", Layout) with { View = "1.5 10 -20", Sample = "bass" };
+        await store.Save(project);
+
+        var copy = await store.Load((await store.Duplicate(project.Id))!.Id);
+
+        Assert.Equal(("1.5 10 -20", "bass"), (copy!.View, copy.Sample));
+    }
+
+    [Fact]
     public async Task ACorruptEntryIsSkipped()
     {
         var store = Store();
