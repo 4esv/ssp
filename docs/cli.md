@@ -22,7 +22,7 @@ export DOTNET_ROOT="$(brew --prefix dotnet)/libexec"
 | 1 | An error. A file is missing, an option is wrong, a value is not a number, a diagnostic has the severity error, or a render fails. |
 
 An error prints one line on standard error. The exception is a circuit with errors: `run` and `sweep` print
-the report, and `render` prints the message of each error.
+the report, and `render` prints one line for each error, with the line number in the netlist.
 
 ## Number syntax
 
@@ -137,7 +137,8 @@ ssp render <file> --in <in.wav> --out <out.wav> [--oversample N] [--ir <ir.wav>]
 | `--ir <ir.wav>` | An impulse response, for example a speaker cabinet. The output is convolved with its first channel. It must have the same sample rate as the input. |
 
 `render` is a transient analysis. It feeds the samples of the input to the `ssp:input` node and records the
-voltage of the `ssp:output` node (or `out`). A netlist with no `ssp:input` line gives an error.
+voltage of the `ssp:output` node (or `out`). A netlist with no `ssp:input` line gives an error. `run` does not
+need that line, so a netlist can work with `run` and stop `render`.
 The nonlinear parts work, so a clipper clips. Each channel is rendered on its own. The output is a 24-bit WAV
 file with the sample rate and the length of the input. `render` runs the same checks as `run`.
 
@@ -212,6 +213,11 @@ ssp sweep circuits/fixtures/rc-lowpass.cir --set R1=1k,4k7 --json
 |---|---|
 | You must install or update .NET to run this application. | .NET is from Homebrew, and the system found an old .NET in another folder first. Set `DOTNET_ROOT` as shown above. |
 | File X does not exist. | The path is wrong. |
+| X is not a netlist. | The file is audio or another file that is not text. Put the netlist before the options, and the audio after `--in`. |
+| Cannot read X: Not a WAV file. | The file has another format, for example MP3. Save it as a 16-bit or 24-bit WAV file. |
+| Cannot read X: Unsupported WAV format. | Save the audio as a 16-bit or 24-bit PCM WAV file, mono or stereo. |
+| The netlist has no ssp:input line. | Add a line such as `* ssp:input in` with the node where the guitar goes in. |
+| The netlist has no ssp:output line and no node 'out'. | Add a line such as `* ssp:output n3` with the node that you hear. |
 | Override 'X' must have the form REF=VALUE. | Write `--set R1=4k7`. |
 | Override 'X' has a value that is not a SPICE number. | See [Number syntax](#number-syntax). |
 | Unknown part reference X. | The circuit has no part with that name. |

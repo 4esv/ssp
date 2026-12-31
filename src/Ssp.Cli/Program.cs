@@ -55,9 +55,8 @@ public static class Program
         command.SetAction(parseResult =>
         {
             var path = parseResult.GetValue(file)!;
-            if (CheckFile(path) is { } problem)
+            if (ReadNetlist(path, parseResult.InvocationConfiguration.Error) is not { } netlist)
             {
-                parseResult.InvocationConfiguration.Error.WriteLine(problem);
                 return 1;
             }
 
@@ -72,7 +71,7 @@ public static class Program
                 return 1;
             }
 
-            var result = Runner.Run(File.ReadAllText(path.FullName), new RunOptions(overrides: overrides) { BaseDirectory = path.DirectoryName, Parts = ShippedParts });
+            var result = Runner.Run(netlist, new RunOptions(overrides: overrides) { BaseDirectory = path.DirectoryName, Parts = ShippedParts });
             var text = parseResult.GetValue(json) ? result.ToJson() : Report.Render(result);
             output.Write(text);
             if (!text.EndsWith('\n'))
@@ -104,9 +103,8 @@ public static class Program
         command.SetAction(parseResult =>
         {
             var path = parseResult.GetValue(file)!;
-            if (CheckFile(path) is { } problem)
+            if (ReadNetlist(path, parseResult.InvocationConfiguration.Error) is not { } netlist)
             {
-                parseResult.InvocationConfiguration.Error.WriteLine(problem);
                 return 1;
             }
 
@@ -122,7 +120,6 @@ public static class Program
                 return 1;
             }
 
-            var netlist = File.ReadAllText(path.FullName);
             var runs = values
                 .Select(v => (v.Text, v.Override, Result: Runner.Run(netlist, new RunOptions(overrides: [v.Override]) { BaseDirectory = path.DirectoryName, Parts = ShippedParts })))
                 .ToList();
@@ -198,7 +195,12 @@ public static class Program
                 return 1;
             }
 
-            var circuit = NetlistLoader.Load(File.ReadAllText(path.FullName), path.DirectoryName);
+            if (ReadNetlist(path, error) is not { } netlist)
+            {
+                return 1;
+            }
+
+            var circuit = NetlistLoader.Load(netlist, path.DirectoryName);
             var diagnostics = circuit.Diagnostics.ToList();
             if (!diagnostics.Any(d => d.Severity == Severity.Error))
             {
@@ -211,24 +213,32 @@ public static class Program
             var errors = diagnostics.Where(d => d.Severity == Severity.Error).ToList();
             if (errors.Count > 0)
             {
-                errors.ForEach(d => error.WriteLine(d.Message));
+                errors.ForEach(d => error.WriteLine(d.Line is { } line ? $"Line {line}: {d.Message}" : d.Message));
+                return 1;
+            }
+
+            if (circuit.Directives.Input is null)
+            {
+                error.WriteLine("The netlist has no ssp:input line, so the render has no place to put the audio in. "
+                    + "Add a line with the input node, for example: * ssp:input in");
+                return 1;
+            }
+
+            if (circuit.Directives.Output is null && !circuit.NodeNames.Contains("out", StringComparer.Ordinal))
+            {
+                error.WriteLine("The netlist has no ssp:output line and no node 'out', so the render has nothing to record. "
+                    + "Add a line with the output node, for example: * ssp:output n3");
                 return 1;
             }
 
             WavData rendered;
             try
             {
-                WavData wav;
-                using (var stream = inPath.OpenRead())
-                {
-                    wav = Wav.Read(stream);
-                }
-
+                var wav = ReadWav(inPath);
                 double[]? ir = null;
                 if (irPath is not null)
                 {
-                    using var stream = irPath.OpenRead();
-                    var irWav = Wav.Read(stream);
+                    var irWav = ReadWav(irPath);
                     if (irWav.SampleRate != wav.SampleRate)
                     {
                         error.WriteLine(
@@ -248,7 +258,7 @@ public static class Program
                 };
             }
             catch (Exception e) when (e is InvalidDataException or NotSupportedException or InvalidOperationException
-                or ArgumentException or EndOfStreamException)
+                or ArgumentException or IOException or UnauthorizedAccessException)
             {
                 error.WriteLine(e.Message);
                 return 1;
@@ -294,6 +304,51 @@ public static class Program
         Directory.Exists(file.FullName) ? $"{file.FullName} is a directory, not a file."
         : file.Exists ? null
         : $"File {file.FullName} does not exist.";
+
+    /// <summary>Reads the text of a netlist. Writes one line to <paramref name="error"/> and gives null when the file has no netlist.</summary>
+    private static string? ReadNetlist(FileInfo file, TextWriter error)
+    {
+        var problem = CheckFile(file);
+        if (problem is null)
+        {
+            try
+            {
+                var text = File.ReadAllText(file.FullName);
+                if (!text.Contains('\0'))
+                {
+                    return text;
+                }
+
+                problem = $"{file.FullName} is not a netlist. It is not a text file. The first file must be a netlist, for example pedal.cir.";
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                problem = $"Cannot read {file.FullName}: {e.Message}";
+            }
+        }
+
+        error.WriteLine(problem);
+        return null;
+    }
+
+    /// <summary>Reads a WAV file. An exception for a bad file names the file and the formats to use.</summary>
+    private static WavData ReadWav(FileInfo file)
+    {
+        const string Fix = "Save the audio as a 16-bit or 24-bit PCM WAV file, mono or stereo.";
+        try
+        {
+            using var stream = file.OpenRead();
+            return Wav.Read(stream);
+        }
+        catch (EndOfStreamException e)
+        {
+            throw new InvalidDataException($"Cannot read {file.FullName}: the WAV file is incomplete. {Fix}", e);
+        }
+        catch (Exception e) when (e is InvalidDataException or NotSupportedException)
+        {
+            throw new InvalidDataException($"Cannot read {file.FullName}: {e.Message} {Fix}", e);
+        }
+    }
 
     /// <summary>Parses <c>R1=4k7,10k,22k</c> into the part and one override for each value.</summary>
     private static (string Part, List<(string Text, Override Override)> Values) ParseSweep(string text)
