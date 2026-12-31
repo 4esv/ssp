@@ -1,0 +1,20 @@
+* provenance: LM13700 dual operational transconductance amplifiers datasheet SNOSBW2F (revised November 2015), Texas Instruments, https://www.ti.com/lit/gpn/lm13700; typical column, VS = +-15 V, TA = 25 C, read 2026-12-31 from a text extraction of the PDF. One of the two amplifiers, without the Darlington buffer
+* fit: the output current is IABC * tanh(V(inp,inn) / (2 Vt)), the law of a bipolar differential pair. It gives gm = IABC / (2 Vt) = 9.7 mS at IABC = 500 uA (sheet 9600 umho typical, 6700 to 13000) and a peak output current equal to IABC (sheet 5 uA at 5 uA, 500 uA at 500 uA)
+* fit: the output stops 0.8 V below V+ and 0.6 V above V- (sheet +14.2 V and -14.4 V typical). The input bias current is 0.4 uA at IABC = 500 uA (sheet typical)
+* fit: the IABC pin is two junctions above V-. It is at 1.4 V for 500 uA, from the bias example of the sheet (DERIVED). Set the current with a resistor to the pin
+* fit: limits of the model: no linearizing diodes, no buffer, no offset (0.4 mV typical) and no bandwidth limit (2 MHz in the sheet). The input resistance comes from the input bias current and is 129 kOhm at 500 uA; the sheet gives 26 kOhm typical and 10 kOhm min
+* author: 4esv
+* license: MIT
+
+* Pins: inp inn out iabc vcc vee. Rs reads the bias current: 1 ohm, so 1 V is 1 A.
+.subckt LM13700 inp inn out iabc vcc vee
+Rs iabc s 1
+D1 s m DBIAS
+D2 m vee DBIAS
+.model DBIAS D(IS=8.8e-16)
+Bo vee out I={V(iabc,s)*tanh(V(inp,inn)*19.3312)}
+Bp inp vee I={V(iabc,s)*0.0008*(1+tanh(V(inp,inn)*19.3312))}
+Bn inn vee I={V(iabc,s)*0.0008*(1-tanh(V(inp,inn)*19.3312))}
+Bh out vcc I={0.05*(V(out)-V(vcc)+0.8+sqrt((V(out)-V(vcc)+0.8)*(V(out)-V(vcc)+0.8)+0.000001))}
+Bl vee out I={0.05*(V(vee)+0.6-V(out)+sqrt((V(vee)+0.6-V(out))*(V(vee)+0.6-V(out))+0.000001))}
+.ends LM13700

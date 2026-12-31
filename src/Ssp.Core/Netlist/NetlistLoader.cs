@@ -16,14 +16,16 @@ public static partial class NetlistLoader
     /// </summary>
     public static LoadedCircuit Load(string netlist, string? baseDirectory = null)
     {
+        netlist = NetlistText.LineFeeds(netlist);
         var diagnostics = new List<Diagnostic>();
         var circuit = new Circuit();
         var subcircuits = new List<SubcircuitInstance>();
         var subcircuitPins = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+        IReadOnlyDictionary<string, string> nodeNames = new Dictionary<string, string>();
         var relativeIncludeLines = RelativeIncludeLines(netlist);
         try
         {
-            var parsed = new SpiceNetlistParser().ParseNetlist(QuoteIncludes(netlist, baseDirectory));
+            var parsed = new SpiceNetlistParser().ParseNetlist(QuoteIncludes(NetlistText.Normalize(netlist), baseDirectory));
             // NOTE: #408: a .subckt with no .ends makes the parser report a syntax error at .END. Name the .subckt instead.
             if (OpenSubcircuit(netlist) is { } open)
             {
@@ -43,22 +45,43 @@ public static partial class NetlistLoader
             }
 
             // NOTE: These checks come first, so the message names the line and the part. They replace the engine message for the same mistake.
-            if (diagnostics.Count == 0)
+            var parses = diagnostics.Count == 0;
+            if (parses)
             {
+                diagnostics.AddRange(OtherSettings.Remove(parsed.FinalModel.Statements));
+                NetlistValues.Rewrite(parsed.FinalModel.Statements);
+                nodeNames = NetlistNodes.Rewrite(parsed.FinalModel.Statements);
+                diagnostics.AddRange(LineChecks.Run(netlist, parsed.FinalModel.Statements));
                 diagnostics.AddRange(NetlistChecks.Run(parsed.FinalModel.Statements));
             }
 
-            if (!diagnostics.Any(d => d.Severity == Severity.Error))
+            // NOTE: a mistake in one part keeps the other parts, so the editor can draw them. The engine messages are then for the same mistake.
+            var mistake = diagnostics.Any(d => d.Severity == Severity.Error);
+            if (parses)
             {
-                var model = new SpiceSharpReader().Read(parsed.FinalModel);
-                circuit = model.Circuit;
-                BindModels(parsed.FinalModel.Statements, circuit, subcircuitPins);
-                // NOTE: #482: the engine derives some operators and functions wrongly.
-                BehavioralMath.Correct(circuit);
-                subcircuits.AddRange(Subcircuits(parsed.FinalModel.Statements.OfType<ParsedComponent>()));
-                foreach (var error in model.ValidationResult.Errors)
+                try
                 {
-                    diagnostics.Add(new Diagnostic(Severity.Error, error.Message, error.LineInfo?.LineNumber));
+                    var model = new SpiceSharpReader().Read(parsed.FinalModel);
+                    circuit = model.Circuit;
+                    BindModels(parsed.FinalModel.Statements, circuit, subcircuitPins);
+                    // NOTE: #482: the engine derives some operators and functions wrongly.
+                    BehavioralMath.Correct(circuit);
+                    // NOTE: #521: the engine leaves the conductance of RD and RS of a JFET model at 0 until this call, so the channel is open.
+                    foreach (var jfet in circuit.OfType<JFETModel>())
+                    {
+                        jfet.Parameters.CalculateDefaults();
+                    }
+                    subcircuits.AddRange(Subcircuits(parsed.FinalModel.Statements.OfType<ParsedComponent>()));
+                    if (!mistake)
+                    {
+                        diagnostics.AddRange(OtherSettings.Explain(parsed.FinalModel.Statements,
+                            model.ValidationResult.Errors.Select(e => new Diagnostic(Severity.Error, e.Message, e.LineInfo?.LineNumber)).ToList()));
+                        diagnostics.AddRange(ValueChecks.ZeroResistors(parsed.FinalModel.Statements, circuit));
+                    }
+                }
+                catch (Exception) when (mistake)
+                {
+                    // The diagnostics have the mistake that stops the reader.
                 }
             }
         }
@@ -79,7 +102,18 @@ public static partial class NetlistLoader
         var directives = DirectiveParser.Parse(netlist);
         diagnostics.AddRange(directives.Diagnostics);
 
-        return new LoadedCircuit(circuit, nodes, diagnostics, directives.Directives, subcircuits, subcircuitPins);
+        return new LoadedCircuit(circuit, nodes, diagnostics, WithNodeNames(directives.Directives, nodeNames), subcircuits, subcircuitPins);
+    }
+
+    // The directives name a node in any case. The analyses use the node out when no directive names the output, so give them OUT also.
+    private static Directives WithNodeNames(Directives directives, IReadOnlyDictionary<string, string> nodeNames)
+    {
+        var output = directives.Output ?? (nodeNames.TryGetValue("out", out var name) && name != "out" ? name : null);
+        return directives with
+        {
+            Input = directives.Input is { } input ? nodeNames.GetValueOrDefault(input, input) : null,
+            Output = output is null ? null : nodeNames.GetValueOrDefault(output, output),
+        };
     }
 
     // NOTE: #365: the line numbers of the .include lines whose path is relative, so a not-found message can name the rule.

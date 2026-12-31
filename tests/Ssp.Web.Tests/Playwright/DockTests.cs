@@ -37,6 +37,16 @@ public class DockTests
         var layout = page.Locator(".dock-layout");
         await Assertions.Expect(layout).ToHaveAttributeAsync("data-tree", new Regex(@"^row\(0\.33 tabs\(knobs\*\), "));
         await Assertions.Expect(tab).ToBeFocusedAsync();
+        // NOTE: By keyboard: an arrow key shows the next tab of the group, and a hidden tab gives the focus to the tab that shows.
+        var plots = page.Locator(".dock-tab[data-panel=plots]");
+        var results = page.Locator(".dock-tab[data-panel=results]");
+        await plots.FocusAsync();
+        await page.Keyboard.PressAsync("ArrowRight");
+        await Assertions.Expect(results).ToBeFocusedAsync();
+        await Assertions.Expect(results).ToHaveAttributeAsync("aria-selected", "true");
+        await page.Locator(".dock-close[aria-label='Hide Results']").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(plots).ToBeFocusedAsync();
         var knobs = (await page.Locator(".dock-panel[data-panel=knobs]").BoundingBoxAsync())!;
         var after = (await text.BoundingBoxAsync())!;
         Assert.True(knobs.X < after.X, $"Knobs is at x = {knobs.X}, the player is at x = {after.X}.");

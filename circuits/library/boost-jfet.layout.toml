@@ -1,0 +1,103 @@
+# Hand layout of boost-jfet.cir: the signal goes left to right, the 9 V rail is at the top and ground at the bottom.
+
+[[part]]
+ref = "V1"
+x = 0.0
+y = 140.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C1"
+x = 30.0
+y = 140.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R1"
+x = 130.0
+y = 170.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "J1"
+x = 180.0
+y = 140.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R2"
+x = 220.0
+y = 30.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "VCC"
+x = 220.0
+y = 30.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "R3"
+x = 220.0
+y = 190.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C2"
+x = 280.0
+y = 190.0
+rotation = 270
+flip = false
+
+[[part]]
+ref = "C3"
+x = 250.0
+y = 100.0
+rotation = 0
+flip = false
+
+[[part]]
+ref = "RV1_1"
+x = 340.0
+y = 100.0
+rotation = 270
+flip = false
+
+[[wire]]
+net = "in"
+points = [[0.0, 140.0], [30.0, 140.0]]
+
+[[wire]]
+net = "g"
+points = [[90.0, 140.0], [180.0, 140.0]]
+
+[[wire]]
+net = "g"
+points = [[130.0, 140.0], [130.0, 170.0]]
+
+[[wire]]
+net = "d"
+points = [[220.0, 90.0], [220.0, 110.0]]
+
+[[wire]]
+net = "d"
+points = [[220.0, 100.0], [250.0, 100.0]]
+
+[[wire]]
+net = "s"
+points = [[220.0, 170.0], [220.0, 190.0]]
+
+[[wire]]
+net = "s"
+points = [[220.0, 180.0], [280.0, 180.0], [280.0, 190.0]]
+
+[[wire]]
+net = "v"
+points = [[310.0, 100.0], [340.0, 100.0]]
