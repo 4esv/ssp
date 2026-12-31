@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Ssp.Core.Netlist;
 
 namespace Ssp.Core.Tests;
 
@@ -112,6 +113,115 @@ public sealed partial class DocsLintTests
         }
 
         Assert.Empty(broken);
+    }
+
+    [GeneratedRegex(@"^(#+) (.+)$")]
+    private static partial Regex Heading();
+
+    // The headings of a document, without the lines of a code block.
+    static List<(int Level, string Text)> Headings(string doc)
+    {
+        var headings = new List<(int, string)>();
+        var code = false;
+        foreach (var line in File.ReadAllLines(Path.Combine(Root, doc)))
+        {
+            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal)) code = !code;
+            else if (!code && Heading().Match(line) is { Success: true } m) headings.Add((m.Groups[1].Length, m.Groups[2].Value.Trim()));
+        }
+        return headings;
+    }
+
+    // The address of a heading on GitHub: small letters, no punctuation, and a hyphen for each space.
+    static string Slug(string heading) =>
+        string.Concat(heading.ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_')).Replace(' ', '-');
+
+    [Fact]
+    public void Every_link_to_a_heading_points_to_a_heading()
+    {
+        var broken = new List<string>();
+        foreach (var doc in Docs())
+        {
+            foreach (Match match in Link().Matches(File.ReadAllText(Path.Combine(Root, doc))))
+            {
+                var url = match.Groups[1].Value.Split(' ')[0];
+                if (url.Contains("://", StringComparison.Ordinal) || url.Split('#') is not [var file, var heading]) continue;
+                var target = file.Length == 0 ? doc : Path.GetRelativePath(Root, Path.Combine(Root, Path.GetDirectoryName(doc) ?? "", file));
+                if (!target.EndsWith(".md", StringComparison.Ordinal) || !File.Exists(Path.Combine(Root, target))) continue;
+                if (!Headings(target).Any(h => Slug(h.Text) == heading)) broken.Add($"{doc}: {url}");
+            }
+        }
+
+        Assert.Empty(broken);
+    }
+
+    [Fact]
+    public void Each_doc_has_one_title_and_plain_headings()
+    {
+        var wrong = new List<string>();
+        foreach (var doc in Docs())
+        {
+            var headings = Headings(doc);
+            if (headings.Count(h => h.Level == 1) != 1 || headings[0].Level != 1) wrong.Add($"{doc}: it needs one title, at the top");
+            foreach (var (before, now) in headings.Zip(headings.Skip(1)))
+                if (now.Level > before.Level + 1) wrong.Add($"{doc}: '{now.Text}' skips a level");
+            wrong.AddRange(headings.Where(h => h.Text[^1] is '.' or ':' or '#' || h.Text.EndsWith("(done)", StringComparison.Ordinal))
+                .Select(h => $"{doc}: '{h.Text}' has an end that is not a title"));
+        }
+
+        Assert.Empty(wrong);
+    }
+
+    [GeneratedRegex(@"^(?<indent> *)```spice\n(?<text>.*?)^ *```", RegexOptions.Singleline | RegexOptions.Multiline)]
+    private static partial Regex Spice();
+
+    /// <summary>A block with an end line is a whole circuit, so a reader can save it and run it.</summary>
+    [Fact]
+    public void Each_whole_netlist_in_a_doc_runs_with_no_error_and_no_warning()
+    {
+        var wrong = new List<string>();
+        var count = 0;
+        foreach (var doc in Docs())
+        {
+            foreach (Match block in Spice().Matches(File.ReadAllText(Path.Combine(Root, doc))))
+            {
+                var text = string.Join('\n', block.Groups["text"].Value.Split('\n').Select(l => l.Trim()));
+                if (!text.Contains("\n.end", StringComparison.OrdinalIgnoreCase)) continue;
+                count++;
+                var result = Runner.Run(text, new RunOptions { BaseDirectory = Root });
+                wrong.AddRange(result.Diagnostics.Where(d => d.Severity != Severity.Info).Select(d => $"{doc}: {d.Message}"));
+            }
+        }
+
+        Assert.Empty(wrong);
+        Assert.True(count > 1, "The test found no netlist in the documents.");
+    }
+
+    static readonly string FileFormat = File.ReadAllText(Path.Combine(Root, "docs", "file-format.md"));
+
+    [Fact]
+    public void The_file_format_names_each_directive()
+    {
+        string[] known = ["title", "input", "output", "knob", "switch", "part"];
+        var named = Regex.Matches(FileFormat, @"^\| `\* ssp:(\w+)", RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(known, named);
+        foreach (var name in named)
+            Assert.DoesNotContain(DirectiveParser.Parse($"* ssp:{name}").Diagnostics, d => d.Message.StartsWith("Unknown", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Each_function_of_the_file_format_works_in_a_behavioral_source()
+    {
+        // NOTE: The number of arguments is not the same for each function, so one of these calls must work.
+        string[] arguments = ["0.6", "0.6,0.5", "0.6,0.5,0.1", "0.6,0,0,1,1"];
+        var section = FileFormat[FileFormat.IndexOf("## Expressions", StringComparison.Ordinal)..];
+        var functions = section.Split('\n').Where(l => l.StartsWith('|') && !l.Contains("Operators", StringComparison.Ordinal)).Take(8)
+            .SelectMany(l => Regex.Matches(l, "`([a-z][a-z0-9]*)[`(]").Select(m => m.Groups[1].Value)).Distinct().ToList();
+        Assert.Contains("atan2", functions);
+        Assert.Contains("table", functions);
+
+        bool Works(string call) => !Runner.Run($"* t\nR1 out 0 1k\nV1 in 0 1\nR2 in 0 1k\nB1 out 0 V={{{call}}}\n.end\n", new RunOptions())
+            .Diagnostics.Any(d => d.Severity == Severity.Error);
+        Assert.All(functions, f => Assert.True(arguments.Any(a => Works($"{f}({a})")), $"The function {f} does not work."));
     }
 
     [Fact]
