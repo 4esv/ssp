@@ -215,6 +215,8 @@ body:has(.editor) { padding: 0; }
     button, .project-import, .virtual-amp summary { min-width: 2.75rem; min-height: 2.75rem; }
     .schematic-zoom button, .schematic-tools button, .projects-toggle, .project-name, .zoom-level, .open-netlist { min-width: 2.75rem; min-height: 2.75rem; }
     .palette-item, .schematic-editor .problem-item { min-height: 2.75rem; } .shortcut-sheet a, label:has(.show-internal) { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; } .calculator-panel select, .calculator-panel input, .calculator-panel .write { min-height: 2.75rem; box-sizing: border-box; }
+    /* NOTE: The strip clips what is higher than it. A border takes a finger on 24 px, over the panels and not over the tabs. */
+    .dock-layout { --dock-tab-height: 2.75rem; } .dock-splitter { touch-action: none; } .dock-splitter::before { content: ""; position: absolute; inset: 0 -9px; } .dock-splitter.column::before { inset: -18px 0 0; }
     .dock-close, .dock-tab, .dock-menu-btn, .dock-float-dock, .dock-bar button, .dock-menu button { min-width: 2.75rem; min-height: 2.75rem; }
 }
 /* NOTE: On a narrow screen the schematic is the whole screen, the palette is two rows, and the bottom bar opens one other panel over it. */
