@@ -45,6 +45,12 @@ C1 out 0 10n
 .end
 ```
 
+## Nodes
+
+- `0` is ground. `gnd` is the same node, in upper case or lower case. A subcircuit that declares a pin with the
+  name `gnd` uses its own pin.
+- A node name has no case: `in` and `IN` are one node. ssp shows the first spelling in the netlist.
+
 ## Values
 
 The value of a part is a number, an optional scale suffix and an optional unit, for example `10k`, `100nF` or
