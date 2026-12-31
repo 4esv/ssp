@@ -18,35 +18,27 @@ Hearing the circuit is a core feature, not an extra. The CLI writes the audio to
 | `Ssp.Core` | Loads circuits, runs analyses, and makes results. It references the engine packages. |
 | `Ssp.Cli` | The `ssp` command. It reads files, calls `Ssp.Core`, and writes text or JSON. |
 | `Ssp.Web` | A static Blazor WebAssembly app. It calls `Ssp.Core` in the browser through a simulation host. |
+| `tools/Ssp.DocsGen` | Turns the user documents into the pages at `/docs/`. The publish of `Ssp.Web` runs it. |
 
 `Ssp.Cli` and `Ssp.Web` do not reference each other.
 Only `Ssp.Core` references the engine packages.
 
 ## Data flow
 
-1. The user gives a netlist (`.cir`) and, as an option, a layout file (`<name>.layout.toml`).
+1. The user gives a netlist (`.cir`). In the web app, a layout file (`<name>.layout.toml`) can give the places of the parts.
 2. `Runner.Run` loads the netlist into an engine circuit.
-3. `Runner.Run` sets the overrides from `RunOptions`.
+3. `Runner.Run` sets the knobs and the switches from the directives, then the overrides from `RunOptions`.
 4. `Runner.Run` checks the circuit with the diagnostic rules. An error from the loader, the overrides or the rules stops the pipeline here. The analyses do not run.
 5. `Runner.Run` runs the operating point. A solver failure gives a diagnostic and stops the pipeline.
-6. `Runner.Run` runs the frequency response and the impedance over the sweep from `RunOptions`.
+6. `Runner.Run` runs the frequency response over the sweep from `RunOptions`. With an output node, it also runs the impedance. With an output node and an `ssp:input` line, it also runs the noise.
 7. `Runner.Run` returns one `RunResult`. It holds each analysis, the diagnostics and the time of each section in milliseconds. An analysis that did not run is null.
-8. `Ssp.Core` renders an audio clip through the circuit.
+8. `Analyses.Render` renders an audio clip through the circuit. It is a transient analysis, separate from `Runner.Run`.
 9. `Ssp.Cli` writes the result as text or JSON and the audio as WAV. `Ssp.Web` shows the result and plays the audio.
 
 ## MCP tools
 
-`ssp mcp` serves the CLI tools to agents over MCP on standard input and output. No other transport exists.
-Each tool calls the matching command, so its text is the text of the command.
-
-| Tool | Arguments | Returns |
-|---|---|---|
-| `run` | `file`, `set` (optional) | The result JSON. The same as `ssp run --json`. |
-| `explain` | `file`, `set` (optional) | The plain-English report. The same as `ssp run`. |
-| `sweep` | `file`, `set` | The series JSON. The same as `ssp sweep --json`. |
-| `render` | `file`, `input`, `output`, `oversample` (optional), `ir` (optional) | A line that names the output file. The same as `ssp render`. |
-
-A command that writes to the error stream, for example when a file does not exist, gives a tool error.
+`ssp mcp` serves the CLI commands to agents over MCP on standard input and output. No other transport exists.
+[ssp mcp](cli.md#ssp-mcp) lists the tools and their arguments.
 
 ## No backend
 
@@ -71,6 +63,12 @@ The workflow reads each host detail from repository secrets:
 When `SSP_DEPLOY_HOST` or `SSP_DEPLOY_KEY` is absent, the workflow skips the deploy step.
 The workflow copies into the root of the remote target. The host maps that root to the site folder.
 
+## Documents
+
+The publish step runs `tools/Ssp.DocsGen` into `wwwroot/docs`. `DocsGenerator.Fixed` lists the documents that become a page: `docs/index.md`, `docs/web.md`, `docs/cli.md`, `docs/file-format.md` and `models/README.md`.
+Each page has a Markdown copy and a plain text copy beside it. A link to another file of the repository goes to GitHub.
+A link to a file that does not exist stops the publish.
+
 ## Smoke check
 
 After the copy, the workflow runs `scripts/smoke-live.sh "$SSP_LIVE_URL"`. `SSP_LIVE_URL` is a repository variable, for example `https://ssp.aesv.io`.
@@ -79,6 +77,7 @@ The script uses curl. It checks these items and prints each failing URL:
 
 - `/` returns 200 and its `<title>` names the app.
 - `/editor` and `/gallery` return 200.
+- `/docs/index.html` returns 200 and names `docs.css`.
 - The first fingerprinted `_framework/dotnet.*.js` named in the page returns 200.
 - Each style sheet of the site named in the page returns 200.
 - The `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers are present.
@@ -102,17 +101,17 @@ The host sends no `Cache-Control`, so a browser keeps `index.html` for a tenth o
 
 ## Host boundary
 
-The UI calls `ISimulationHost` in `Ssp.Web.Hosting`. The UI does not call `Ssp.Core` directly.
-The interface has `Run`, `Render`, `Sweep` and `Versions`. Each method returns a `Task`.
+The UI calls `ISimulationHost` in `Ssp.Web.Hosting` for each analysis and each render. No component calls `Runner` or `Analyses`.
+Components use `Ssp.Core` directly for work with no solver: the netlist loader, the directives, the layout, the parts table and the WAV reader.
+The interface has `Run`, `Render`, `CancelRender`, `Convolve`, `Sweep` and `Versions`. Each method except `CancelRender` returns a `Task`.
 `Program.cs` registers the host for dependency injection. Components get the host with `@inject`.
 `InProcessSimulationHost` calls `Ssp.Core` on the calling thread. In the browser, a long run blocks the page.
 `InProcessSimulationHost.Render` throws `NotSupportedException`. `Ssp.Core` has a transient render (`Analyses.Render`, #7), but this host does not call it. The worker host renders (see below).
-No `.razor` file names `Ssp.Core`.
 
-## Worker boundary (done)
+## Worker boundary
 
 Long simulations run in a Web Worker so that the page continues to respond.
-`WorkerSimulationHost` implements `ISimulationHost`. `Program.cs` registers it. The UI did not change.
+`WorkerSimulationHost` implements `ISimulationHost`, and `IMonitorHost` for the live monitor. `Program.cs` registers it.
 
 | Part | Role |
 |---|---|
@@ -125,7 +124,7 @@ The worker uses the boot API of the `wasmbrowser` template on the `_framework` f
 The page gives the worker the fingerprinted URL of `dotnet.js` from its import map, because a worker has no import map.
 The worker sets `globalThis.dotnetSidecar = true` before it imports `dotnet.js`. Without the flag, `dotnet.js` takes a worker that has `onmessage` for a runtime thread, and the start never ends.
 
-`Render` and `Versions` run in the worker. `Run` and `Sweep` stay on the calling thread: they take milliseconds, and Ssp.Web has no reader for the run result JSON yet.
+`Render`, `Convolve`, `Versions` and the live monitor run in the worker. `Run` and `Sweep` stay on the calling thread: they take milliseconds, and Ssp.Web has no reader for the run result JSON yet.
 `WorkerHostTests` clicks the page during a render of about 10 s and measures the response. The [benchmarks](benchmarks.md#worker) have the numbers and the payload size.
 
 ### Worker block size
@@ -139,7 +138,8 @@ The reasons:
 - The cost has no fixed part to amortize. In Chromium, 0.1 s of audio takes 366 ms and 1 s takes 3410 ms ([benchmarks](benchmarks.md#browser)).
 - The browser renders at 0.29x real time. Live streaming is not possible, so the worker gives the finished buffer.
 
-A smaller block will be useful for progress and cancel. That needs a render that continues from a saved state.
+During a render, the worker posts the seconds of audio that are done, and the panel shows them.
+Cancel ends the worker. The next request starts a new one.
 
 ## Live monitor
 
@@ -162,7 +162,6 @@ Limits:
 - One monitor runs at a time. A render in the worker waits for the monitor chunk in progress.
 - There are no native audio drivers and no plugin formats.
 
-
 ## Schematic symbols
 
 `SchematicRenderer` turns a circuit into schematic elements and draws each element with a symbol from `Symbols`.
@@ -175,6 +174,8 @@ Limits:
 | `electrolytic` | Straight plate with `+`, curved plate | +, - |
 | `inductor` | Coil | 1, 2 |
 | `diode` | Triangle and bar | anode, cathode |
+| `zener` | Diode with a bent bar | anode, cathode |
+| `schottky` | Diode with a hooked bar | anode, cathode |
 | `led` | Diode with two light arrows | anode, cathode |
 | `npn`, `pnp` | Base, collector, emitter. Emitter arrow out for NPN, in for PNP. The substrate pin is hidden. | C, B, E, S |
 | `njf`, `pjf` | Channel bar. Gate arrow in for N-channel, out for P-channel. | D, G, S |
@@ -185,6 +186,8 @@ Limits:
 | `battery`, `source`, `isource` | Cell with `+` mark, circle with a sine, circle with a current arrow | +, - |
 | `ground` | Three bars | 1 |
 | `rail` | T bar with the supply voltage | 1 |
+| `jack-in`, `jack-out` | Jack with the label IN or OUT. It marks a net and is no part of the netlist. | tip |
+| `switch-1`, `switch-2`, `switch-3` | Lever with 1, 2 or 3 throws | common, then each throw |
 | `transformer`, `vactrol` | Coils with a core, LED over an LDR | as in `models/` |
 
 Rules:
