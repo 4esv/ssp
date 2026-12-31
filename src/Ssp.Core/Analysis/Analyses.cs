@@ -99,26 +99,56 @@ public static class Analyses
             sources[0].Parameters.AcMagnitude = 1.0;
         }
 
-        var ac = new AC("ac", frequencies);
-        var exports = circuit.NodeNames.ToDictionary(n => n, n => new ComplexVoltageExport(ac, n), StringComparer.Ordinal);
         var magnitude = circuit.NodeNames.ToDictionary(n => n, _ => new List<double>(frequencies.Count), StringComparer.Ordinal);
         var phase = circuit.NodeNames.ToDictionary(n => n, _ => new List<double>(frequencies.Count), StringComparer.Ordinal);
+        var output = circuit.Directives.Output ?? "out";
+        var points = new SortedList<double, double>();
+        ResponseShape? shape = null;
+
+        // NOTE: The engine asks for one frequency at a time, so the search for the peak and the corners can use the points so far.
+        // Keep the frequency that the search asks for, because the engine rounds it.
+        var hz = 0.0;
+        IEnumerable<double> Points()
+        {
+            var search = magnitude.ContainsKey(output) ? ResponseShape.Search(points, s => shape = s) : [];
+            foreach (var next in frequencies.Concat(search))
+            {
+                yield return hz = next;
+            }
+        }
+
+        var ac = new AC("ac", Points());
+        var exports = circuit.NodeNames.ToDictionary(n => n, n => new ComplexVoltageExport(ac, n), StringComparer.Ordinal);
 
         // Exports are valid only while the simulation yields, so copy the values inside the loop.
+        var count = 0;
         foreach (var _ in ac.Run(circuit.Circuit, AC.ExportSmallSignal))
         {
+            if (count++ >= frequencies.Count)
+            {
+                points[hz] = Math.Max(Db(exports[output].Value), ResponseShape.FloorDb);
+                continue;
+            }
+
             foreach (var (name, export) in exports)
             {
                 var value = export.Value;
-                magnitude[name].Add(20.0 * Math.Log10(value.Magnitude));
+                magnitude[name].Add(Db(value));
                 phase[name].Add(value.Phase * 180.0 / Math.PI);
+            }
+
+            if (magnitude.TryGetValue(output, out var series))
+            {
+                points[hz] = Math.Max(series[^1], ResponseShape.FloorDb);
             }
         }
 
         return new AcResult(
             frequencies,
             magnitude.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<double>)kv.Value, StringComparer.Ordinal),
-            phase.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<double>)kv.Value, StringComparer.Ordinal));
+            phase.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<double>)kv.Value, StringComparer.Ordinal)) { Shape = shape };
+
+        static double Db(Complex value) => 20.0 * Math.Log10(value.Magnitude);
     }
 
     /// <summary>
