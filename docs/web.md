@@ -85,13 +85,14 @@ are at the top.
 
 On a wide screen each panel beside the schematic has a tab. Drag a tab to move its panel. Outlines show the places where you can
 drop it: an edge of a group, or the middle of a group for a tab beside its panels.
-You can also press ▾ beside the tab that shows. The Dock menu has these choices:
+You can also press ▾ beside the tab that shows. Its menu has these choices:
 
 | Choice | What it does |
 |---|---|
 | Left, Right, Top, Bottom | Puts the panel at that edge of the layout. |
-| With Schematic, With Results, and so on | Makes the panel a tab beside that panel. |
-| Float | Puts the panel in a window over the layout. |
+| Tab Beside Schematic, Tab Beside Results, and so on | Makes the panel a tab beside that panel. |
+| In a Window | Puts the panel in a window over the layout. |
+| Hide | Hides the panel. |
 
 Press × beside a tab to hide its panel. Press Panels, then its name, to show it again.
 Reset layout, in the same menu, puts each panel back.
