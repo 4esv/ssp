@@ -290,6 +290,10 @@ public static class Program
         return command;
     }
 
+    // NOTE: The file systems of Windows and macOS ignore case by default, so Pedal.cir and pedal.cir are one file there.
+    private static bool IsSameFile(FileInfo a, FileInfo b) => string.Equals(
+        a.FullName, b.FullName, OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Loads the shipped parts table from the embedded resource.</summary>
     private static PartsTable LoadParts()
     {
@@ -303,10 +307,6 @@ public static class Program
         Directory.Exists(file.FullName) ? $"{file.FullName} is a directory, not a file."
         : file.Exists ? null
         : $"File {file.FullName} does not exist.";
-
-    // NOTE: The file systems of Windows and macOS ignore case by default, so Pedal.cir and pedal.cir are one file there.
-    private static bool IsSameFile(FileInfo a, FileInfo b) => string.Equals(
-        a.FullName, b.FullName, OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Parses <c>R1=4k7,10k,22k</c> into the part and one override for each value.</summary>
     private static (string Part, List<(string Text, Override Override)> Values) ParseSweep(string text)
