@@ -78,13 +78,15 @@ The marker is at a pin of the node, where it covers no part, label or wire. If t
 
 ### Select, move and edit
 
-- Tap a part to select it. Its value shows in a box. Type a new value and press Enter. The value uses the
-  same syntax as `--set` in the [CLI](cli.md#number-syntax).
+- Tap a part to select it. Its value shows in a box. Type a new value and press Enter, or tap anywhere else.
+  Press Escape to keep the old value. The value uses the same syntax as `--set` in the
+  [CLI](cli.md#number-syntax). The box also reads `4,7k`, `470R` and `4R7`.
 - Drag a part to move it. A long press opens Delete, Rotate, Flip and Duplicate.
 - With a part selected, press `r` to rotate, `h` or `v` to flip, an arrow key to move, and Delete to remove it.
 - Choose Select and drag a box to select a group. The group actions are Delete, Copy, Cut and Save as block.
 - Tap a wire to select it. A box shows the name of its net. Type a new name and press Enter.
 - Zoom with the `-` and `+` buttons or keys. Press `0` to fit the circuit. Undo and Redo are in the toolbar.
+- New starts an empty sheet as a new project. The old circuit stays in Projects.
 
 The problems list on the canvas names each problem. Tap a problem to select its part.
 While the netlist has an error, the palette and the edit tools are off. Fix the error in the Netlist panel.

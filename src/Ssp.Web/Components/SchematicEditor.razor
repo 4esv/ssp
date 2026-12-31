@@ -38,7 +38,7 @@
             }
         </div>
         <div class="tool-group" role="group" aria-label="Circuit">
-            <button type="button" class="tool" data-action="new" title="Start an empty circuit. Undo brings the old one back." @onclick="NewCircuit">New</button>
+            <button type="button" class="tool" data-action="new" title="Start an empty sheet. The old circuit stays in Projects, and Undo brings it back." @onclick="NewCircuit">New</button>
         </div>
     </div>
     @* NOTE: The hint and the first steps share one line, so they take no height from the canvas. *@
@@ -59,7 +59,7 @@
         <div class="value-edit-box">
             <input class="value-edit" type="text" inputmode="text" autocomplete="off" spellcheck="false" aria-label="@ValueName(selected!)" title="@ValueName(selected!)"
                    aria-invalid="@(valueError is null ? null : "true")" value="@valueText"
-                   @oninput="TypeValue"
+                   @oninput="TypeValue" @onfocusout="LeaveValueBox"
                    @onkeydown="ValueKey" @onkeydown:stopPropagation />
         </div>
     }
@@ -91,7 +91,7 @@
     }
     @if (undo is { } undoable)
     {
-        <p class="delete-status" role="status">Deleted @undoable.Name. <button type="button" @onclick="Undo">Undo</button></p>
+        <p class="delete-status" role="status">@undoable.Text <button type="button" @onclick="Undo">Undo</button></p>
     }
     <div class="schematic-body">
     <div class="palette" role="group" aria-label="Parts palette">
@@ -419,6 +419,9 @@
     /// <summary>Called when the user asks to open the Netlist panel.</summary>
     [Parameter] public EventCallback OpenNetlist { get; set; }
 
+    /// <summary>Called before the New button empties the sheet, so the page can keep the open project.</summary>
+    [Parameter] public EventCallback NewSheet { get; set; }
+
     static string ErrorText(Diagnostic d) =>
         (d.Line is int line ? $"The netlist has an error on line {line}." : "The netlist has an error.") + " Fix it in the Netlist panel. " + d.Message;
 
@@ -482,7 +485,7 @@
     // NOTE: The state before the last delete, kept for UndoSeconds. Any other edit drops it.
     const int UndoSeconds = 8;
     const double ActionPixels = 44, ActionGap = 8, LabelPixels = 28, FingerPixels = 12;
-    (string Name, SchematicChange Before)? undo;
+    (string Text, SchematicChange Before)? undo;
     CancellationTokenSource? undoTimer;
     Tool? tool = Tool.Wire;
 
@@ -1057,9 +1060,11 @@
             await Insert(p.Name, p.Clip, new Point(e.ClientX, e.ClientY));
             return;
         }
+        var kept = await KeepTyped();
         (selected, selectedWire) = (null, null);
         group.Clear();
         ClearActive();
+        status = kept;
     }
 
     // NOTE: New asks for no confirmation. Undo in the status line restores the old circuit.
@@ -1068,8 +1073,9 @@
         var before = new SchematicChange(netlist, layout);
         selected = null;
         group.Clear();
+        await NewSheet.InvokeAsync();
         await Apply(new SchematicChange("", new LayoutDoc([], [])));
-        undo = ("circuit", before);
+        undo = ("New sheet.", before);
         undoTimer = new CancellationTokenSource();
         _ = ExpireUndo(undoTimer.Token);
     }
@@ -1197,8 +1203,10 @@
     async Task PartDown(string reference, PointerEventArgs e)
     {
         if (e.Button > 0) return;
+        var kept = typed is { } t && t.Part != reference ? await KeepTyped() : null;
         // NOTE: A press on a part of the group drags the group. A press with Shift, Ctrl or Cmd waits for the click to add the part.
         if (!group.Contains(reference) && !(e.ShiftKey || e.CtrlKey || e.MetaKey || boxTool)) SelectPart(reference);
+        status = kept ?? status;
         dragged = false;
         press?.Down(e.PointerId, e.ClientX, e.ClientY);
         moving = outlines.Single(p => p.Reference == reference);
@@ -1652,7 +1660,7 @@
         selected = null;
         group.Clear();
         await Apply(change);
-        undo = (name, before);
+        undo = ($"Deleted {name}.", before);
         undoTimer = new CancellationTokenSource();
         _ = ExpireUndo(undoTimer.Token);
     }
@@ -1729,7 +1737,36 @@
         return true;
     }
 
-    void TypeValue(ChangeEventArgs e) => (valueText, valueError) = (e.Value?.ToString() ?? "", null);
+    // The text that the user typed and has not entered yet, and its part.
+    (string Part, string Text)? typed;
+
+    void TypeValue(ChangeEventArgs e)
+    {
+        (valueText, valueError) = (e.Value?.ToString() ?? "", null);
+        typed = selected is { } part ? (part, valueText) : null;
+    }
+
+    // NOTE: The box keeps a good value when it loses the focus, as Enter does. Bad text stays in the box with its reason.
+    async Task LeaveValueBox()
+    {
+        if (typed is not { } t) return;
+        if (SchematicEdits.TryParseValue(t.Text, out _, out var error)) await KeepTyped();
+        else if (selected == t.Part) valueError = error;
+    }
+
+    // Keeps the typed value of a part before the selection leaves it. Text that is not a value gives the message for the status line.
+    // NOTE: A press on another part changes the selection before the browser takes the focus from the box.
+    async Task<string?> KeepTyped()
+    {
+        if (typed is not { } t) return null;
+        typed = null;
+        if (hasErrors || SchematicEdits.ValueOf(netlist, t.Part) is not { } old) return null;
+        if (!SchematicEdits.TryParseValue(t.Text, out var value, out var error)) return $"{t.Part} is still {old}. {error}";
+        var text = SchematicEdits.RatioOf(netlist, t.Part) is null ? SchematicEdits.FormatValue(value) : SchematicEdits.FormatRatio(value);
+        valueFor = null;
+        if (text != old) await Apply(SchematicEdits.SetValue(netlist, layout, t.Part, text));
+        return null;
+    }
 
     async Task ValueKey(KeyboardEventArgs e)
     {
@@ -1743,7 +1780,7 @@
                 await CommitValue(part, e.Key == "ArrowUp" ? 1 : -1);
                 break;
             case "Escape":
-                valueFor = null;
+                (valueFor, typed) = (null, null);
                 await Focus();
                 break;
         }
@@ -1759,6 +1796,7 @@
             valueError = error;
             return;
         }
+        typed = null;
         if (step is { } s) value = SchematicEdits.StepE12(value, s);
         var text = SchematicEdits.RatioOf(netlist, part) is null ? SchematicEdits.FormatValue(value) : SchematicEdits.FormatRatio(value);
         (valueText, valueError) = (text, null);
