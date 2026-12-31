@@ -10,6 +10,9 @@ public static class ShareCodec
 {
     static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
+    /// <summary>The most bytes of text that a link can hold. A larger text is not a netlist.</summary>
+    public const int MaxText = 1_000_000;
+
     public static string Encode(string netlist)
     {
         using var output = new MemoryStream();
