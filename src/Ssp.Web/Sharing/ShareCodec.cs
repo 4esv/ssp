@@ -23,7 +23,7 @@ public static class ShareCodec
         return Base64Url.EncodeToString(output.ToArray());
     }
 
-    /// <exception cref="FormatException">The hash is not a netlist from <see cref="Encode"/>.</exception>
+    /// <exception cref="FormatException">The hash is not a netlist from <see cref="Encode"/>, or its text is larger than <see cref="MaxText"/>.</exception>
     public static string Decode(string hash)
     {
         try
@@ -31,7 +31,13 @@ public static class ShareCodec
             var bytes = Base64Url.DecodeFromChars(hash);
             using var zlib = new ZLibStream(new MemoryStream(bytes), CompressionMode.Decompress);
             using var output = new MemoryStream();
-            zlib.CopyTo(output);
+            var buffer = new byte[16 * 1024];
+            // NOTE: The link gives no size, and a short link can hold a very large text. The read stops at the limit.
+            for (int n; (n = zlib.Read(buffer)) > 0;)
+            {
+                output.Write(buffer, 0, n);
+                if (output.Length > MaxText) throw new FormatException(TooLarge);
+            }
             var text = output.ToArray();
             // NOTE: A cut deflate stream decodes without an error. The Adler-32 trailer finds the cut.
             if (bytes.Length < 6 || BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(^4)) != Adler32(text))
@@ -40,11 +46,13 @@ public static class ShareCodec
             }
             return Utf8.GetString(text);
         }
-        catch (Exception e) when (e is FormatException or InvalidDataException or DecoderFallbackException)
+        catch (Exception e) when (e is FormatException { Message: not TooLarge } or InvalidDataException or DecoderFallbackException)
         {
             throw new FormatException("The share link is damaged. It does not contain a netlist.", e);
         }
     }
+
+    const string TooLarge = "The text in the share link is too large. It is not a netlist.";
 
     static uint Adler32(ReadOnlySpan<byte> data)
     {
