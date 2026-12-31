@@ -162,10 +162,10 @@ ssp mcp
 `mcp` serves ssp to an agent over the Model Context Protocol. It reads requests on standard input and writes
 replies on standard output. No other transport exists. An MCP client starts it; do not run it by hand.
 
-The four tools match the four commands:
-
 | Tool | Arguments | Same as |
 |---|---|---|
+| `guide` | None | The netlist rules in [File format](file-format.md) and the model tables in [Models](../models/README.md) |
+| `library` | `name` (optional), `folder` (optional) | No command. See below. |
 | `explain` | `file`, `set` (list, optional) | `ssp run` (the text report) |
 | `run` | `file`, `set` (list, optional), `nodes` (list, optional) | `ssp run --json`, for fewer nodes |
 | `sweep` | `file`, `set` (`REF=V1,V2,...`), `nodes` (list, optional) | `ssp sweep --json`, for fewer nodes |
@@ -174,6 +174,10 @@ The four tools match the four commands:
 `run` and `sweep` give the frequency response of the input and output nodes only, and leave out the nodes and
 parts inside a subcircuit. This keeps a result small. `nodes` names other nodes, for example `["c1", "out"]`.
 `["all"]` gives the full JSON of the command.
+
+`library` holds the library circuits, the model files, a sample riff and a cabinet impulse response. With no
+arguments it lists them. `name` gives the text of one file. `name` and `folder` save a copy in that folder. It does
+not replace a file. An agent can thus include a model and render a riff with only the installed tool.
 
 A relative path starts at the folder where the client started ssp. Tell the agent to use absolute paths.
 

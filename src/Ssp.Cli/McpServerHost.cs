@@ -11,8 +11,8 @@ using Ssp.Core.Netlist;
 namespace Ssp.Cli;
 
 /// <summary>
-/// Serves the <c>run</c>, <c>render</c>, <c>sweep</c> and <c>explain</c> tools over MCP on standard input and output.
-/// Each tool calls <see cref="Program.Run"/>. <c>run</c> and <c>sweep</c> leave out the inner nodes, which would fill the
+/// Serves the tools over MCP on standard input and output. <c>guide</c> and <c>library</c> read <see cref="McpLibrary"/>.
+/// The others call <see cref="Program.Run"/>. <c>run</c> and <c>sweep</c> leave out the inner nodes, which would fill the
 /// context of an agent.
 /// </summary>
 internal static class McpServerHost
@@ -22,6 +22,8 @@ internal static class McpServerHost
     // NOTE: A client gives this text to the agent once, before the first call. Keep it short.
     const string Instructions = """
         ssp simulates guitar pedal circuits. A circuit is a SPICE netlist in a text file (.cir). You write and edit the file. ssp reads it.
+
+        To start from nothing: call guide for the netlist rules and the models, and library for complete circuits, model files and a sample riff. library can save a copy in a folder.
 
         Work in this order:
         1. Call explain on the file. It says in plain English what the circuit does, and names each error and warning.
@@ -55,6 +57,8 @@ internal static class McpServerHost
             ServerInstructions = Instructions,
             ToolCollection =
             [
+                Tool("guide", GuideTool, []),
+                Tool("library", LibraryTool, []),
                 Tool("explain", ExplainTool, ["file"]),
                 Tool("run", RunTool, ["file"]),
                 Tool("sweep", SweepTool, ["file", "set"]),
@@ -69,6 +73,19 @@ internal static class McpServerHost
 
     private static AgentTool Tool(string name, Delegate method, string[] required) =>
         new(McpServerTool.Create(method, new McpServerToolCreateOptions { Name = name }), required);
+
+    [Description(
+        "Read how to write a netlist for ssp: the ssp directives (input, output, knob, switch), the functions of a behavioral source, "
+        + "and each device model with its pin order. Call this before you write a circuit.")]
+    private static string GuideTool() => McpLibrary.Guide();
+
+    [Description(
+        "Get a starter circuit (boost, fuzz, overdrive, distortion, preamp, tone control, buffer), a device model file (transistor, diode, LED, op-amp, tube, transformer), "
+        + "or sample audio (a guitar riff, a speaker cabinet). With no arguments it lists the files.")]
+    private static string LibraryTool(
+        [Description("A file name from the list. The tool returns its text.")] string? name = null,
+        [Description("A folder to save a copy of the file in. Use an absolute path. A file that exists is not replaced.")] string? folder = null) =>
+        string.IsNullOrWhiteSpace(name) ? McpLibrary.List() : McpLibrary.Get(name, folder);
 
     // NOTE: The arguments are nullable so that a missing one reaches Require and gives a message that names it.
     // The SDK would give only "An error occurred invoking" for a missing required argument.
@@ -272,7 +289,7 @@ internal static class McpServerHost
         {
             _name = tool.ProtocolTool.Name;
             var schema = JsonNode.Parse(tool.ProtocolTool.InputSchema.GetRawText())!.AsObject();
-            _properties = schema["properties"]!.AsObject();
+            _properties = schema["properties"]?.AsObject() ?? [];
             foreach (var property in _properties.Select(p => p.Value!.AsObject()))
             {
                 DropNull(property);
@@ -282,7 +299,11 @@ internal static class McpServerHost
                 }
             }
 
-            schema["required"] = new JsonArray(required.Select(r => (JsonNode)r).ToArray());
+            if (required.Length > 0)
+            {
+                schema["required"] = new JsonArray(required.Select(r => (JsonNode)r).ToArray());
+            }
+
             schema["additionalProperties"] = false;
             tool.ProtocolTool.InputSchema = JsonSerializer.SerializeToElement(schema);
         }
@@ -323,7 +344,9 @@ internal static class McpServerHost
             if (_properties[name] is not { } property)
             {
                 var names = _properties.Select(p => p.Key).ToList();
-                throw new McpException($"{_name} has no argument '{name}'. Its arguments are {string.Join(", ", names[..^1])} and {names[^1]}.");
+                throw new McpException(names.Count == 0
+                    ? $"{_name} has no arguments."
+                    : $"{_name} has no argument '{name}'. Its arguments are {string.Join(", ", names[..^1])} and {names[^1]}.");
             }
 
             var type = property["type"]!.GetValue<string>();
