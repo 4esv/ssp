@@ -141,6 +141,14 @@ voltage of the `ssp:output` node (or `out`). A netlist with no `ssp:input` line 
 The nonlinear parts work, so a clipper clips. Each channel is rendered on its own. The output is a 24-bit WAV
 file with the sample rate and the length of the input. `render` runs the same checks as `run`.
 
+A sample of 1.0, the largest value of a WAV file, is 1 V at the input and at the output:
+
+- An output above 1 V or below -1 V does not fit in the file. `render` cuts it flat at that value and gives no message.
+  Lower the Volume knob or the input level if the peaks of the output file are at full scale.
+- The render starts with the circuit at rest: the supply is on, and each capacitor has its charge. A silent start is silent.
+  The rest state takes the first input sample as a DC level. Start the input file with a short silence.
+- With `--ir`, the output has the length of the input. The end of the impulse response after the last sample is cut.
+
 ```sh
 ssp render circuits/library/fuzz-transistor-diode.cir --in src/Ssp.Web/Audio/riff.wav --out fuzz.wav
 ssp render circuits/library/fuzz-transistor-diode.cir --in src/Ssp.Web/Audio/riff.wav --out fuzz-cab.wav --ir models/ir/cab-1x12.wav
