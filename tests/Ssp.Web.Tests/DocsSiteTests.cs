@@ -98,6 +98,23 @@ public sealed partial class DocsSiteTests : IDisposable
     }
 
     [Fact]
+    public void A_link_to_a_heading_finds_it_on_the_page()
+    {
+        var pages = DocsGenerator.Generate(RepoRoot(), _out);
+        foreach (var page in pages)
+        {
+            foreach (Match m in Href().Matches(File.ReadAllText(Path.Combine(_out, page.Output))))
+            {
+                var href = m.Groups[1].Value;
+                if (href.StartsWith("http", StringComparison.Ordinal) || href.Split('#') is not [var file, { Length: > 0 } id]) continue;
+                var target = file.Length == 0 ? page.Output : file;
+                if (pages.All(p => p.Output != target)) continue;
+                Assert.True(File.ReadAllText(Path.Combine(_out, target)).Contains($" id=\"{id}\"", StringComparison.Ordinal), $"{page.Output}: {href}");
+            }
+        }
+    }
+
+    [Fact]
     public void Each_page_has_the_bar_and_the_kit_of_the_app()
     {
         var kit = Kit().Match(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Ssp.Web", "wwwroot", "index.html"))).Value;
