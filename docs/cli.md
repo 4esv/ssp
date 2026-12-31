@@ -141,6 +141,15 @@ voltage of the `ssp:output` node (or `out`). A netlist with no `ssp:input` line 
 The nonlinear parts work, so a clipper clips. Each channel is rendered on its own. The output is a 24-bit WAV
 file with the sample rate and the length of the input. `render` runs the same checks as `run`.
 
+`render` prints the file, its length and its peak, then the warnings:
+
+```
+Wrote /home/me/ssp/fuzz.wav: 2.00 s, 1 channel, 44100 Hz. The peak is 66.8 % of full scale.
+```
+
+Full scale is 1 V. The file cannot hold a higher voltage, so `render` cuts it and gives a warning. Turn down the
+volume control of the circuit to prevent this. A render to a path in `/dev`, for example `/dev/stdout`, prints no text.
+
 ```sh
 ssp render circuits/library/fuzz-transistor-diode.cir --in src/Ssp.Web/Audio/riff.wav --out fuzz.wav
 ssp render circuits/library/fuzz-transistor-diode.cir --in src/Ssp.Web/Audio/riff.wav --out fuzz-cab.wav --ir models/ir/cab-1x12.wav
