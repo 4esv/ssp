@@ -1,0 +1,9 @@
+* provenance: 2N404 Germanium PNP Transistor datasheet, no maker or date on the sheet, https://cdn.shopify.com/s/files/1/0268/7746/0673/files/2N404_Datasheet.pdf; values read 2026-12-31 from a text extraction of the electrical characteristics table at 25 C
+* fit: the sheet gives hFE 86 typical, so BF = 86 (the sheet gives no current for it). VBE is 0.35 V max at IC = 12 mA, IB = 0.4 mA and VCE(sat) is 0.15 V max at the same point
+* fit: UNVERIFIED: the sheet gives no typical VBE. IS = 4e-7 puts VBE at 0.20 V at 1 mA, the usual figure for germanium, and stays inside the 0.35 V limit
+* fit: the leakage is the difference that a fuzz hears. ICBO is 5 uA max at VCB = 12 V and the sheet gives no typical value. The model has ICBO 2.5 uA, half the maximum (UNVERIFIED), from ISC = 2.4e-6 and IS / BR. With the base open the transistor multiplies it, so ICEO is about 0.2 mA. Real parts vary much, and the leakage doubles for each 10 C or so. The model does not do that
+* fit: CJC = 20 pF is the sheet maximum of the collector capacitance. fhfb is 4 MHz min, so TF = 1 / (2 pi 4 MHz) = 40 ns (DERIVED)
+* author: 4esv
+* license: MIT
+
+.model Q2N404 PNP (IS=4e-7 BF=86 BR=5 ISC=2.4e-6 NC=2 CJC=20p TF=40n)

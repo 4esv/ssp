@@ -1,0 +1,7 @@
+* provenance: BS170 small signal N-channel MOSFET datasheet BS170/D Rev. 5 (August 2005), onsemi, https://web.ece.ucsb.edu/~ilan/Classes/ECE2A_F2010/labs/Datasheets/BS170-D.pdf; values read 2026-12-31 from the electrical characteristics table at TA = 25 C
+* fit: gfs 200 mS typical at VDS = 10 V, ID = 250 mA, so KP = gfs^2 / (2 ID) = 80m (DERIVED). VGS(th) 2.0 V typical (0.8 to 3.0) at VDS = VGS, ID = 1 mA, so VTO = 2.0 - sqrt(2 * 1 mA / KP) = 1.842 V (DERIVED). The model then gives rDS(on) 1.6 ohm at VGS = 10 V, ID = 200 mA; the sheet gives 1.8 ohm typical and 5 ohm max
+* fit: no LAMBDA: the sheet gives no output conductance. No capacitance: the sheet gives only Ciss 60 pF max at VDS = 10 V, and Level 1 capacitances scale with W (see models/mosfets.lib). Give no W or L on the M line, and tie the bulk to the source
+* author: 4esv
+* license: MIT
+
+.model MBS170 NMOS (LEVEL=1 VTO=1.842 KP=80m)

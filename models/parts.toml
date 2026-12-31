@@ -8,7 +8,7 @@ model = "1N4148"
 symbol = "diode"
 footprint = "DO-35"
 buy_url = "https://www.mouser.com/c/?q={id}"
-provenance = "1N4148 datasheet, onsemi"
+provenance = "1N4148 datasheet, Vishay (document 81857), models/diodes-si.lib"
 
 [[part]]
 id = "TL072"
@@ -143,7 +143,34 @@ model = "DZ_5V1"
 symbol = "zener"
 footprint = "DO-35"
 buy_url = "https://www.mouser.com/c/?q={id}"
-provenance = "models/diodes.lib, generic 5.1 V Zener, typical values"
+provenance = "BZX79 series datasheet, Philips, type C5V1, models/diodes.lib"
+
+[[part]]
+id = "ZENER-9V1"
+kind = "zener"
+model = "DZ_9V1"
+symbol = "zener"
+footprint = "DO-35"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "BZX79 series datasheet, Philips, type C9V1, models/diodes.lib"
+
+[[part]]
+id = "BAT41"
+kind = "schottky"
+model = "BAT41"
+symbol = "schottky"
+footprint = "DO-35"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "BAT41 datasheet, Vishay (document 85659), models/diodes-schottky.lib"
+
+[[part]]
+id = "1N34A"
+kind = "diode"
+model = "1N34A"
+symbol = "diode"
+footprint = "DO-7"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "1N34A datasheets, BKC and Micro Commercial Components, models/diodes-ge.lib, typical forward voltage UNVERIFIED"
 
 [[part]]
 id = "SCHOTTKY"
@@ -191,6 +218,51 @@ buy_url = "https://www.mouser.com/c/?q={id}"
 provenance = "2N5088 datasheet, onsemi, models/bjts.lib"
 
 [[part]]
+id = "MPSA18"
+kind = "npn"
+model = "QMPSA18"
+symbol = "npn"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "MPSA18 datasheet, onsemi, models/bjts-lownoise.lib"
+
+[[part]]
+id = "BC549C"
+kind = "npn"
+model = "QBC549C"
+symbol = "npn"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "BC546 to BC550 datasheets, onsemi, models/bjts-lownoise.lib"
+
+[[part]]
+id = "MPSA13"
+kind = "npn"
+model = "MPSA13"
+symbol = "npn"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "MPSA13 datasheet, Fairchild, models/darlington-mpsa13.cir"
+
+[[part]]
+id = "2N3906"
+kind = "pnp"
+model = "Q2N3906"
+symbol = "pnp"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "2N3906 datasheet, onsemi, models/bjts-pnp.lib"
+
+[[part]]
+id = "2N404"
+kind = "pnp"
+model = "Q2N404"
+symbol = "pnp"
+footprint = "TO-5"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "2N404 datasheet, models/bjts-ge.lib, typical VBE and leakage UNVERIFIED"
+
+[[part]]
 id = "2N5458"
 kind = "njf"
 model = "J2N5458"
@@ -207,6 +279,33 @@ symbol = "diode"
 footprint = "DO-35"
 buy_url = "https://www.mouser.com/c/?q={id}"
 provenance = "1N914 datasheet, onsemi, uses the 1N4148 diode model"
+
+[[part]]
+id = "J201"
+kind = "njf"
+model = "J201"
+symbol = "njf"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "J/SST201 series datasheet, Vishay Siliconix (document 70233), models/jfets-small.lib, mid-range values"
+
+[[part]]
+id = "2N5457"
+kind = "njf"
+model = "J2N5457"
+symbol = "njf"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "2N5457/2N5458/2N5459 datasheet, onsemi, models/jfets-small.lib"
+
+[[part]]
+id = "BS170"
+kind = "nmos"
+model = "MBS170"
+symbol = "nmos"
+footprint = "TO-92"
+buy_url = "https://www.mouser.com/c/?q={id}"
+provenance = "BS170 datasheet, onsemi, models/mosfet-bs170.lib"
 
 [[part]]
 id = "2N7000"
