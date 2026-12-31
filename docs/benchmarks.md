@@ -422,3 +422,48 @@ After the change:
 - A pointer move that does not change the screen does not render the editor: the move that bubbles to the canvas during a part drag, a move over a part with no press, and a move that keeps the snapped place of the part.
 
 The release of the drag is one edit, as before (#169). The limit has room for a slow CI runner. A CI number is not measured yet.
+
+## Renders that stay on the smallest step
+
+A render with variable steps could fall to the smallest step of the solver, 1.1e-14 s, and stay there. The render did not end.
+The test input is `clip.wav` and then `riff.wav` (3.0 s, 132300 samples, 44.1 kHz), oversample 1. The time of the stop is 2.47 s in `clipper-bjt-si.cir`.
+The solver changed between two steps, 5e-10 and 1e-9 of a sample period, and each larger step did not converge.
+The variable method now uses integration order 1 for a step below 1e-6 of a sample period. The smallest step that the drawn fuzz needs is larger (1.3e-10 s).
+
+| Item | Value |
+|---|---|
+| Machine | Linux x64, 4 CPUs, shared with other builds |
+| Runtime | Native .NET 10 (SDK 10.0.116), Release |
+| Runs | 1 for each value |
+
+| Circuit, 3.0 s input | Before | After |
+|---|---|---|
+| `clipper-bjt-si.cir` | Not complete after 60 s and 4992796 steps | 2.0 s, 2.6 steps for each sample |
+| `overdrive-808.cir` | Not complete after 40 s, with the process start | 5.6 s, 2.6 steps for each sample |
+
+The output for `clip.wav` alone (1.0 s) is the same bit for bit before and after, in the 14 circuits of `circuits/library` and in `clipper-bjt-si.cir`.
+
+### Cost of each library circuit
+
+The values are for 1.0 s of audio (`clip.wav`), oversample 1, in one warm process. The times are user CPU time, the best of 2 runs, on the machine above with a load average of 8.
+Run is `Runner.Run`, and Render is `Analyses.Render`. The process start is not included.
+
+| Circuit | Run | Render | Newton iterations for each sample | Steps |
+|---|---|---|---|---|
+| `clipper-bjt-si` | 14 ms | 177 ms | 2.47 | Fixed |
+| `boost-mosfet-2n7000` | 10 ms | 122 ms | 2.07 | Fixed |
+| `buffer-bootstrap-tl072` | 184 ms | 383 ms | 2.00 | Fixed |
+| `clean-boost` | 8 ms | 82 ms | 2.21 | Fixed |
+| `clip-feedback-led-tl072` | 139 ms | 656 ms | 2.18 | Fixed |
+| `distortion-rat` | 98 ms | 992 ms | 6.32 | Variable |
+| `fuzz-face-si` | 4 ms | 606 ms | 6.88 | Variable |
+| `fuzz-muff` | 8 ms | 545 ms | 2.60 | Fixed |
+| `fuzz-transistor-diode` | 3 ms | 307 ms | 5.08 | Variable |
+| `gain-two-stage-tl072` | 194 ms | 346 ms | 2.44 | Fixed |
+| `octave-up-transformer` | 10 ms | 717 ms | 5.82 | Variable |
+| `overdrive-808` | 233 ms | 629 ms | 2.99 | Fixed |
+| `overdrive-mosfet-2n7000` | 6 ms | 323 ms | 2.73 | Fixed |
+| `preamp-tube-12ax7` | 328 ms | 493 ms | 2.21 | Fixed |
+| `tone-baxandall-active-tl072` | 107 ms | 240 ms | 2.00 | Fixed |
+
+In the ten library circuits with fixed steps, the matrix solve is 7 % to 28 % of the transient time (`TransientSolveTime` of `tran.Statistics`, one run). The rest is the device equations and the step loop.
