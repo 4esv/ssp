@@ -2,6 +2,7 @@
 * Stage 1 (non-inverting): 1 + RF1 / RG1 = 1 + 22k / 2.2k = 11.
 * Stage 2 (inverting): -RF2 / RI2 = -47k / 10k = -4.7.
 * Total gain: 11 * 4.7 = 51.7 (34.3 dB). The output is inverted.
+* Headroom: the output swings 3 V each way, so the stage is clean up to 3 V / 51.7 = 58 mV peak in. Hard picking is louder than that, and it clips.
 * Both stages sit at 0 V DC, so they connect without a coupling capacitor.
 * Stage 1 gain-leg high-pass: 1 / (2 pi * 2.2k * 10u) = 7.2 Hz. Stage 2 low-pass: 1 / (2 pi * 47k * 220p) = 15.4 kHz.
 * Supply: the 9 V rail is modelled as VCC = +4.5 V and VEE = -4.5 V around signal ground. Ground stands for the 4.5 V reference
