@@ -419,6 +419,9 @@
     /// <summary>Called when the user asks to open the Netlist panel.</summary>
     [Parameter] public EventCallback OpenNetlist { get; set; }
 
+    /// <summary>Why the circuit does not solve yet, or null. The status line shows it when no other hint has the line and no part is marked.</summary>
+    [Parameter] public string? Fault { get; set; }
+
     /// <summary>Called before the New button empties the sheet, so the page can keep the open project.</summary>
     [Parameter] public EventCallback NewSheet { get; set; }
 
@@ -1293,6 +1296,7 @@
         : boxTool ? "Drag a box around parts, or tap parts to select them."
         : selected is { } s ? $"{s} selected: R rotate, H/V flip, arrows move, Delete remove"
         : tool == Tool.Ground ? "Ground: click a pin"
+        : Fault is { } fault && !hasErrors && problems.Count == 0 ? fault
         : tool == Tool.Wire ? "Tap a pin to see where to go."
         : "Choose a tool, or place a part.";
 
