@@ -1,0 +1,34 @@
+docs-web: wide 1440/1440
+home-top: wide 1440/1440
+gallery: wide 1440/1440
+gallery-phone: wide 390/390
+ed-help: "Projects|Panels|Run|Undo|Redo|Export|Share link|Download SVG|Download PDF|Parts CSV|Parts|Start here|Resistor|Capacitor|Npn|Pnp|Electrolytic|Inductor|Diode|Zener|Schottky|Led|Njf|Pjf|N-MOSFET|P-MOSFET|Op-amp|Transformer|Triode|Pot|SPST switch|SPDT switch|SP3T switch|Battery|Source|Jack in|Jack out|Wire|Ground|Select"
+ed-first: wide 1440/1440
+ed-jack: "Passive|Diodes|Transistors|ICs|Tubes|Controls|Sources and jacks"
+ed: wide 1440/1440
+ed-tabmenu: wide 1440/1440
+c-tone-cut-passive: wide 1440/1440
+ed-phone: wide 390/390
+ed-dark: wide 1440/1440
+c-boost-jfet: wide 1440/1440
+ed-empty: wide 1440/1440
+ed-jack: wide 1440/1440
+c-filter-wah-tl072: wide 1440/1440
+c-compressor-optical-tl072: wide 1440/1440
+c-tone-stack-tl072: wide 1440/1440
+c-boost-treble-2n5088: wide 1440/1440
+c-distortion-rat: wide 1440/1440
+ed-phone-help: FAILED locator.click: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('button:has-text("Help")').first()
+
+ed-help: FAILED locator.click: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('button:has-text("Help")').first()
+
+ed-plus: FAILED locator.click: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('circle.pin-hit[data-pin="1"]').first()
+    - locator resolved to <circle r="12" cx="410" cy="370" data-pin="1" data-ref="Q1" class="pin-hit"></circle>
+  - attempting click action
+    2 × waiting for element to be visible, en
