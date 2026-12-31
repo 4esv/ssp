@@ -16,6 +16,7 @@ public static partial class NetlistLoader
     /// </summary>
     public static LoadedCircuit Load(string netlist, string? baseDirectory = null)
     {
+        netlist = NetlistText.LineFeeds(netlist);
         var diagnostics = new List<Diagnostic>();
         var circuit = new Circuit();
         var subcircuits = new List<SubcircuitInstance>();
@@ -48,6 +49,7 @@ public static partial class NetlistLoader
             {
                 NetlistValues.Rewrite(parsed.FinalModel.Statements);
                 nodeNames = NetlistNodes.Rewrite(parsed.FinalModel.Statements);
+                diagnostics.AddRange(LineChecks.Run(netlist, parsed.FinalModel.Statements));
                 diagnostics.AddRange(NetlistChecks.Run(parsed.FinalModel.Statements));
             }
 

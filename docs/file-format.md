@@ -22,7 +22,8 @@ ssp reads directives from comment lines in the netlist. Other SPICE tools ignore
 
 Rules:
 
-- A directive line starts with `* ssp:` at the start of the line. Leading white space is allowed.
+- A directive line starts with `* ssp:` at the start of the line. Leading white space is allowed. The space after
+  `*` is optional, and the case does not matter.
 - `<pos>` is a number. For `knob`, it is the fraction of the turn, from 0 (0%) to 1 (100%). For `switch`, it is
   a whole number, the throw that is closed.
 - `<taper>` of a `knob` is `linear`, `log` or `revlog`. At the half-way position, the share below the wiper is
@@ -44,6 +45,13 @@ R1 in out 10k
 C1 out 0 10n
 .end
 ```
+
+## Lines
+
+- Line 1 is the title, as in other SPICE tools. ssp does not read a part on line 1, and gives a warning. A line
+  that starts with `*` can be line 1.
+- `.end` is optional. Only comments can follow it.
+- Text after `;` or `$` is a comment.
 
 ## Nodes
 

@@ -22,6 +22,7 @@ internal static partial class NetlistValues
             {
                 case ParsedComponent part:
                     ValueOfKind(part);
+                    ModelWords(part);
                     Rewrite(part.PinsAndParameters, FirstValue(part.Name[0]));
                     break;
                 case SubCircuit sub:
@@ -61,6 +62,19 @@ internal static partial class NetlistValues
             && Overrides.Read(value.Value) is not null)
         {
             Replace(part.PinsAndParameters, 2, value.Value);
+        }
+    }
+
+    // NOTE: the reader finds the model of a transistor only in a plain word, and the parser does not make 2N3904 a plain word.
+    private static void ModelWords(ParsedComponent part)
+    {
+        for (var i = 3; part.Name[0] is 'Q' or 'q' && i < part.PinsAndParameters.Count; i++)
+        {
+            if (part.PinsAndParameters[i] is IdentifierParameter name)
+            {
+                part.PinsAndParameters.RemoveAt(i);
+                part.PinsAndParameters.Insert(i, new WordParameter(name.Value, name.LineInfo));
+            }
         }
     }
 

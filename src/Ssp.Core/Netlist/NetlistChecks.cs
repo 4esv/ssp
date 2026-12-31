@@ -41,24 +41,12 @@ public static class NetlistChecks
 
     static void CheckModel(ParsedComponent part, string model, HashSet<string> models, List<Diagnostic> diagnostics)
     {
-        if (TryNumber(model) is not null || model.Contains('=') || models.Contains(model))
+        if (Overrides.Read(model) is not null || model.Contains('=') || models.Contains(model))
         {
             return;
         }
 
         diagnostics.Add(new Diagnostic(Severity.Error, $"{part.Name} on line {part.LineInfo?.LineNumber} uses the model {model}. The netlist has no .model line with that name.", part.LineInfo?.LineNumber));
-    }
-
-    static double? TryNumber(string text)
-    {
-        try
-        {
-            return Overrides.Parse($"X={text}").Value;
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
     }
 
     internal static IEnumerable<Statement> Flatten(IEnumerable<Statement> statements)
